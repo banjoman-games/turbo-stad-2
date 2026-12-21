@@ -16,12 +16,21 @@ func _ready() -> void:
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()
+	if "--meten" in OS.get_cmdline_user_args():
+		var meter: Node = preload("res://scripts/meten.gd").new()
+		meter.main = self
+		add_child(meter)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("wissel_weergave"):
 		in_3d = not in_3d
 		_toon_weergave()
+	elif event.is_action_pressed("toon_fps"):
+		Instellingen.zet_toon_fps(not Instellingen.toon_fps)
+	elif event.is_action_pressed("wissel_kwaliteit"):
+		Instellingen.volgende_kwaliteit()
+		hud.melding("Kwaliteit: " + Instellingen.naam())
 
 
 func _toon_weergave() -> void:

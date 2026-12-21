@@ -26,9 +26,12 @@
 - `scripts/testveld.gd` (`Testveld`): gegevens van het testveld (wordt in stap 3 vervangen door de stad).
 - `scripts/wereld_2d.gd` (`Wereld2D`): 2D van bovenaf, getekend met `_draw()`, `PX` = 10 pixels per meter.
 - `scripts/wereld_3d.gd` (`Wereld3D`): 3D, simulatie (x, y) = 3D (x, 0, y), modellen kijken met de neus naar +x (`rotation.y = -hoek`). Kenney-automodel op `AUTO_MODEL`, anders `_reserve_auto()`.
-- `scripts/hud.gd` (`Hud`): snelheid en een hint.
-- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo, wissel_weergave), steeds toetsenbord + controller.
+- `scripts/hud.gd` (`Hud`): snelheid, hint, FPS-meter (F3) en `melding(tekst)`.
+- `scripts/instellingen.gd`: **autoload `Instellingen`**: kwaliteit (LAAG/MIDDEL/HOOG) met de afgeleide waarden (schaduwen, kijkafstand, resolutie_schaal, msaa, drukte). Signaal `veranderd`. Bewaard in `user://instellingen.cfg`.
+- `scripts/meten.gd`: meetstand (`-- --meten [--foto]`): rijdt rondjes en meet elke stand.
+- **Let op, Compatibility-eigenaardigheid:** een DirectionalLight mét schaduw is ~2,6x feller. Daarom `ZON_SCHADUW_CORRECTIE` in wereld_3d. Controleer de kleuren met `--meten --foto` (Laag zonder schaduw en Middel met schaduw moeten even fel zijn).
+- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
 
 ## Testen
 - Testen zonder venster: `godot --headless --path . --quit-after 300` (start in 2D met `-- --start2d`)
-- Dit is de laptop zelf (HD 510): de FPS kun je hier echt meten (venster, vsync uit, `Engine.get_frames_per_second()`).
+- Dit is de laptop zelf (HD 510): meet de FPS met `godot --path . -- --meten` (met een venster). Testscripts met `-s` laden geen autoloads, dus die werken niet met `Instellingen`.

@@ -1,0 +1,98 @@
+extends Node
+## Autoload "Instellingen": de kwaliteitsstand en andere instellingen.
+## Wordt bewaard in user://instellingen.cfg, zodat je keuze blijft na afsluiten.
+## Andere scripts lezen de waarden hieronder en luisteren naar het signaal `veranderd`.
+
+signal veranderd
+
+enum Kwaliteit { LAAG, MIDDEL, HOOG }
+const NAMEN := ["Laag", "Middel", "Hoog"]
+const BESTAND := "user://instellingen.cfg"
+
+var kwaliteit := Kwaliteit.MIDDEL
+var toon_fps := false
+
+# Afgeleide waarden per stand. Later komen hier ook "aantal mensen/auto's" en effecten bij.
+var schaduwen := true           ## schaduw van de zon
+var schaduw_resolutie := 2048
+var kijkafstand := 400.0        ## meters; verder weg wordt niet getekend
+var resolutie_schaal := 1.0     ## 3D-beeld op lagere resolutie tekenen = sneller
+var msaa := Viewport.MSAA_DISABLED
+var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4)
+
+
+func _ready() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(BESTAND) == OK:
+		kwaliteit = clampi(cfg.get_value("beeld", "kwaliteit", Kwaliteit.MIDDEL), 0, 2) as Kwaliteit
+		toon_fps = cfg.get_value("beeld", "toon_fps", false)
+	else:
+		kwaliteit = _gok_kwaliteit()
+	_pas_toe()
+
+
+## Eerste keer starten: kies een stand die past bij de videokaart.
+## Ingebouwde Intel-graphics (zoals de HD 510 van de laptop) krijgen Middel, de rest Hoog.
+func _gok_kwaliteit() -> Kwaliteit:
+	var kaart := RenderingServer.get_video_adapter_name().to_lower()
+	if "intel" in kaart or "llvmpipe" in kaart:
+		return Kwaliteit.MIDDEL
+	return Kwaliteit.HOOG
+
+
+func zet_kwaliteit(k: Kwaliteit) -> void:
+	kwaliteit = k
+	_pas_toe()
+	bewaar()
+
+
+func volgende_kwaliteit() -> void:
+	zet_kwaliteit(((kwaliteit + 1) % 3) as Kwaliteit)
+
+
+func zet_toon_fps(aan: bool) -> void:
+	toon_fps = aan
+	bewaar()
+	veranderd.emit()
+
+
+func naam() -> String:
+	return NAMEN[kwaliteit]
+
+
+func bewaar() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("beeld", "kwaliteit", kwaliteit)
+	cfg.set_value("beeld", "toon_fps", toon_fps)
+	cfg.save(BESTAND)
+
+
+func _pas_toe() -> void:
+	match kwaliteit:
+		Kwaliteit.LAAG:
+			schaduwen = false
+			schaduw_resolutie = 1024
+			kijkafstand = 220.0
+			resolutie_schaal = 0.75
+			msaa = Viewport.MSAA_DISABLED
+			drukte = 0.4
+		Kwaliteit.MIDDEL:
+			schaduwen = true
+			schaduw_resolutie = 2048
+			kijkafstand = 400.0
+			resolutie_schaal = 1.0
+			msaa = Viewport.MSAA_DISABLED
+			drukte = 0.7
+		Kwaliteit.HOOG:
+			schaduwen = true
+			schaduw_resolutie = 4096
+			kijkafstand = 700.0
+			resolutie_schaal = 1.0
+			msaa = Viewport.MSAA_2X
+			drukte = 1.0
+	var vp := get_tree().root
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = resolutie_schaal
+	vp.msaa_3d = msaa
+	RenderingServer.directional_shadow_atlas_set_size(schaduw_resolutie, true)
+	veranderd.emit()

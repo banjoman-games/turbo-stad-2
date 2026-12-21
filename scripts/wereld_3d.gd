@@ -6,11 +6,16 @@ extends Node3D
 ## Kenney-automodel. Bestaat het bestand niet, dan bouwen we een eenvoudige auto in code.
 const AUTO_MODEL := "res://assets/autos/auto.glb"
 const AUTO_MODEL_DRAAI := 0.0   ## extra draaiing als het model niet naar +x kijkt
+const ZON_KRACHT := 0.9
+const ZON_SCHADUW_CORRECTIE := 0.33
 
 var spel: Spel
 var _auto_model: Node3D
 var _camera: Camera3D
 var _cam_hoek := 0.0
+var _zon: DirectionalLight3D
+var _env: Environment
+var _schaduwvlek: MeshInstance3D   ## nep-schaduw onder de auto als echte schaduwen uit staan
 
 
 func start(s: Spel) -> void:
@@ -19,11 +24,27 @@ func start(s: Spel) -> void:
 	_maak_veld()
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
+	_schaduwvlek = _maak_schaduwvlek()
+	_auto_model.add_child(_schaduwvlek)
 	_camera = Camera3D.new()
 	_camera.fov = 70.0
-	_camera.far = 600.0
 	add_child(_camera)
 	_cam_hoek = spel.auto.hoek
+	Instellingen.veranderd.connect(_pas_instellingen_toe)
+	_pas_instellingen_toe()
+
+
+## Kwaliteitsstand toepassen: schaduwen en kijkafstand.
+func _pas_instellingen_toe() -> void:
+	_zon.shadow_enabled = Instellingen.schaduwen
+	# De Compatibility-renderer maakt een zon mét schaduw veel feller (gemeten ~2,6x).
+	# Daarom de zon dan zwakker, zodat alle kwaliteitsstanden dezelfde kleuren hebben.
+	_zon.light_energy = ZON_KRACHT * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
+	_schaduwvlek.visible = not Instellingen.schaduwen
+	_camera.far = Instellingen.kijkafstand
+	# Mist vanaf 60% van de kijkafstand, zodat de wereld niet abrupt ophoudt.
+	_env.fog_depth_begin = Instellingen.kijkafstand * 0.6
+	_env.fog_depth_end = Instellingen.kijkafstand
 
 
 func zet_actief(aan: bool) -> void:
@@ -64,16 +85,20 @@ func _maak_omgeving() -> void:
 	env.ambient_light_color = Color(0.75, 0.8, 0.9)
 	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = lucht.sky_horizon_color
+	env.fog_density = 1.0
+	env.fog_sky_affect = 0.0
+	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	var zon := DirectionalLight3D.new()
-	zon.rotation_degrees = Vector3(-50, -35, 0)
-	zon.light_energy = 0.9
-	zon.shadow_enabled = true
-	zon.directional_shadow_max_distance = 70.0
-	add_child(zon)
+	_zon = DirectionalLight3D.new()
+	_zon.rotation_degrees = Vector3(-50, -35, 0)
+	_zon.directional_shadow_max_distance = 70.0
+	add_child(_zon)
 
 
 func _maak_veld() -> void:
@@ -136,6 +161,29 @@ func _materiaal(kleur: Color) -> StandardMaterial3D:
 	mat.albedo_color = kleur
 	mat.roughness = 0.9
 	return mat
+
+
+## Een donkere, zachte vlek onder de auto. Kost bijna niets, ook op de zwakke laptop.
+func _maak_schaduwvlek() -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(Auto.LENGTE * 1.25, Auto.BREEDTE * 1.4)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var grad := GradientTexture2D.new()
+	grad.fill = GradientTexture2D.FILL_RADIAL
+	grad.fill_from = Vector2(0.5, 0.5)
+	grad.fill_to = Vector2(1.0, 0.5)
+	grad.gradient = Gradient.new()
+	grad.gradient.set_color(0, Color(0, 0, 0, 0.55))
+	grad.gradient.set_color(1, Color(0, 0, 0, 0))
+	mat.albedo_texture = grad
+	plane.material = mat
+	var m := MeshInstance3D.new()
+	m.mesh = plane
+	m.position.y = 0.03
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
 
 
 func _maak_auto() -> Node3D:

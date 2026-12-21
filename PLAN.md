@@ -2,10 +2,10 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 is gebouwd en wacht op de test van de gebruiker.**
-- Werkt: de auto rijdt op een testveld (rondweg, plein, pionnen) en je wisselt met V/Y tussen 2D en 3D. Toetsenbord en controller werken allebei.
-- Nog open bij stap 1: het Kenney Car Kit-model. De gebruiker downloadt het, en dan zet Claude het in `assets/autos/` (zolang dat niet is gebeurd, rijdt er een reserve-auto van blokjes).
-- Gemeten op de laptop (HD 510, zonder vsync): 3D 83 FPS, 2D 231 FPS, 104 MB geheugen.
+**Stap 1 en 2 zijn klaar (gepusht). Volgende: stap 3 (de stad).**
+- Stap 2: F3 = FPS-meter (FPS, geheugen, video, tekenopdrachten), F4 = kwaliteit Laag/Middel/Hoog (wordt bewaard in `user://instellingen.cfg`; bij de eerste start kiest het spel zelf: Intel = Middel, anders Hoog). Meetstand: `godot --path . -- --meten` (met `--foto` erbij komen er ook screenshots).
+- Gemeten op de laptop (HD 510, zonder vsync, leeg testveld): 3D Laag ~100, Middel ~87, Hoog ~47 FPS; 2D ~115 FPS; ~105 MB geheugen.
+- Nog open sinds stap 1: het Kenney Car Kit-model (de gebruiker downloadt het; zolang dat niet is gebeurd, rijdt de reserve-auto van blokjes).
 
 ## Stappen
 - [x] Leeg Godot-project aangemaakt (Godot 4.8, Compatibility)
@@ -73,6 +73,7 @@
 - **Grotere kaart**, verdeeld in gedeeltes (wijken/steden). Kom je in een ander gedeelte, dan verschijnt de **grappige naam** van die plek in beeld.
 - **Poppetjes vrijspelen**: bepaalde missies leveren een nieuw poppetje op. Daarna kun je ook met dat poppetje spelen (wisselen).
 - **Afwisselende gebouwen**: niet alleen vierkant, ook **ronde gebouwen** (en andere vormen), zodat het niet saai is.
+- **Heuvels en hoogteverschillen** (wens van 2026-12-21): het landschap is niet plat, met heuvels vooral in het bos- en natuurgebied (en op eilanden zoals de vulkaan). De stad zelf blijft grotendeels vlak. Auto's rijden echt omhoog en omlaag. In 2D worden heuvels zichtbaar met schaduw en hoogtelijnen.
 - **Verstoppen voor de politie**: in parken staan **bosjes** en er zijn ook **bossen**. Heeft de politie je nog niet gezien, dan kun je je daar verstoppen en vindt de politie je niet.
 
 ## Nog te bespreken
@@ -82,9 +83,9 @@
 Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het spel, en pas na goedkeuring gaan we verder. Elke stap werkt meteen in **2D én 3D**.
 
 **Deel A – De basis**
-1. 🔨 Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
-2. FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
-3. Stadsgenerator met chunks: wegen, blokken, gebouwen (ook ronde), parken met bosjes. Eerst één gebied.
+1. ✅ Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
+2. ✅ FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
+3. Stadsgenerator met chunks: wegen, blokken, gebouwen (ook ronde), parken met bosjes. Eerst één gebied. **De grond krijgt meteen een hoogtekaart** (de stad zelf mag vlak zijn), zodat er later heuvels bij kunnen zonder dat we alles opnieuw moeten bouwen.
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.
 5. Verkeer: auto's, stoplichten, bussen bij haltes.
 6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.
@@ -98,7 +99,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 12. Telefoon + missiesysteem + de eerste 5 missies.
 
 **Deel C – Het hele land**
-13. De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1).
+13. De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1), **met heuvels** in het bos- en natuurgebied.
 14. Vliegveld, vliegtuig (mooie modellen) en heli.
 15. Boot, haven, eilanden dichtbij (Palmpje, Hete Hoed, geheim eiland).
 16. Trein met stations, fiets en scooter.
