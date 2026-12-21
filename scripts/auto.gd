@@ -1,0 +1,69 @@
+class_name Auto
+extends RefCounted
+## Een auto in de simulatie. Alles in meters en seconden.
+## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
+## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
+
+const LENGTE := 4.4
+const BREEDTE := 2.0
+
+var pos := Vector2.ZERO
+var hoek := 0.0
+var snelheid := 0.0      ## m/s langs de rijrichting (negatief = achteruit)
+var zijslip := 0.0       ## m/s zijwaarts: zorgt voor een beetje driften in bochten
+var stuur := 0.0         ## -1..1, beweegt vloeiend naar wat de speler stuurt
+var turbo_actief := false
+var kleur := Color(0.85, 0.12, 0.1)
+
+# Rij-eigenschappen. Later krijgt elk autotype zijn eigen waarden.
+var max_snelheid := 32.0     ## ~115 km/u
+var turbo_snelheid := 44.0   ## ~160 km/u
+var versnelling := 11.0
+var remkracht := 24.0
+var max_achteruit := 9.0
+var stuurkracht := 2.3       ## draaisnelheid in rad/s
+var grip := 7.0              ## hoe snel het driften weer stopt
+
+
+func vooruit() -> Vector2:
+	return Vector2.from_angle(hoek)
+
+
+func rechts() -> Vector2:
+	return Vector2.from_angle(hoek + PI / 2.0)
+
+
+func km_u() -> float:
+	return absf(snelheid) * 3.6
+
+
+## Eén simulatiestap. gas/rem 0..1, sturen -1..1 (rechts = positief).
+func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
+	stuur = move_toward(stuur, sturen, dt * 5.0)
+	turbo_actief = turbo and gas > 0.1
+	var top := turbo_snelheid if turbo_actief else max_snelheid
+
+	if gas > 0.0 and snelheid >= -0.5:
+		snelheid = move_toward(snelheid, top, versnelling * gas * (1.6 if turbo_actief else 1.0) * dt)
+	elif gas > 0.0:
+		snelheid += remkracht * gas * dt            # achteruit rijden en gas geven = remmen
+	elif rem > 0.0 and snelheid > 0.5:
+		snelheid = move_toward(snelheid, 0.0, remkracht * rem * dt)
+	elif rem > 0.0:
+		snelheid = move_toward(snelheid, -max_achteruit, versnelling * 0.6 * rem * dt)
+	else:
+		snelheid = move_toward(snelheid, 0.0, 4.0 * dt)   # uitrollen
+
+	if snelheid > top:                                  # turbo losgelaten: rustig afremmen
+		snelheid = move_toward(snelheid, top, 8.0 * dt)
+
+	# Sturen werkt pas als je rijdt, en iets minder bij hoge snelheid.
+	var v := absf(snelheid)
+	var stuur_factor := clampf(v / 6.0, 0.0, 1.0) * (1.0 - 0.35 * clampf(v / turbo_snelheid, 0.0, 1.0))
+	hoek = wrapf(hoek + stuur * stuurkracht * stuur_factor * signf(snelheid) * dt, -PI, PI)
+
+	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.
+	zijslip -= stuur * stuur_factor * snelheid * 0.3 * dt
+	zijslip -= zijslip * minf(1.0, grip * dt)
+
+	pos += (vooruit() * snelheid + rechts() * zijslip) * dt

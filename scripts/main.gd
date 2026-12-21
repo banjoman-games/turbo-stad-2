@@ -1,0 +1,30 @@
+extends Node
+## Hoofdscript: verbindt Spel met de weergaven en wisselt tussen 2D en 3D.
+
+@onready var spel: Spel = $Spel
+@onready var wereld_2d: Wereld2D = $Wereld2D
+@onready var wereld_3d: Wereld3D = $Wereld3D
+@onready var hud: Hud = $HUD
+
+var in_3d := true
+
+
+func _ready() -> void:
+	wereld_2d.start(spel)
+	wereld_3d.start(spel)
+	hud.start(spel)
+	if "--start2d" in OS.get_cmdline_user_args():
+		in_3d = false
+	_toon_weergave()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("wissel_weergave"):
+		in_3d = not in_3d
+		_toon_weergave()
+
+
+func _toon_weergave() -> void:
+	wereld_3d.zet_actief(in_3d)
+	wereld_2d.zet_actief(not in_3d)
+	hud.zet_weergave("3D" if in_3d else "2D")

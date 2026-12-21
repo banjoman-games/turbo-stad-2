@@ -1,7 +1,11 @@
 # Turbo Stad 2 – Plan en voortgang
 
 ## Waar zijn we nu?
-**Fase: bouwen.** Het plan is goedgekeurd (2026-12-21). Bezig met **stap 1**.
+**Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
+**Stap 1 is gebouwd en wacht op de test van de gebruiker.**
+- Werkt: de auto rijdt op een testveld (rondweg, plein, pionnen) en je wisselt met V/Y tussen 2D en 3D. Toetsenbord en controller werken allebei.
+- Nog open bij stap 1: het Kenney Car Kit-model. De gebruiker downloadt het, en dan zet Claude het in `assets/autos/` (zolang dat niet is gebeurd, rijdt er een reserve-auto van blokjes).
+- Gemeten op de laptop (HD 510, zonder vsync): 3D 83 FPS, 2D 231 FPS, 104 MB geheugen.
 
 ## Stappen
 - [x] Leeg Godot-project aangemaakt (Godot 4.8, Compatibility)
@@ -78,7 +82,7 @@
 Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het spel, en pas na goedkeuring gaan we verder. Elke stap werkt meteen in **2D én 3D**.
 
 **Deel A – De basis**
-1. Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
+1. 🔨 Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
 2. FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
 3. Stadsgenerator met chunks: wegen, blokken, gebouwen (ook ronde), parken met bosjes. Eerst één gebied.
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.

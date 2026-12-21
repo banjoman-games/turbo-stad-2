@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/spel.gd" id="2_spel"]
+[ext_resource type="Script" path="res://scripts/wereld_3d.gd" id="3_w3d"]
+[ext_resource type="Script" path="res://scripts/wereld_2d.gd" id="4_w2d"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="Spel" type="Node" parent="."]
+script = ExtResource("2_spel")
+
+[node name="Wereld3D" type="Node3D" parent="."]
+script = ExtResource("3_w3d")
+
+[node name="Wereld2D" type="Node2D" parent="."]
+script = ExtResource("4_w2d")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
