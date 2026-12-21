@@ -52,15 +52,19 @@ var bereik := 150.0                ## meters rond de camera die geladen worden
 var _chunks := {}                  ## Vector2i -> [grond-node, wegen-node]
 var _grond_laag := Node2D.new()     ## eerst alle grond...
 var _wegen_laag := Node2D.new()     ## ...daarna alle wegen eroverheen (anders worden ze afgesneden)...
-var _kruis_laag := Node2D.new()     ## ...en als laatste de kruispunten, die de strepen afdekken
+var _kruis_laag := Node2D.new()     ## ...dan de kruispunten, die de strepen afdekken...
+var _schaduw_laag := Node2D.new()   ## ...de schaduwen van de gebouwen...
+var _dak_laag := Node2D.new()       ## ...en als laatste de daken
+var gebouwen: Gebouwen
 var _materiaal: ShaderMaterial
 var _bezig := {}                   ## Vector2i -> taak-id
 var _klaar := []                   ## [Vector2i, PackedFloat32Array met 67x67 hoogtes]
 var _slot := Mutex.new()
 
 
-func start(t: Terrein) -> void:
+func start(t: Terrein, g: Gebouwen) -> void:
 	terrein = t
+	gebouwen = g
 	var sh := Shader.new()
 	sh.code = SHADER
 	_materiaal = ShaderMaterial.new()
@@ -72,6 +76,10 @@ func start(t: Terrein) -> void:
 	add_child(_wegen_laag)
 	_kruis_laag.name = "KruispuntenLaag"
 	add_child(_kruis_laag)
+	_schaduw_laag.name = "SchaduwLaag"
+	add_child(_schaduw_laag)
+	_dak_laag.name = "DakenLaag"
+	add_child(_dak_laag)
 
 
 ## Bouw meteen alles wat in beeld is (bij het wisselen naar 2D).
@@ -131,7 +139,7 @@ func _werk_bij() -> void:
 ## Draait in een achtergrond-thread: geen nodes aanraken!
 func _bereken_in_achtergrond(c: Vector2i) -> void:
 	var data := _hoogte_data(c)
-	var weg_arrays := _wegen_arrays(c)
+	var weg_arrays := _wegen_arrays(c) + _gebouw_arrays(c)
 	_slot.lock()
 	_klaar.append([c, data, weg_arrays])
 	_slot.unlock()
@@ -140,13 +148,15 @@ func _bereken_in_achtergrond(c: Vector2i) -> void:
 func _plaats_chunk(c: Vector2i, data: PackedFloat32Array, weg_arrays: Array = []) -> void:
 	var grond := _bouw_chunk(c, data)
 	if weg_arrays.is_empty():
-		weg_arrays = _wegen_arrays(c)
-	var wegen := _bouw_wegen(c, weg_arrays[0])
-	var kruis := _bouw_wegen(c, weg_arrays[1])
+		weg_arrays = _wegen_arrays(c) + _gebouw_arrays(c)
+	var nodes: Array[Node2D] = [grond]
+	var lagen := [_wegen_laag, _kruis_laag, _schaduw_laag, _dak_laag]
 	_grond_laag.add_child(grond)
-	_wegen_laag.add_child(wegen)
-	_kruis_laag.add_child(kruis)
-	_chunks[c] = [grond, wegen, kruis]
+	for i in lagen.size():
+		var n := _bouw_wegen(c, weg_arrays[i])
+		lagen[i].add_child(n)
+		nodes.append(n)
+	_chunks[c] = nodes
 
 
 ## 67 x 67 hoogtes: de chunk (65 punten) plus een rand van 1 meter rondom,
@@ -277,3 +287,88 @@ static func _reeksen(lijst: Array) -> Array[Vector2i]:
 		else:
 			uit.append(Vector2i(i, i))
 	return uit
+
+
+# ---------------------------------------------------------------- gebouwen
+
+const ZON := Vector2(0.55, 0.65)     ## schaduwen vallen naar rechtsonder (zon linksboven, zoals de heuvels)
+const DAK_RAND := 0.35               ## zo breed is de donkere rand rond een plat dak (m)
+
+
+## Schaduwen en daken van de gebouwen in een chunk: [schaduw-arrays, dak-arrays]. Veilig in een thread.
+func _gebouw_arrays(c: Vector2i) -> Array:
+	var s_punten := PackedVector2Array()
+	var s_kleuren := PackedColorArray()
+	var d_punten := PackedVector2Array()
+	var d_kleuren := PackedColorArray()
+	var schaduw := Color(0, 0, 0, 0.28)
+	for g: Gebouwen.Gebouw in gebouwen.in_chunk(c):
+		var hoog := g.lagen[g.lagen.size() - 1].top - g.basis
+		_veelhoek(s_punten, s_kleuren, Geometry2D.convex_hull(_omtrek(g.lagen[0], 0.0) + _omtrek(g.lagen[0], 0.0, ZON * minf(hoog * 0.3, 14.0))), schaduw)
+		if g.vorm == Gebouwen.Vorm.HUIS:
+			_puntdak_2d(d_punten, d_kleuren, g)
+			continue
+		for k in g.lagen.size():
+			var l := g.lagen[k]
+			if k > 0:   # een hogere laag werpt schaduw op het dak eronder
+				var verschil := l.top - g.lagen[k - 1].top
+				_veelhoek(d_punten, d_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * verschil * 0.3)), schaduw)
+			var licht := 0.08 * k
+			_veelhoek(d_punten, d_kleuren, _omtrek(l, 0.0), g.dak_kleur.darkened(0.3))
+			_veelhoek(d_punten, d_kleuren, _omtrek(l, DAK_RAND), g.dak_kleur.lightened(licht))
+		if g.soort == Gebouwen.Soort.WINKELCENTRUM:
+			# Lichtstraten van glas op het dak
+			var l := g.lagen[0]
+			for i in 3:
+				var strook := Gebouwen.Laag.new()
+				strook.pos = l.pos + Vector2((i - 1) * l.maat.x * 0.28, 0.0).rotated(l.hoek)
+				strook.hoek = l.hoek
+				strook.maat = Vector2(3.0, l.maat.y * 0.7)
+				_veelhoek(d_punten, d_kleuren, _omtrek(strook, 0.0), Color(0.55, 0.7, 0.85))
+	return [_mesh_arrays(s_punten, s_kleuren), _mesh_arrays(d_punten, d_kleuren)]
+
+
+## Puntdak van bovenaf: twee helften, de kant naar de zon lichter.
+func _puntdak_2d(punten: PackedVector2Array, kleuren: PackedColorArray, g: Gebouwen.Gebouw) -> void:
+	var l := g.lagen[0]
+	var lx := Vector2.from_angle(l.hoek)
+	var ly := lx.orthogonal()
+	var hx := l.maat.x * 0.5 + Gebouwen3D.OVERSTEEK
+	var hy := l.maat.y * 0.5 + Gebouwen3D.OVERSTEEK
+	var licht := g.dak_kleur.lightened(0.12)
+	var donker := g.dak_kleur.darkened(0.15)
+	var zon_kant := 1.0 if ly.dot(-ZON) > 0.0 else -1.0
+	for kant in [1.0, -1.0]:
+		var k: float = kant
+		var poly := PackedVector2Array([
+			(l.pos - lx * hx) * Wereld2D.PX, (l.pos + lx * hx) * Wereld2D.PX,
+			(l.pos + lx * hx + ly * hy * k) * Wereld2D.PX, (l.pos - lx * hx + ly * hy * k) * Wereld2D.PX])
+		_veelhoek(punten, kleuren, poly, licht if k == zon_kant else donker)
+	# nok
+	var nok := Gebouwen.Laag.new()
+	nok.pos = l.pos
+	nok.hoek = l.hoek
+	nok.maat = Vector2(hx * 2.0, 0.25)
+	_veelhoek(punten, kleuren, _omtrek(nok, 0.0), g.dak_kleur.darkened(0.35))
+
+
+## De omtrek van een laag in pixels (ingekrompen met "in" meter, verschoven met "schuif").
+static func _omtrek(l: Gebouwen.Laag, in_m: float, schuif := Vector2.ZERO) -> PackedVector2Array:
+	var uit := PackedVector2Array()
+	if l.rond:
+		var r := l.maat.x * 0.5 - in_m
+		for i in 20:
+			uit.append((l.pos + schuif + Vector2.from_angle(i * TAU / 20.0) * r) * Wereld2D.PX)
+	else:
+		var h := l.maat * 0.5 - Vector2(in_m, in_m)
+		for o in [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)]:
+			uit.append((l.pos + schuif + (o as Vector2).rotated(l.hoek)) * Wereld2D.PX)
+	return uit
+
+
+## Een bolle veelhoek als driehoekjes (waaier vanuit het eerste punt).
+static func _veelhoek(punten: PackedVector2Array, kleuren: PackedColorArray, poly: PackedVector2Array, kleur: Color) -> void:
+	for i in range(1, poly.size() - 1):
+		punten.append_array([poly[0], poly[i], poly[i + 1]])
+		for t in 3:
+			kleuren.append(kleur)

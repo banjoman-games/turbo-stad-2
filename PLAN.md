@@ -2,7 +2,12 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1, 2 en 3a zijn klaar (gepusht). Stap 3b (wegen) is klaar (gepusht). Volgende: stap 3c (gebouwen).**
+**Stap 1 t/m 3c zijn klaar (gepusht). Volgende: stap 3d (parken, bomen en bosjes).**
+- 3c: ~380 gebouwen, met code gemaakt. Hoogbouw in het centrum (blokken, ronde torens, getrapte torens), flats eromheen, huizen met puntdaken in de woonwijken, af en toe een huisje of boerderij buiten de stad. Hier en daar een open plek voor parken (3d). City Platzak vlak bij het centrum, met etalages en een bord "City Platzak" boven de ingang (ook in 2D op het dak). Ramen tekent een shader (geen extra driehoeken).
+- Botsen: de auto kaatst terug en remt af. Op platte daken kun je landen (bv. na een sprong). De 3D-camera schuift naar voren als er een muur tussen auto en camera staat.
+- Gemeten (weer met het spel tegelijk open, dus te laag): 3D Laag ~44, Middel ~42, Hoog ~22 FPS; 2D ~71 FPS. Opstarten ~1 s langer (gebouwen maken); later een laadscherm (stap 7).
+- Ideeën voor later: binnenkant van de blokken (tuinen, pleintjes), deuren, dakdetails.
+
 - 3b: 36 wegen, ~9 km. Kronkelstraten in de stad (verschoven raster, hoofdstraten met strepen, kruispunten als asfaltplein), een kustweg rond het eiland, verbindingswegen die met A* om steile hellingen heen zoeken (naar west-, zuid- en oostkust, het meer en de bergvoet), en een bergweg met haarspeldbochten naar een uitzichtpunt op de top (~103 m). Wegen zijn nooit steiler dan 10-15%; het landschap past zich aan (taluds tot 34 m breed, vloeiend tussen haarspeldbenen).
 - Naast de weg: max. 75% snelheid en minder grip.
 - Landschap aangepast: gladde bergtop (kegel) voor de bergweg, rondere kammen, meer verplaatst naar (1160, 610).
@@ -92,7 +97,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 3. De wereld, in deelstappen:
    - 3a. ✅ **Landschap met hoogteverschil**: eiland met heuvels, een vlak stuk voor de stad, een meer, strand en zee. Chunks (64 m) die alleen dichtbij worden geladen, met LOD. De auto rijdt de heuvels op en af. 2D: hoogte zichtbaar met schaduw en hoogtelijnen (shader).
    - 3b. ✅ **Kronkelige wegen** over het landschap (curves met breedte, kruispunten).
-   - 3c. **Gebouwen** langs de wegen, ook ronde torens en andere vormen, waar je tegen botst.
+   - 3c. ✅ **Gebouwen** langs de wegen, ook ronde torens en andere vormen, waar je tegen botst.
    - 3d. **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.
 5. Verkeer: auto's, stoplichten, bussen bij haltes.

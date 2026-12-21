@@ -1,0 +1,408 @@
+class_name Gebouwen
+extends RefCounted
+## Alle gebouwen (vaste seed). Ze worden langs de wegen gezet, met de voorkant naar de straat:
+## hoogbouw in het centrum, flats eromheen, huizen in de woonwijken, hier en daar een huisje of
+## boerderij buiten de stad, en het winkelcentrum City Platzak. Weergaven lezen alleen.
+##
+## Elk gebouw bestaat uit één of meer "lagen": massieve blokken of cilinders van een bodem tot een
+## top. Een getrapte toren is een paar lagen op elkaar. De auto botst tegen elke laag die hoger is
+## dan de auto, en kan landen op een plat dak.
+
+enum Vorm {BLOK, ROND, TRAP, HUIS}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM}
+enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
+
+const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
+const N := int(Terrein.GROOTTE / RASTER)
+const CEL := 16.0                            ## opzoekrooster voor botsingen
+const STOEP := 3.0                           ## ruimte tussen asfalt en gevel
+const TUSSENRUIMTE := 1.5                    ## minimaal tussen twee gebouwen
+const CENTRUM := 130.0                       ## tot hier hoogbouw (afstand tot het stadsmidden)
+const FLATS := 190.0                         ## tot hier flats, daarna woonwijk
+
+class Laag:
+	var pos: Vector2
+	var hoek: float
+	var maat: Vector2       ## breedte (langs de straat) x diepte; rond: maat.x = middellijn
+	var rond: bool
+	var bodem: float        ## onderkant (hoogte in meters)
+	var top: float          ## bovenkant: hier botst de auto tegen, of landt hij op
+
+class Gebouw:
+	var pos: Vector2
+	var hoek: float
+	var vorm: int
+	var soort: int
+	var basis: float        ## laagste grondhoogte onder het gebouw
+	var lagen: Array[Laag] = []
+	var kleur: Color
+	var dak_kleur: Color
+	var ramen: int
+	var nok := 0.0          ## alleen HUIS: hoe hoog het puntdak boven de muren uitsteekt
+
+var gebouwen: Array[Gebouw] = []
+var winkelcentrum: Gebouw
+var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
+var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
+
+var _terrein: Terrein
+var _wegen: Wegen
+var _rng := RandomNumberGenerator.new()
+var _park := FastNoiseLite.new()
+var _bezet := PackedByteArray()
+var _rooster := {}        ## Vector2i -> Array[Laag] (voor botsingen)
+var _per_chunk := {}      ## Vector2i -> Array[Gebouw] (voor de weergaven)
+
+
+func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
+	_terrein = terrein
+	_wegen = wegen
+	_rng.seed = seed_getal
+	_park.seed = seed_getal
+	_park.frequency = 0.012
+	_bezet.resize(N * N)
+	_markeer_wegen()
+	_maak_winkelcentrum()
+	_langs_wegen()
+	for g in gebouwen:
+		var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
+		if not _per_chunk.has(c):
+			_per_chunk[c] = []
+		_per_chunk[c].append(g)
+		for l in g.lagen:
+			var r := maxf(l.maat.x, l.maat.y) * 0.75
+			for cy in range(floori((l.pos.y - r) / CEL), floori((l.pos.y + r) / CEL) + 1):
+				for cx in range(floori((l.pos.x - r) / CEL), floori((l.pos.x + r) / CEL) + 1):
+					var k := Vector2i(cx, cy)
+					if not _rooster.has(k):
+						_rooster[k] = []
+					_rooster[k].append(l)
+	_bezet = PackedByteArray()   # niet meer nodig
+
+
+## De gebouwen waarvan het midden in deze chunk ligt.
+func in_chunk(c: Vector2i) -> Array:
+	return _per_chunk.get(c, [])
+
+
+## Hoeveel moet een cirkel (auto) verschuiven om uit alle gebouwen te zijn die hoger zijn dan h?
+## Vector2.ZERO = geen botsing.
+func botsing(p: Vector2, straal: float, h: float) -> Vector2:
+	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
+	var duw := Vector2.ZERO
+	for l: Laag in lijst:
+		if l.top <= h + 0.3 or l.bodem > h + 1.5:
+			continue
+		var d := _duw_uit(l, p + duw, straal)
+		duw += d
+	return duw
+
+
+## Het hoogste dak onder p dat niet hoger is dan max_h, of -INF.
+func dak(p: Vector2, max_h: float) -> float:
+	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
+	var beste := -INF
+	for l: Laag in lijst:
+		if l.top <= max_h and l.top > beste and _binnen(l, p, 0.0):
+			beste = l.top
+	return beste
+
+
+static func _binnen(l: Laag, p: Vector2, marge: float) -> bool:
+	if l.rond:
+		return p.distance_to(l.pos) < l.maat.x * 0.5 + marge
+	var q := (p - l.pos).rotated(-l.hoek)
+	return absf(q.x) < l.maat.x * 0.5 + marge and absf(q.y) < l.maat.y * 0.5 + marge
+
+
+static func _duw_uit(l: Laag, p: Vector2, straal: float) -> Vector2:
+	if l.rond:
+		var v := p - l.pos
+		var r := l.maat.x * 0.5 + straal
+		var d := v.length()
+		if d >= r:
+			return Vector2.ZERO
+		return (v / maxf(d, 0.001)) * (r - d)
+	var q := (p - l.pos).rotated(-l.hoek)
+	var half := l.maat * 0.5
+	var dichtst := q.clamp(-half, half)
+	var verschil := q - dichtst
+	var d := verschil.length()
+	var duw: Vector2
+	if d > 0.0001:
+		if d >= straal:
+			return Vector2.ZERO
+		duw = verschil / d * (straal - d)
+	else:
+		# Midden in het blok: naar de dichtstbijzijnde kant eruit.
+		var dx := half.x - absf(q.x)
+		var dy := half.y - absf(q.y)
+		duw = Vector2(signf(q.x) * (dx + straal), 0.0) if dx < dy else Vector2(0.0, signf(q.y) * (dy + straal))
+	return duw.rotated(l.hoek)
+
+
+# ---------------------------------------------------------------- bezet-rooster
+
+func _markeer_wegen() -> void:
+	for weg in _wegen.wegen:
+		# De tussenruimte gaat er hier af: die telt _vrij_snel straks er weer bij.
+		var r := weg.breedte * 0.5 + STOEP - TUSSENRUIMTE
+		for p in weg.punten:
+			_markeer_schijf(p, r)
+	for k in _wegen.kruispunten:
+		_markeer_schijf(k.pos, k.straal + STOEP - TUSSENRUIMTE)
+
+
+func _markeer_schijf(m: Vector2, r: float) -> void:
+	for j in range(maxi(0, floori((m.y - r) / RASTER)), mini(N, floori((m.y + r) / RASTER) + 1)):
+		for i in range(maxi(0, floori((m.x - r) / RASTER)), mini(N, floori((m.x + r) / RASTER) + 1)):
+			if Vector2((i + 0.5) * RASTER, (j + 0.5) * RASTER).distance_squared_to(m) <= r * r:
+				_bezet[j * N + i] = 1
+
+
+## De rooster-cellen onder een (gedraaide) rechthoek of cirkel, met wat marge eromheen.
+func _cellen(l: Laag, marge: float) -> PackedInt32Array:
+	var uit := PackedInt32Array()
+	var r := (l.maat.x * 0.5 if l.rond else l.maat.length() * 0.5) + marge
+	for j in range(floori((l.pos.y - r) / RASTER), floori((l.pos.y + r) / RASTER) + 1):
+		for i in range(floori((l.pos.x - r) / RASTER), floori((l.pos.x + r) / RASTER) + 1):
+			if i < 0 or j < 0 or i >= N or j >= N:
+				uit.append(-1)
+				continue
+			if _binnen(l, Vector2((i + 0.5) * RASTER, (j + 0.5) * RASTER), marge):
+				uit.append(j * N + i)
+	return uit
+
+
+## Zelfde als _vrij(_cellen(l, marge)), maar stopt bij de eerste bezette cel.
+func _vrij_snel(l: Laag, marge: float) -> bool:
+	var r := (l.maat.x * 0.5 if l.rond else l.maat.length() * 0.5) + marge
+	for j in range(floori((l.pos.y - r) / RASTER), floori((l.pos.y + r) / RASTER) + 1):
+		for i in range(floori((l.pos.x - r) / RASTER), floori((l.pos.x + r) / RASTER) + 1):
+			var m := Vector2((i + 0.5) * RASTER, (j + 0.5) * RASTER)
+			if not _binnen(l, m, marge):
+				continue
+			if i < 0 or j < 0 or i >= N or j >= N or _bezet[j * N + i] != 0:
+				return false
+	return true
+
+
+func _vrij(cellen: PackedInt32Array) -> bool:
+	for c in cellen:
+		if c < 0 or _bezet[c] != 0:
+			return false
+	return true
+
+
+# ---------------------------------------------------------------- plaatsen
+
+## Probeer een gebouw met deze onderste laag neer te zetten. Gelukt = true.
+func _probeer(g: Gebouw, max_scheef: float) -> bool:
+	var onder := g.lagen[0]
+	if not _vrij_snel(onder, TUSSENRUIMTE):
+		return false
+	var cellen := _cellen(onder, 0.0)   # de tussenruimte zit al in de controle hierboven
+	# Grond: niet in het water en niet te scheef.
+	var laag := INF
+	var hoog := -INF
+	var half := onder.maat * 0.5
+	if onder.rond:
+		half = Vector2(half.x, half.x) * 0.7
+	for o in [Vector2.ZERO, Vector2(half.x, half.y), Vector2(-half.x, half.y), Vector2(half.x, -half.y), Vector2(-half.x, -half.y)]:
+		var q: Vector2 = onder.pos + (o as Vector2).rotated(onder.hoek)
+		var h := _terrein.bereken(q.x, q.y)
+		laag = minf(laag, h)
+		hoog = maxf(hoog, h)
+	if laag < 1.3 or hoog - laag > max_scheef:
+		return false
+	g.basis = laag - 0.3
+	var hoogte := 0.0
+	for l in g.lagen:
+		# De lagen hebben nu hun hoogte ten opzichte van de grond; maak er echte hoogtes van.
+		l.bodem += g.basis
+		l.top += g.basis
+		hoogte = maxf(hoogte, l.top)
+	for c in cellen:
+		_bezet[c] = 1
+	gebouwen.append(g)
+	return true
+
+
+func _laag(pos: Vector2, hoek: float, maat: Vector2, rond: bool, bodem: float, top: float) -> Laag:
+	var l := Laag.new()
+	l.pos = pos
+	l.hoek = hoek
+	l.maat = maat
+	l.rond = rond
+	l.bodem = bodem
+	l.top = top
+	return l
+
+
+func _zone(p: Vector2) -> int:
+	var r := p.distance_to(Terrein.STAD_MIDDEN)
+	if r < CENTRUM:
+		return Soort.HOOGBOUW
+	if r < FLATS:
+		return Soort.FLAT
+	if r < Terrein.STAD_STRAAL - 5.0:
+		return Soort.HUIS
+	return Soort.BOERDERIJ
+
+
+func _langs_wegen() -> void:
+	for weg in _wegen.wegen:
+		if weg.soort == Wegen.Soort.BERGWEG:
+			continue
+		var n := weg.punten.size()
+		var lengte := (n - 1) * Wegen.STAP
+		for kant: float in [-1.0, 1.0]:
+			var afstand := _rng.randf() * 6.0
+			while afstand < lengte - 6.0:
+				var i := int(afstand / Wegen.STAP)
+				var p := weg.punten[i]
+				var voor := (weg.punten[mini(i + 1, n - 1)] - weg.punten[maxi(i - 1, 0)]).normalized()
+				var zone := _zone(p)
+				# Parken: in de stad blijven sommige plekken leeg (daar komen in stap 3d bomen).
+				if zone != Soort.BOERDERIJ and _park.get_noise_2dv(p) > 0.38:
+					afstand += 6.0
+					continue
+				if zone == Soort.BOERDERIJ and _rng.randf() > 0.05:
+					afstand += 8.0
+					continue
+				var g := _ontwerp(zone, voor.angle())
+				var maat := g.lagen[0].maat
+				var breed := maat.x
+				var diep := maat.x if g.lagen[0].rond else maat.y
+				var opzij := voor.orthogonal() * kant
+				var midden := p + opzij * (weg.breedte * 0.5 + STOEP + diep * 0.5 + 1.0) + voor * (breed * 0.5)
+				for l in g.lagen:
+					l.pos += midden
+				g.pos = midden
+				if _probeer(g, 3.5 if zone == Soort.BOERDERIJ else 2.5):
+					afstand += breed + TUSSENRUIMTE + (_rng.randf_range(60.0, 140.0) if zone == Soort.BOERDERIJ else _rng.randf() * 3.0)
+				else:
+					afstand += 1.5
+
+
+## Een nieuw gebouw (nog op positie 0,0 en met hoogtes vanaf de grond).
+func _ontwerp(zone: int, hoek: float) -> Gebouw:
+	var g := Gebouw.new()
+	g.hoek = hoek
+	g.soort = zone
+	var r := _rng.randf()
+	match zone:
+		Soort.HOOGBOUW:
+			g.ramen = Ramen.KANTOOR
+			g.kleur = _kies([Color(0.78, 0.8, 0.82), Color(0.6, 0.68, 0.76), Color(0.86, 0.8, 0.66),
+					Color(0.93, 0.93, 0.9), Color(0.45, 0.62, 0.66), Color(0.7, 0.55, 0.5)])
+			g.dak_kleur = g.kleur.darkened(0.35)
+			var maat := Vector2(_rng.randf_range(16.0, 24.0), _rng.randf_range(14.0, 22.0))
+			var h := _rng.randf_range(18.0, 52.0)
+			if r < 0.35:
+				g.vorm = Vorm.BLOK
+				g.lagen.append(_laag(Vector2.ZERO, hoek, maat, false, 0.0, h))
+			elif r < 0.65:
+				g.vorm = Vorm.ROND
+				var d := _rng.randf_range(14.0, 21.0)
+				g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(d, d), true, 0.0, h))
+			else:
+				# Getrapte toren: 2 of 3 lagen, elke laag smaller. Soms rond.
+				g.vorm = Vorm.TRAP
+				var rond := _rng.randf() < 0.4
+				if rond:
+					maat = Vector2(maat.x, maat.x)
+				var lagen := _rng.randi_range(2, 3)
+				var bodem := 0.0
+				for k in lagen:
+					var top := h * float(k + 1) / lagen + (6.0 if k == lagen - 1 else 0.0)
+					g.lagen.append(_laag(Vector2.ZERO, hoek, maat, rond, bodem, top))
+					bodem = top
+					maat *= 0.72
+		Soort.FLAT:
+			g.ramen = Ramen.KANTOOR
+			g.kleur = _kies([Color(0.66, 0.4, 0.33), Color(0.85, 0.78, 0.62), Color(0.93, 0.88, 0.66),
+					Color(0.72, 0.72, 0.7), Color(0.6, 0.7, 0.62)])
+			g.dak_kleur = Color(0.4, 0.4, 0.42)
+			var h := _rng.randf_range(9.0, 18.0)
+			if r < 0.2:
+				g.vorm = Vorm.ROND
+				var d := _rng.randf_range(12.0, 17.0)
+				g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(d, d), true, 0.0, h))
+			else:
+				g.vorm = Vorm.BLOK
+				g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(_rng.randf_range(14.0, 24.0), _rng.randf_range(10.0, 14.0)), false, 0.0, h))
+		Soort.HUIS:
+			g.vorm = Vorm.HUIS
+			g.ramen = Ramen.HUIS
+			g.kleur = _kies([Color(0.95, 0.9, 0.78), Color(0.93, 0.78, 0.76), Color(0.74, 0.84, 0.92),
+					Color(0.96, 0.9, 0.6), Color(0.96, 0.96, 0.94), Color(0.7, 0.42, 0.34), Color(0.78, 0.9, 0.74)])
+			g.dak_kleur = _kies([Color(0.62, 0.22, 0.16), Color(0.42, 0.28, 0.2), Color(0.32, 0.32, 0.36), Color(0.76, 0.4, 0.24)])
+			g.nok = _rng.randf_range(2.5, 3.5)
+			var muur := _rng.randf_range(5.2, 6.4)
+			g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(_rng.randf_range(8.0, 11.0), _rng.randf_range(7.5, 9.5)), false, 0.0, muur + g.nok))
+		_:
+			g.vorm = Vorm.HUIS
+			g.ramen = Ramen.HUIS
+			var schuur := _rng.randf() < 0.5
+			g.kleur = Color(0.68, 0.18, 0.14) if schuur else Color(0.95, 0.92, 0.84)
+			g.dak_kleur = Color(0.3, 0.3, 0.32) if schuur else Color(0.6, 0.24, 0.16)
+			g.nok = _rng.randf_range(3.0, 4.0)
+			g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(_rng.randf_range(11.0, 16.0), _rng.randf_range(8.5, 10.5)), false, 0.0, _rng.randf_range(4.5, 5.5) + g.nok))
+	# Kleine verschillen, zodat buren nooit precies gelijk zijn.
+	g.kleur = g.kleur.lightened(_rng.randf_range(-0.06, 0.06))
+	return g
+
+
+func _kies(kleuren: Array) -> Color:
+	return kleuren[_rng.randi() % kleuren.size()]
+
+
+## City Platzak: een groot, laag winkelcentrum vlak bij het centrum, met een bord bij de ingang.
+func _maak_winkelcentrum() -> void:
+	var maat := Vector2(46.0, 30.0)
+	var beste := Vector2.INF
+	var beste_d := INF
+	var proef := _laag(Vector2.ZERO, 0.0, maat, false, 0.0, 0.0)
+	var r := 40.0
+	while r < 170.0 and beste == Vector2.INF:
+		for i in int(TAU * r / 4.0):
+			var p := Terrein.STAD_MIDDEN + Vector2.from_angle(i * 4.0 / r) * r
+			proef.pos = p
+			# Snel: eerst een paar losse punten, dan pas het hele vlak.
+			var snel := true
+			for o in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				var q: Vector2 = p + (o as Vector2) * maat * 0.5
+				var c := Vector2i(q / RASTER)
+				if c.x < 0 or c.y < 0 or c.x >= N or c.y >= N or _bezet[c.y * N + c.x] != 0:
+					snel = false
+					break
+			if snel and _vrij(_cellen(proef, 1.0)) and r < beste_d:
+				beste = p
+				beste_d = r
+		r += 4.0
+	if beste == Vector2.INF:
+		push_warning("Geen plek voor City Platzak gevonden")
+		return
+	var g := Gebouw.new()
+	g.pos = beste
+	g.hoek = 0.0
+	g.vorm = Vorm.BLOK
+	g.soort = Soort.WINKELCENTRUM
+	g.ramen = Ramen.WINKEL
+	g.kleur = Color(0.94, 0.94, 0.92)
+	g.dak_kleur = Color(0.55, 0.58, 0.62)
+	g.lagen.append(_laag(beste, 0.0, maat, false, 0.0, 11.0))
+	if not _probeer(g, 6.0):
+		push_warning("City Platzak past niet")
+		return
+	winkelcentrum = g
+	# De ingang komt aan de kant die het dichtst bij een weg ligt.
+	var kortst := INF
+	for kant in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
+		var gevel: Vector2 = beste + kant * maat * 0.5
+		var d := _wegen.afstand_tot_weg(gevel + kant * 2.0)
+		if d < kortst:
+			kortst = d
+			bord_pos = gevel
+			bord_richting = kant

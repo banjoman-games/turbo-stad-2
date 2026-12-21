@@ -21,6 +21,7 @@ var _auto_normaal := Vector3.UP      ## vloeiend bijgewerkte kanteling van de au
 var _veer := 0.0                     ## naveren na een landing (meters omlaag/omhoog)
 var _veer_v := 0.0
 var _klap_gezien := 0
+var camera_vast := Vector3.INF       ## voor de fotostand: de camera staat hier en kijkt naar de auto
 
 
 func start(s: Spel) -> void:
@@ -34,6 +35,10 @@ func start(s: Spel) -> void:
 	wegen_3d.name = "Wegen"
 	add_child(wegen_3d)
 	wegen_3d.start(spel.wegen)
+	var gebouwen_3d := Gebouwen3D.new()
+	gebouwen_3d.name = "Gebouwen"
+	add_child(gebouwen_3d)
+	gebouwen_3d.start(spel.gebouwen)
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
 	_schaduwvlek = _maak_schaduwvlek()
@@ -83,7 +88,8 @@ func _process(dt: float) -> void:
 
 	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
 	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
-	var doel_normaal := spel.terrein.normaal(a.pos)
+	var op_dak := a.hoogte > spel.terrein.hoogte(a.pos) + 0.5
+	var doel_normaal := Vector3.UP if op_dak else spel.terrein.normaal(a.pos)
 	if a.in_lucht:
 		var vlucht := (vooruit * maxf(absf(a.snelheid), 1.0) + Vector3(0, a.vz * 0.6, 0)).normalized()
 		doel_normaal = vlucht.cross(vooruit.cross(Vector3.UP)).normalized() * -1.0
@@ -101,11 +107,26 @@ func _process(dt: float) -> void:
 
 	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
 	_cam_hoek = lerp_angle(_cam_hoek, a.hoek, minf(1.0, dt * 4.0))
-	var achter := Vector2.from_angle(_cam_hoek) * -9.0
-	var cam_xy := a.pos + achter
-	var cam_y := maxf(a.hoogte + 4.2, spel.terrein.hoogte(cam_xy) + 1.5)
+	if camera_vast != Vector3.INF:
+		_camera.position = camera_vast
+		_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
+		return
+
+	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.
+	var afstand := 9.0
+	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
+	for i in range(2, 19):
+		var q := a.pos + achteruit * (i * 0.5)
+		if spel.gebouwen.botsing(q, 0.6, a.hoogte + 3.0) != Vector2.ZERO:
+			afstand = maxf(i * 0.5 - 0.8, 1.0)
+			break
+	var cam_xy := a.pos + achteruit * afstand
+	var cam_y := maxf(a.hoogte + 4.2 * minf(1.0, afstand / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + 1.5)
 	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)
-	_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0)) if dt < 1.0 else doel
+	if dt >= 1.0 or afstand < 9.0 and doel.distance_to(Vector3(a.pos.x, a.hoogte, a.pos.y)) < _camera.position.distance_to(Vector3(a.pos.x, a.hoogte, a.pos.y)):
+		_camera.position = doel        # meteen ervoor, nooit even door de muur heen
+	else:
+		_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0))
 	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
 	_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
 

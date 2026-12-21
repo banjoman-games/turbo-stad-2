@@ -17,7 +17,20 @@ func start(s: Spel) -> void:
 	_grond = Grond2D.new()
 	_grond.name = "Grond"
 	add_child(_grond)
-	_grond.start(spel.terrein)
+	_grond.start(spel.terrein, spel.gebouwen)
+
+	# Het bord van City Platzak: de naam op het dak.
+	var wc := spel.gebouwen.winkelcentrum
+	if wc:
+		var naam := Label.new()
+		naam.name = "CityPlatzak"
+		naam.text = "City Platzak"
+		naam.add_theme_font_size_override("font_size", 64)
+		naam.add_theme_color_override("font_color", Color(0.9, 0.2, 0.35))
+		naam.add_theme_color_override("font_outline_color", Color.WHITE)
+		naam.add_theme_constant_override("outline_size", 14)
+		add_child(naam)
+		naam.position = wc.pos * PX - naam.get_combined_minimum_size() * 0.5
 
 	_schaduw_node = Node2D.new()
 	_schaduw_node.name = "AutoSchaduw"
@@ -54,7 +67,7 @@ func _process(_dt: float) -> void:
 		return
 	var a := spel.auto
 	# Hoe hoger boven de grond, hoe groter de auto en hoe verder de schaduw weg schuift.
-	var lucht := maxf(0.0, a.hoogte - spel.terrein.hoogte(a.pos))
+	var lucht := maxf(0.0, a.hoogte - spel.terrein.hoogte(a.pos))   # op een dak: groter, want dichterbij
 	_auto_node.position = a.pos * PX
 	_auto_node.rotation = a.hoek
 	_auto_node.scale = Vector2.ONE * (1.0 + minf(lucht, 15.0) * 0.04)
