@@ -2,10 +2,12 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 en 2 zijn klaar (gepusht). Volgende: stap 3 (de stad).**
-- Stap 2: F3 = FPS-meter (FPS, geheugen, video, tekenopdrachten), F4 = kwaliteit Laag/Middel/Hoog (wordt bewaard in `user://instellingen.cfg`; bij de eerste start kiest het spel zelf: Intel = Middel, anders Hoog). Meetstand: `godot --path . -- --meten` (met `--foto` erbij komen er ook screenshots).
-- Gemeten op de laptop (HD 510, zonder vsync, leeg testveld): 3D Laag ~100, Middel ~87, Hoog ~47 FPS; 2D ~115 FPS; ~105 MB geheugen.
-- Nog open sinds stap 1: het Kenney Car Kit-model (de gebruiker downloadt het; zolang dat niet is gebeurd, rijdt de reserve-auto van blokjes).
+**Stap 1, 2 en 3a zijn klaar (gepusht). Volgende: stap 3b (kronkelige wegen).**
+- 3a: eiland van 1536 x 1536 m met bergen tot ~106 m in het noordoosten, een meer aan de voet, een vlak stuk voor de stad (zuidwest-midden), stranden en zee. De auto rijdt over de heuvels (bergop langzamer, bergaf sneller) en stopt aan de waterkant. 2D toont schaduw en hoogtelijnen om de 5 m.
+- **Springen**: de auto komt los over heuveltoppen (verticale snelheid + zwaartekracht), kantelt in de lucht mee met de vlucht, veert na bij de landing en verliest snelheid bij een harde klap (gemeten loodrecht op de grond). Landen in water = "Plons!" en terug naar de laatste plek op het land. 2D: de auto wordt groter in de lucht, de schaduw schuift weg.
+- Chunks van 64 m worden in achtergrond-threads berekend. Op Middel en Laag werpt de grond geen schaduw (dat was te duur); auto's wel.
+- **Prestaties nog opnieuw meten** zonder dat het spel tegelijk vanuit de editor draait: tijdens de metingen van 2026-12-21 draaide er een tweede spel mee (de laptop heeft maar 2 kernen en zat in de swap). Gemeten met die belasting: Laag ~60, Middel ~46, Hoog ~23 FPS; 2D ~117 FPS.
+- Nog open sinds stap 1: het Kenney Car Kit-model.
 
 ## Stappen
 - [x] Leeg Godot-project aangemaakt (Godot 4.8, Compatibility)
@@ -27,6 +29,7 @@
 | Vervoer | **Auto's** (gewoon, sport, bus, politie, taxi), **vliegtuig en heli**, **boot**, **trein**, **fiets en scooter** |
 | Kaartgrootte | **3-4x zo groot** als deel 1 (dat was 130x90 tegels): een land met meerdere steden en wegen ertussen. Let op de prestaties op de laptop (alleen tekenen/bijwerken wat dichtbij is) |
 | Gebieden vasteland | **Centrum en hoogbouw** (City Platzak, ronde torens), **woonwijken**, **bos en natuur** (meer, heuvels, bosjes), **haven en industrie** (containers, fabrieken, luchthaven). Elk gebied krijgt een grappige naam in beeld |
+| Wegen | **Kronkelig**: bochtige wegen die over het landschap lopen (geen strak raster). Wegen worden lijnen/curves met een breedte, geen tegels |
 | Eilanden bereiken | **Allebei**: eilanden dichtbij bereik je zelf door te vliegen of te varen (zelfde kaart), verre landen met een ticket op het vliegveld |
 | Eilanden | **Palmpje** (tropisch), **Brrrland** (sneeuw), **Zandbak** (woestijn), **Hete Hoed** (vulkaan), **geheim eiland** (naam volgt). Dichtbij (zelf vliegen/varen) = Palmpje en Hete Hoed; ver weg (ticket) = Brrrland en Zandbak; het geheime eiland ligt verstopt dichtbij en is pas te vinden na een bepaalde missie |
 | Gebiedsnamen | Claude's voorstellen: **Hoogbouwhausen** / **Torenkoek** (centrum), **Rijtjesdorp** / **Villa Vervelingen** (woonwijken), **Boskop-Bibber** / **Verstopwoud** (bos), **Containerdam** / **Havermouthaven** (haven). Meer namen bedenken we als de kaart er is |
@@ -85,7 +88,11 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 **Deel A – De basis**
 1. ✅ Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
 2. ✅ FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
-3. Stadsgenerator met chunks: wegen, blokken, gebouwen (ook ronde), parken met bosjes. Eerst één gebied. **De grond krijgt meteen een hoogtekaart** (de stad zelf mag vlak zijn), zodat er later heuvels bij kunnen zonder dat we alles opnieuw moeten bouwen.
+3. De wereld, in deelstappen:
+   - 3a. ✅ **Landschap met hoogteverschil**: eiland met heuvels, een vlak stuk voor de stad, een meer, strand en zee. Chunks (64 m) die alleen dichtbij worden geladen, met LOD. De auto rijdt de heuvels op en af. 2D: hoogte zichtbaar met schaduw en hoogtelijnen (shader).
+   - 3b. **Kronkelige wegen** over het landschap (curves met breedte, kruispunten).
+   - 3c. **Gebouwen** langs de wegen, ook ronde torens en andere vormen, waar je tegen botst.
+   - 3d. **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.
 5. Verkeer: auto's, stoplichten, bussen bij haltes.
 6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.

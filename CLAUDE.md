@@ -22,16 +22,19 @@
 ## Opbouw van de code
 - `scenes/main.tscn` + `scripts/main.gd`: verbindt alles en wisselt met de actie `wissel_weergave` tussen 2D en 3D (de verborgen weergave krijgt `PROCESS_MODE_DISABLED`).
 - `scripts/spel.gd` (`Spel`): de spellogica in `_physics_process` (60/s). **Weergaven lezen alleen uit Spel**, ze veranderen niets.
-- `scripts/auto.gd` (`Auto`): rijgedrag van een auto (arcade). Alles in **meters**. Assen: x naar rechts, y naar beneden; hoek 0 = naar +x.
-- `scripts/testveld.gd` (`Testveld`): gegevens van het testveld (wordt in stap 3 vervangen door de stad).
+- `scripts/auto.gd` (`Auto`): rijgedrag van een auto (arcade). `tik()` op de grond, `tik_lucht()` in de lucht; `hoogte`, `vz`, `in_lucht`, `klap`/`klap_teller` (landing). Het verticale deel (loskomen/landen/plons) zit in `Spel._verticaal()`. Alles in **meters**. Assen: x naar rechts, y naar beneden; hoek 0 = naar +x.
+- `scripts/terrein.gd` (`Terrein`): het landschap. `bereken(x, y)` = formule (ruis + eiland + bergen + vlakke stad + meer), `chunk_hoogtes(c)` = 65x65 hoogtes per chunk van 64 m (cache, met Mutex: wordt ook vanuit threads gebruikt), `hoogte(p)` en `normaal(p)` voor de rest van het spel, `kleur(h, steilheid)` voor 3D. Water = onder 0.
+- `scripts/grond_3d.gd` (`Grond3D`): 3D-grond in chunks rond `focus`, LOD 2/4/8 m met marge, rokken tegen kieren. Rekenwerk in `WorkerThreadPool` (`_bouw_arrays` mag geen nodes aanraken), mesh maken op de hoofdthread. Grond werpt alleen op Hoog schaduw. Plus één watervlak.
+- `scripts/grond_2d.gd` (`Grond2D`): 2D-grond: per chunk een RF-textuur van 67x67 hoogtes (met 1 m rand) en een canvas-shader (kleur, heuvelschaduw, hoogtelijnen). **De kleuren in de shader moeten gelijk blijven aan `Terrein.kleur()`.** Tekenen met `clip_uv = false`, anders ontstaan er naden.
 - `scripts/wereld_2d.gd` (`Wereld2D`): 2D van bovenaf, getekend met `_draw()`, `PX` = 10 pixels per meter.
 - `scripts/wereld_3d.gd` (`Wereld3D`): 3D, simulatie (x, y) = 3D (x, 0, y), modellen kijken met de neus naar +x (`rotation.y = -hoek`). Kenney-automodel op `AUTO_MODEL`, anders `_reserve_auto()`.
 - `scripts/hud.gd` (`Hud`): snelheid, hint, FPS-meter (F3) en `melding(tekst)`.
 - `scripts/instellingen.gd`: **autoload `Instellingen`**: kwaliteit (LAAG/MIDDEL/HOOG) met de afgeleide waarden (schaduwen, kijkafstand, resolutie_schaal, msaa, drukte). Signaal `veranderd`. Bewaard in `user://instellingen.cfg`.
-- `scripts/meten.gd`: meetstand (`-- --meten [--foto]`): rijdt rondjes en meet elke stand.
+- `scripts/meten.gd`: meetstand (`-- --meten [--foto]`): rijdt een rondje en meet elke stand (FPS, driehoeken, tekenopdrachten, tijd CPU/videokaart). `-- --meten --pos=x,y[,hoek]` maakt alleen een 3D- en 2D-foto op die plek (`user://foto_3d.png`, `foto_2d.png`).
 - **Let op, Compatibility-eigenaardigheid:** een DirectionalLight mét schaduw is ~2,6x feller. Daarom `ZON_SCHADUW_CORRECTIE` in wereld_3d. Controleer de kleuren met `--meten --foto` (Laag zonder schaduw en Middel met schaduw moeten even fel zijn).
 - Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
 
 ## Testen
 - Testen zonder venster: `godot --headless --path . --quit-after 300` (start in 2D met `-- --start2d`)
+- **Let op:** de laptop heeft maar 2 kernen. Draait het spel ook vanuit de editor, dan kloppen de metingen niet: vraag de gebruiker dat eerst te sluiten.
 - Dit is de laptop zelf (HD 510): meet de FPS met `godot --path . -- --meten` (met een venster). Testscripts met `-s` laden geen autoloads, dus die werken niet met `Instellingen`.

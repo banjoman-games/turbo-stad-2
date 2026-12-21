@@ -13,6 +13,7 @@ func _ready() -> void:
 	wereld_2d.start(spel)
 	wereld_3d.start(spel)
 	hud.start(spel)
+	spel.melding.connect(hud.melding)
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()

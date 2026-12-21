@@ -15,6 +15,7 @@ var toon_fps := false
 # Afgeleide waarden per stand. Later komen hier ook "aantal mensen/auto's" en effecten bij.
 var schaduwen := true           ## schaduw van de zon
 var schaduw_resolutie := 2048
+var schaduw_lagen := 2          ## 1, 2 of 4 lagen (elke laag = alles nog een keer tekenen)
 var kijkafstand := 400.0        ## meters; verder weg wordt niet getekend
 var resolutie_schaal := 1.0     ## 3D-beeld op lagere resolutie tekenen = sneller
 var msaa := Viewport.MSAA_DISABLED
@@ -72,6 +73,7 @@ func _pas_toe() -> void:
 		Kwaliteit.LAAG:
 			schaduwen = false
 			schaduw_resolutie = 1024
+			schaduw_lagen = 1
 			kijkafstand = 220.0
 			resolutie_schaal = 0.75
 			msaa = Viewport.MSAA_DISABLED
@@ -79,6 +81,7 @@ func _pas_toe() -> void:
 		Kwaliteit.MIDDEL:
 			schaduwen = true
 			schaduw_resolutie = 2048
+			schaduw_lagen = 2
 			kijkafstand = 400.0
 			resolutie_schaal = 1.0
 			msaa = Viewport.MSAA_DISABLED
@@ -86,6 +89,7 @@ func _pas_toe() -> void:
 		Kwaliteit.HOOG:
 			schaduwen = true
 			schaduw_resolutie = 4096
+			schaduw_lagen = 4
 			kijkafstand = 700.0
 			resolutie_schaal = 1.0
 			msaa = Viewport.MSAA_2X

@@ -1,0 +1,159 @@
+class_name Terrein
+extends RefCounted
+## Het landschap: hoe hoog de grond is op elk punt (in meters, water = onder 0).
+## De hoogte wordt per chunk één keer uitgerekend op een raster van 1 meter en bewaard.
+## Wereld3D (grond-mesh), Wereld2D (kaart met schaduw) en Spel (auto op de grond) gebruiken allemaal deze gegevens.
+
+const GROOTTE := 1536.0         ## het eiland past in een vierkant van 1536 x 1536 meter
+const CHUNK := 64               ## meters per chunk
+const CHUNKS := int(GROOTTE) / CHUNK   ## 24 x 24 chunks
+const WATER := 0.0              ## waterhoogte
+const ZEEBODEM := -10.0
+
+## Het vlakke stuk waar later de stad komt.
+const STAD_MIDDEN := Vector2(620, 800)
+const STAD_STRAAL := 300.0
+const STAD_HOOGTE := 4.0
+## Het berggebied (noordoosten).
+const BERG_MIDDEN := Vector2(1020, 360)
+const BERG_STRAAL := 420.0
+## Een meer aan de voet van de bergen.
+const MEER_MIDDEN := Vector2(1060, 520)
+const MEER_STRAAL := 90.0
+
+const START_POS := Vector2(620, 800)
+
+var _heuvels := FastNoiseLite.new()
+var _detail := FastNoiseLite.new()
+var _kust := FastNoiseLite.new()
+var _bergen := FastNoiseLite.new()
+var _cache := {}   ## Vector2i(cx, cy) -> PackedFloat32Array van (CHUNK+1)^2 hoogtes
+var _slot := Mutex.new()   ## chunks worden ook in achtergrond-threads berekend
+
+
+func _init(seed_getal := 2026) -> void:
+	_heuvels.seed = seed_getal
+	_heuvels.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_heuvels.frequency = 1.0 / 420.0
+	_heuvels.fractal_octaves = 4
+	_detail.seed = seed_getal + 1
+	_detail.frequency = 1.0 / 60.0
+	_detail.fractal_octaves = 2
+	_kust.seed = seed_getal + 2
+	_kust.frequency = 1.0 / 330.0
+	_kust.fractal_octaves = 3
+	_bergen.seed = seed_getal + 3
+	_bergen.frequency = 1.0 / 650.0
+
+
+## De "echte" hoogte uit de formule. Liever hoogte() gebruiken: die is sneller dankzij de cache.
+func bereken(x: float, y: float) -> float:
+	# Eiland: hoe verder van het midden, hoe lager. De kust golft flink, zodat het eiland niet rond is.
+	var midden := Vector2(GROOTTE, GROOTTE) * 0.5
+	var d := Vector2(x, y).distance_to(midden) / (GROOTTE * 0.5) + _kust.get_noise_2d(x, y) * 0.22
+	var land := 1.0 - smoothstep(0.8, 0.97, d)
+
+	# Glooiende heuvels overal, en in het berggebied echte bergen.
+	var n := (_heuvels.get_noise_2d(x, y) + 1.0) * 0.5
+	var berg := maxf(1.0 - smoothstep(BERG_STRAAL * 0.3, BERG_STRAAL, Vector2(x, y).distance_to(BERG_MIDDEN)),
+		smoothstep(0.55, 0.8, (_bergen.get_noise_2d(x, y) + 1.0) * 0.5) * 0.6)
+	var top := 1.0 - absf(_bergen.get_noise_2d(x * 4.0, y * 4.0))   # bergkammen
+	var h := 3.0 + pow(n, 2.0) * 35.0 + berg * (n * 55.0 + top * 40.0) + _detail.get_noise_2d(x, y) * 2.5
+
+	# De stad wordt (bijna) vlak.
+	var vlak := 1.0 - smoothstep(STAD_STRAAL * 0.75, STAD_STRAAL * 1.3, Vector2(x, y).distance_to(STAD_MIDDEN))
+	h = lerpf(h, STAD_HOOGTE + _detail.get_noise_2d(x, y) * 0.3, vlak)
+
+	# Het meer: een kom met een grillige rand.
+	var m := Vector2(x, y).distance_to(MEER_MIDDEN) / (MEER_STRAAL * (1.0 + _kust.get_noise_2d(x * 3.0, y * 3.0) * 0.45))
+	if m < 1.8:
+		h = lerpf(-4.0, h, smoothstep(0.7, 1.8, m))
+
+	# Langs de kust loopt het land af naar een breed strand.
+	h = lerpf(h, 1.0, smoothstep(0.66, 0.8, d))
+
+	return lerpf(ZEEBODEM, h, land)
+
+
+## Hoogtes van één chunk op een raster van 1 meter, (CHUNK+1) x (CHUNK+1) punten.
+## De formule wordt maar om de 2 meter uitgerekend; de punten ertussen worden ingevuld (4x zo snel).
+func chunk_hoogtes(c: Vector2i) -> PackedFloat32Array:
+	_slot.lock()
+	var klaar: PackedFloat32Array = _cache.get(c, PackedFloat32Array())
+	_slot.unlock()
+	if not klaar.is_empty():
+		return klaar
+	var x0 := c.x * CHUNK
+	var y0 := c.y * CHUNK
+	var g := CHUNK / 2 + 1
+	var grof := PackedFloat32Array()
+	grof.resize(g * g)
+	for j in g:
+		for i in g:
+			grof[j * g + i] = bereken(x0 + i * 2, y0 + j * 2)
+	var n := CHUNK + 1
+	var uit := PackedFloat32Array()
+	uit.resize(n * n)
+	for j in n:
+		var gj := j >> 1
+		var fy := 0.5 if j & 1 else 0.0
+		for i in n:
+			var gi := i >> 1
+			if i & 1 == 0 and fy == 0.0:
+				uit[j * n + i] = grof[gj * g + gi]
+				continue
+			var fx := 0.5 if i & 1 else 0.0
+			var gi2 := mini(gi + 1, g - 1)
+			var gj2 := mini(gj + 1, g - 1)
+			var a := lerpf(grof[gj * g + gi], grof[gj * g + gi2], fx)
+			var b := lerpf(grof[gj2 * g + gi], grof[gj2 * g + gi2], fx)
+			uit[j * n + i] = lerpf(a, b, fy)
+	_slot.lock()
+	_cache[c] = uit
+	_slot.unlock()
+	return uit
+
+
+## Hoogte op een willekeurig punt (tussen de rasterpunten in wordt geïnterpoleerd).
+func hoogte(p: Vector2) -> float:
+	var x := clampf(p.x, 0.0, GROOTTE - 0.001)
+	var y := clampf(p.y, 0.0, GROOTTE - 0.001)
+	var c := Vector2i(int(x) / CHUNK, int(y) / CHUNK)
+	var h := chunk_hoogtes(c)
+	var lx := x - c.x * CHUNK
+	var ly := y - c.y * CHUNK
+	var i := int(lx)
+	var j := int(ly)
+	var fx := lx - i
+	var fy := ly - j
+	var n := CHUNK + 1
+	var a := lerpf(h[j * n + i], h[j * n + i + 1], fx)
+	var b := lerpf(h[(j + 1) * n + i], h[(j + 1) * n + i + 1], fx)
+	return lerpf(a, b, fy)
+
+
+## Normaal (richting loodrecht op de grond) als 3D-vector, voor het kantelen van de auto.
+func normaal(p: Vector2) -> Vector3:
+	var dx := hoogte(p + Vector2(1, 0)) - hoogte(p - Vector2(1, 0))
+	var dy := hoogte(p + Vector2(0, 1)) - hoogte(p - Vector2(0, 1))
+	return Vector3(-dx, 2.0, -dy).normalized()
+
+
+static func is_water(h: float) -> bool:
+	return h < WATER
+
+
+## Kleur van de grond, voor 3D (vertex colors). 2D rekent hetzelfde uit in een shader.
+static func kleur(h: float, steilheid: float) -> Color:
+	if h < WATER:
+		return Color(0.76, 0.7, 0.5).lerp(Color(0.45, 0.42, 0.33), clampf(-h / 4.0, 0.0, 1.0))  # bodem
+	var c: Color
+	if h < 1.8:
+		c = Color(0.86, 0.8, 0.58)                                    # strand
+	else:
+		c = Color(0.36, 0.58, 0.26).lerp(Color(0.24, 0.42, 0.2), clampf((h - 10.0) / 50.0, 0.0, 1.0))
+	if steilheid > 0.75:
+		c = c.lerp(Color(0.5, 0.47, 0.42), clampf((steilheid - 0.75) * 2.5, 0.0, 1.0))  # rots
+	if h > 70.0:
+		c = c.lerp(Color(0.62, 0.62, 0.6), clampf((h - 70.0) / 15.0, 0.0, 1.0))          # kale top
+	return c

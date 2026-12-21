@@ -1,7 +1,7 @@
 class_name Wereld3D
 extends Node3D
 ## De 3D-weergave. 1 meter in de simulatie = 1 meter in 3D.
-## Simulatie (x, y) wordt in 3D (x, 0, y). De auto-modellen kijken met hun neus naar +x.
+## Simulatie (x, y) met hoogte h wordt in 3D (x, h, y). De auto-modellen kijken met hun neus naar +x.
 
 ## Kenney-automodel. Bestaat het bestand niet, dan bouwen we een eenvoudige auto in code.
 const AUTO_MODEL := "res://assets/autos/auto.glb"
@@ -16,12 +16,20 @@ var _cam_hoek := 0.0
 var _zon: DirectionalLight3D
 var _env: Environment
 var _schaduwvlek: MeshInstance3D   ## nep-schaduw onder de auto als echte schaduwen uit staan
+var _grond: Grond3D
+var _auto_normaal := Vector3.UP      ## vloeiend bijgewerkte kanteling van de auto
+var _veer := 0.0                     ## naveren na een landing (meters omlaag/omhoog)
+var _veer_v := 0.0
+var _klap_gezien := 0
 
 
 func start(s: Spel) -> void:
 	spel = s
 	_maak_omgeving()
-	_maak_veld()
+	_grond = Grond3D.new()
+	_grond.name = "Grond"
+	add_child(_grond)
+	_grond.start(spel.terrein)
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
 	_schaduwvlek = _maak_schaduwvlek()
@@ -45,6 +53,11 @@ func _pas_instellingen_toe() -> void:
 	# Mist vanaf 60% van de kijkafstand, zodat de wereld niet abrupt ophoudt.
 	_env.fog_depth_begin = Instellingen.kijkafstand * 0.6
 	_env.fog_depth_end = Instellingen.kijkafstand
+	_zon.directional_shadow_max_distance = minf(120.0, Instellingen.kijkafstand)
+	_zon.directional_shadow_mode = {
+		1: DirectionalLight3D.SHADOW_ORTHOGONAL,
+		2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+		4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}[Instellingen.schaduw_lagen]
 
 
 func zet_actief(aan: bool) -> void:
@@ -53,6 +66,8 @@ func zet_actief(aan: bool) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if aan else Node.PROCESS_MODE_DISABLED
 	if aan:
 		_cam_hoek = spel.auto.hoek
+		_grond.focus = spel.auto.pos
+		_grond.laad_alles()
 		_process(1.0)
 
 
@@ -60,15 +75,35 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	var a := spel.auto
-	_auto_model.position = Vector3(a.pos.x, 0.0, a.pos.y)
-	_auto_model.rotation.y = -a.hoek
+	_grond.focus = a.pos
 
-	# Camera: draait rustig mee met de auto en hangt erachter en erboven.
+	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
+	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
+	var doel_normaal := spel.terrein.normaal(a.pos)
+	if a.in_lucht:
+		var vlucht := (vooruit * maxf(absf(a.snelheid), 1.0) + Vector3(0, a.vz * 0.6, 0)).normalized()
+		doel_normaal = vlucht.cross(vooruit.cross(Vector3.UP)).normalized() * -1.0
+	_auto_normaal = _auto_normaal.lerp(doel_normaal, minf(1.0, dt * (4.0 if a.in_lucht else 8.0))).normalized()
+	var x := (vooruit - _auto_normaal * vooruit.dot(_auto_normaal)).normalized()
+	_auto_model.basis = Basis(x, _auto_normaal, x.cross(_auto_normaal))
+
+	# Naveren: bij een landing zakt de auto even in en veert terug (een gedempte veer).
+	if a.klap_teller != _klap_gezien:
+		_klap_gezien = a.klap_teller
+		_veer_v -= minf(a.klap, 20.0) * 0.12
+	_veer_v += (-_veer * 180.0 - _veer_v * 14.0) * minf(dt, 0.05)
+	_veer += _veer_v * minf(dt, 0.05)
+	_auto_model.position = Vector3(a.pos.x, a.hoogte + _veer, a.pos.y)
+
+	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
 	_cam_hoek = lerp_angle(_cam_hoek, a.hoek, minf(1.0, dt * 4.0))
 	var achter := Vector2.from_angle(_cam_hoek) * -9.0
-	var doel := Vector3(a.pos.x + achter.x, 4.2, a.pos.y + achter.y)
+	var cam_xy := a.pos + achter
+	var cam_y := maxf(a.hoogte + 4.2, spel.terrein.hoogte(cam_xy) + 1.5)
+	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)
 	_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0)) if dt < 1.0 else doel
-	_camera.look_at(Vector3(a.pos.x, 1.0, a.pos.y))
+	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
+	_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
 
 
 func _maak_omgeving() -> void:
@@ -99,61 +134,6 @@ func _maak_omgeving() -> void:
 	_zon.rotation_degrees = Vector3(-50, -35, 0)
 	_zon.directional_shadow_max_distance = 70.0
 	add_child(_zon)
-
-
-func _maak_veld() -> void:
-	var veld := Testveld.VELD
-	# gras: een grote vlakte, het veld zelf iets lichter
-	_vlak(veld.grow(300), -0.02, Testveld.KLEUR_GRAS.darkened(0.25))
-	_vlak(veld, -0.01, Testveld.KLEUR_GRAS)
-	for r in Testveld.ASFALT:
-		_vlak(r.grow(0.6), 0.0, Color(0.6, 0.6, 0.6))
-	for r in Testveld.ASFALT:
-		_vlak(r, 0.01, Testveld.KLEUR_ASFALT)
-	for s in Testveld.streepjes():
-		var a: Vector2 = s[0]
-		var b: Vector2 = s[1]
-		var r := Rect2(a, Vector2.ZERO).expand(b).grow(0.15)
-		_vlak(r, 0.02, Testveld.KLEUR_LIJN)
-
-	# pionnen: één gedeelde mesh
-	var pion := CylinderMesh.new()
-	pion.top_radius = 0.04
-	pion.bottom_radius = 0.3
-	pion.height = 0.75
-	pion.radial_segments = 10
-	pion.material = _materiaal(Testveld.KLEUR_PION)
-	for p in Testveld.pionnen():
-		var m := MeshInstance3D.new()
-		m.mesh = pion
-		m.position = Vector3(p.x, 0.375, p.y)
-		add_child(m)
-
-	# hek rondom
-	var hek := _materiaal(Testveld.KLEUR_HEK)
-	for r in [Rect2(veld.position.x, veld.position.y - 0.1, veld.size.x, 0.2),
-			Rect2(veld.position.x, veld.end.y - 0.1, veld.size.x, 0.2),
-			Rect2(veld.position.x - 0.1, veld.position.y, 0.2, veld.size.y),
-			Rect2(veld.end.x - 0.1, veld.position.y, 0.2, veld.size.y)]:
-		var box := BoxMesh.new()
-		box.size = Vector3(r.size.x, 1.2, r.size.y)
-		box.material = hek
-		var m := MeshInstance3D.new()
-		m.mesh = box
-		m.position = Vector3(r.get_center().x, 0.6, r.get_center().y)
-		add_child(m)
-
-
-## Een plat vlak op hoogte y.
-func _vlak(r: Rect2, y: float, kleur: Color) -> void:
-	var plane := PlaneMesh.new()
-	plane.size = r.size
-	plane.material = _materiaal(kleur)
-	var m := MeshInstance3D.new()
-	m.mesh = plane
-	m.position = Vector3(r.get_center().x, y, r.get_center().y)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
 
 
 func _materiaal(kleur: Color) -> StandardMaterial3D:

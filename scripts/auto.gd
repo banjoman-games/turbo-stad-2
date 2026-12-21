@@ -8,6 +8,11 @@ const LENGTE := 4.4
 const BREEDTE := 2.0
 
 var pos := Vector2.ZERO
+var hoogte := 0.0        ## hoogte van de auto (meters); op de grond = grondhoogte. Gezet door Spel
+var vz := 0.0            ## verticale snelheid (m/s, omhoog = positief)
+var in_lucht := false
+var klap := 0.0          ## hoe hard de laatste landing was (m/s), voor het naveren in 3D
+var klap_teller := 0     ## telt landingen, zodat de weergave een nieuwe landing herkent
 var hoek := 0.0
 var snelheid := 0.0      ## m/s langs de rijrichting (negatief = achteruit)
 var zijslip := 0.0       ## m/s zijwaarts: zorgt voor een beetje driften in bochten
@@ -37,7 +42,14 @@ func km_u() -> float:
 	return absf(snelheid) * 3.6
 
 
-## Eén simulatiestap. gas/rem 0..1, sturen -1..1 (rechts = positief).
+## Eén stap in de lucht: geen grip, dus gas en sturen doen bijna niets.
+func tik_lucht(dt: float, sturen: float) -> void:
+	stuur = move_toward(stuur, sturen, dt * 5.0)
+	hoek = wrapf(hoek + stuur * 0.4 * dt, -PI, PI)
+	pos += (vooruit() * snelheid + rechts() * zijslip) * dt
+
+
+## Eén simulatiestap op de grond. gas/rem 0..1, sturen -1..1 (rechts = positief).
 func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	stuur = move_toward(stuur, sturen, dt * 5.0)
 	turbo_actief = turbo and gas > 0.1
