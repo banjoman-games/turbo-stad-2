@@ -2,12 +2,13 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1, 2 en 3a zijn klaar (gepusht). Volgende: stap 3b (kronkelige wegen).**
-- 3a: eiland van 1536 x 1536 m met bergen tot ~106 m in het noordoosten, een meer aan de voet, een vlak stuk voor de stad (zuidwest-midden), stranden en zee. De auto rijdt over de heuvels (bergop langzamer, bergaf sneller) en stopt aan de waterkant. 2D toont schaduw en hoogtelijnen om de 5 m.
-- **Springen**: de auto komt los over heuveltoppen (verticale snelheid + zwaartekracht), kantelt in de lucht mee met de vlucht, veert na bij de landing en verliest snelheid bij een harde klap (gemeten loodrecht op de grond). Landen in water = "Plons!" en terug naar de laatste plek op het land. 2D: de auto wordt groter in de lucht, de schaduw schuift weg.
-- Chunks van 64 m worden in achtergrond-threads berekend. Op Middel en Laag werpt de grond geen schaduw (dat was te duur); auto's wel.
-- **Prestaties nog opnieuw meten** zonder dat het spel tegelijk vanuit de editor draait: tijdens de metingen van 2026-12-21 draaide er een tweede spel mee (de laptop heeft maar 2 kernen en zat in de swap). Gemeten met die belasting: Laag ~60, Middel ~46, Hoog ~23 FPS; 2D ~117 FPS.
-- Nog open sinds stap 1: het Kenney Car Kit-model.
+**Stap 1, 2 en 3a zijn klaar (gepusht). Stap 3b (wegen) is klaar (gepusht). Volgende: stap 3c (gebouwen).**
+- 3b: 36 wegen, ~9 km. Kronkelstraten in de stad (verschoven raster, hoofdstraten met strepen, kruispunten als asfaltplein), een kustweg rond het eiland, verbindingswegen die met A* om steile hellingen heen zoeken (naar west-, zuid- en oostkust, het meer en de bergvoet), en een bergweg met haarspeldbochten naar een uitzichtpunt op de top (~103 m). Wegen zijn nooit steiler dan 10-15%; het landschap past zich aan (taluds tot 34 m breed, vloeiend tussen haarspeldbenen).
+- Naast de weg: max. 75% snelheid en minder grip.
+- Landschap aangepast: gladde bergtop (kegel) voor de bergweg, rondere kammen, meer verplaatst naar (1160, 610).
+- "Verre grond": één grof model van het hele eiland onder de chunks, zichtbaar waar (nog) geen chunk ligt. Gedetailleerde chunks alleen tot `detail_afstand` (Laag 200 / Middel 300 / Hoog 420 m).
+- Gemeten (met het spel tegelijk open in de editor, dus te laag): 3D Laag ~54, Middel ~47, Hoog ~25 FPS; 2D ~97 FPS.
+- Nog open: het Kenney Car Kit-model; een eerlijke FPS-meting zonder tweede spel.
 
 ## Stappen
 - [x] Leeg Godot-project aangemaakt (Godot 4.8, Compatibility)
@@ -90,7 +91,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 2. ✅ FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
 3. De wereld, in deelstappen:
    - 3a. ✅ **Landschap met hoogteverschil**: eiland met heuvels, een vlak stuk voor de stad, een meer, strand en zee. Chunks (64 m) die alleen dichtbij worden geladen, met LOD. De auto rijdt de heuvels op en af. 2D: hoogte zichtbaar met schaduw en hoogtelijnen (shader).
-   - 3b. **Kronkelige wegen** over het landschap (curves met breedte, kruispunten).
+   - 3b. ✅ **Kronkelige wegen** over het landschap (curves met breedte, kruispunten).
    - 3c. **Gebouwen** langs de wegen, ook ronde torens en andere vormen, waar je tegen botst.
    - 3d. **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.

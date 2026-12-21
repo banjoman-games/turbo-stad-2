@@ -19,6 +19,27 @@ var _bezig := {}                ## Vector2i -> taak-id van chunks die nu in de a
 var _klaar := []                ## [Vector2i, stap, arrays] die klaar zijn om een mesh van te maken
 var _slot := Mutex.new()
 var _materiaal: StandardMaterial3D
+var _verre_grond: MeshInstance3D
+var _geladen_straal := 0.0      ## tot deze afstand zijn alle chunks er; daarbuiten de verre grond tonen
+
+const VER_STAP := 24.0
+const VER_SHADER := """
+shader_type spatial;
+// De verre grond: alleen zichtbaar buiten het gebied waar de echte chunks liggen.
+uniform vec2 focus;
+uniform float straal;
+varying vec2 wereld;
+void vertex() {
+	wereld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+void fragment() {
+	if (distance(wereld, focus) < straal) {
+		discard;
+	}
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.95;
+}
+"""
 
 
 func start(t: Terrein) -> void:
@@ -28,6 +49,7 @@ func start(t: Terrein) -> void:
 	_materiaal.roughness = 0.95
 	_materiaal.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_maak_water()
+	_maak_verre_grond()
 	Instellingen.veranderd.connect(_pas_schaduw_toe)
 
 
@@ -42,6 +64,9 @@ func laad_alles() -> void:
 
 func _process(_dt: float) -> void:
 	_werk_bij()
+	var mat := _verre_grond.material_override as ShaderMaterial
+	mat.set_shader_parameter("focus", focus)
+	mat.set_shader_parameter("straal", _geladen_straal)
 
 
 func _exit_tree() -> void:
@@ -61,9 +86,17 @@ func _stap_voor(afstand: float, huidig: int) -> int:
 	return 8
 
 
+var _weg_in_chunk := {}
+
+func _heeft_weg(c: Vector2i) -> bool:
+	if not _weg_in_chunk.has(c):
+		_weg_in_chunk[c] = terrein.wegen != null and terrein.wegen.raakt(Rect2(Vector2(c * Terrein.CHUNK), Vector2.ONE * Terrein.CHUNK))
+	return _weg_in_chunk[c]
+
+
 ## Welke chunks moeten er zijn, en met welke rasterstap.
 func _nodig() -> Dictionary:
-	var bereik := Instellingen.kijkafstand + Terrein.CHUNK
+	var bereik := Instellingen.detail_afstand
 	var nodig := {}
 	var c0 := Vector2i(int(focus.x) / Terrein.CHUNK, int(focus.y) / Terrein.CHUNK)
 	var r := int(ceil(bereik / Terrein.CHUNK))
@@ -73,7 +106,11 @@ func _nodig() -> Dictionary:
 			var afstand := maxf(0.0, focus.distance_to(midden) - Terrein.CHUNK * 0.7)
 			if afstand <= bereik:
 				var c := Vector2i(cx, cy)
-				nodig[c] = _stap_voor(afstand, _chunks[c].stap if _chunks.has(c) else 0)
+				var stap := _stap_voor(afstand, _chunks[c].stap if _chunks.has(c) else 0)
+				# Met een weg erin nooit grover dan 4 m, anders "mist" het landschap de weg.
+				if stap > 4 and _heeft_weg(c):
+					stap = 4
+				nodig[c] = stap
 	return nodig
 
 
@@ -96,6 +133,14 @@ func _werk_bij() -> void:
 		_bezig.erase(k[0])
 		if nodig.get(k[0], -1) == k[1]:
 			_plaats_chunk(k[0], k[1], k[2])
+
+	# Tot waar is alles geladen? Daarbuiten vult de verre grond de gaten.
+	_geladen_straal = Instellingen.detail_afstand
+	for c in nodig:
+		if not _chunks.has(c):
+			var midden := Vector2((c.x + 0.5) * Terrein.CHUNK, (c.y + 0.5) * Terrein.CHUNK)
+			_geladen_straal = minf(_geladen_straal, focus.distance_to(midden) - Terrein.CHUNK * 0.75)
+	_geladen_straal = maxf(_geladen_straal - Terrein.CHUNK * 0.25, 0.0)
 
 	# Nieuwe taken starten, dichtstbijzijnde eerst.
 	if _bezig.size() >= MAX_TAKEN:
@@ -202,6 +247,51 @@ func _bouw_arrays(c: Vector2i, stap: int) -> Array:
 	arrays[Mesh.ARRAY_COLOR] = kleuren
 	arrays[Mesh.ARRAY_INDEX] = indices
 	return arrays
+
+
+## Eén grof model van het hele eiland (een punt per 24 m), iets lager dan de echte grond.
+## Daardoor is het eiland altijd heel tot aan de horizon, ook buiten de geladen chunks.
+func _maak_verre_grond() -> void:
+	var k := int(Terrein.GROOTTE / VER_STAP) + 1
+	var punten := PackedVector3Array()
+	var normalen := PackedVector3Array()
+	var kleuren := PackedColorArray()
+	var indices := PackedInt32Array()
+	var h := PackedFloat32Array()
+	h.resize(k * k)
+	for j in k:
+		for i in k:
+			h[j * k + i] = terrein.ruw(Vector2(i, j) * VER_STAP)
+	for j in k:
+		for i in k:
+			var y := h[j * k + i]
+			var dx := h[j * k + mini(i + 1, k - 1)] - h[j * k + maxi(i - 1, 0)]
+			var dy := h[mini(j + 1, k - 1) * k + i] - h[maxi(j - 1, 0) * k + i]
+			punten.append(Vector3(i * VER_STAP, y - 1.0, j * VER_STAP))
+			normalen.append(Vector3(-dx, 2.0 * VER_STAP, -dy).normalized())
+			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * VER_STAP)))
+	for j in k - 1:
+		for i in k - 1:
+			var a := j * k + i
+			indices.append_array([a, a + 1, a + k, a + 1, a + k + 1, a + k])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = punten
+	arrays[Mesh.ARRAY_NORMAL] = normalen
+	arrays[Mesh.ARRAY_COLOR] = kleuren
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var sh := Shader.new()
+	sh.code = VER_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	_verre_grond = MeshInstance3D.new()
+	_verre_grond.name = "VerreGrond"
+	_verre_grond.mesh = mesh
+	_verre_grond.material_override = mat
+	_verre_grond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_verre_grond)
 
 
 ## Eén groot watervlak op hoogte 0 (zee en meer), een beetje doorzichtig.

@@ -18,6 +18,7 @@ var snelheid := 0.0      ## m/s langs de rijrichting (negatief = achteruit)
 var zijslip := 0.0       ## m/s zijwaarts: zorgt voor een beetje driften in bochten
 var stuur := 0.0         ## -1..1, beweegt vloeiend naar wat de speler stuurt
 var turbo_actief := false
+var op_weg := true       ## naast de weg (gras, zand) ga je langzamer en glijd je meer
 var kleur := Color(0.85, 0.12, 0.1)
 
 # Rij-eigenschappen. Later krijgt elk autotype zijn eigen waarden.
@@ -28,6 +29,8 @@ var remkracht := 24.0
 var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var grip := 7.0              ## hoe snel het driften weer stopt
+const NAAST_WEG_SNELHEID := 0.75
+const NAAST_WEG_GRIP := 0.55
 
 
 func vooruit() -> Vector2:
@@ -54,6 +57,8 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	stuur = move_toward(stuur, sturen, dt * 5.0)
 	turbo_actief = turbo and gas > 0.1
 	var top := turbo_snelheid if turbo_actief else max_snelheid
+	if not op_weg:
+		top *= NAAST_WEG_SNELHEID
 
 	if gas > 0.0 and snelheid >= -0.5:
 		snelheid = move_toward(snelheid, top, versnelling * gas * (1.6 if turbo_actief else 1.0) * dt)
@@ -76,6 +81,6 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 
 	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.
 	zijslip -= stuur * stuur_factor * snelheid * 0.3 * dt
-	zijslip -= zijslip * minf(1.0, grip * dt)
+	zijslip -= zijslip * minf(1.0, grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
 
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt

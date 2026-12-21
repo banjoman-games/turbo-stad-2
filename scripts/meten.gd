@@ -23,6 +23,10 @@ var _foto_pos := Vector2.INF   ## met --pos=x,y: alleen een 3D- en 2D-foto op di
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--pos=start":
+			_foto_pos = main.spel.wegen.start_pos
+			_maak_fotos(rad_to_deg(main.spel.wegen.start_hoek))
+			return
 		if arg.begins_with("--pos="):
 			var d := arg.trim_prefix("--pos=").split(",")
 			_foto_pos = Vector2(float(d[0]), float(d[1]))

@@ -12,13 +12,18 @@ const LOSKOMEN := 0.08             ## zoveel meter moet de grond onder de auto w
 const HARDE_KLAP := 9.0            ## landen sneller dan dit (m/s omlaag) kost snelheid
 
 var terrein := Terrein.new()
+var wegen := Wegen.new(terrein)
 var auto := Auto.new()
 var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 
 
+func _init() -> void:
+	terrein.wegen = wegen    # vanaf nu houdt het landschap rekening met de wegen
+
+
 func _ready() -> void:
-	auto.pos = Terrein.START_POS
-	auto.hoek = -PI / 2.0   # naar het noorden, richting de bergen
+	auto.pos = wegen.start_pos
+	auto.hoek = wegen.start_hoek
 	auto.hoogte = terrein.hoogte(auto.pos)
 	_laatste_land = auto.pos
 
@@ -36,6 +41,7 @@ func _physics_process(dt: float) -> void:
 		var v := auto.vooruit() * (Auto.LENGTE * 0.5)
 		var helling := (terrein.hoogte(auto.pos + v) - terrein.hoogte(auto.pos - v)) / Auto.LENGTE
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
+		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
 		auto.tik(dt, gas, rem, sturen, Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 

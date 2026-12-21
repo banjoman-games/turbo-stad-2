@@ -30,6 +30,10 @@ func start(s: Spel) -> void:
 	_grond.name = "Grond"
 	add_child(_grond)
 	_grond.start(spel.terrein)
+	var wegen_3d := Wegen3D.new()
+	wegen_3d.name = "Wegen"
+	add_child(wegen_3d)
+	wegen_3d.start(spel.wegen)
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
 	_schaduwvlek = _maak_schaduwvlek()
@@ -111,6 +115,7 @@ func _maak_omgeving() -> void:
 	lucht.sky_top_color = Color(0.35, 0.55, 0.85)
 	lucht.sky_horizon_color = Color(0.7, 0.8, 0.9)
 	lucht.ground_horizon_color = Color(0.7, 0.8, 0.9)
+	lucht.ground_bottom_color = Color(0.2, 0.42, 0.6)   # onder de horizon: zeekleur, niet donkerbruin
 	var sky := Sky.new()
 	sky.sky_material = lucht
 	var env := Environment.new()

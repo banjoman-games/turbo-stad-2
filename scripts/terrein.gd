@@ -18,10 +18,9 @@ const STAD_HOOGTE := 4.0
 const BERG_MIDDEN := Vector2(1020, 360)
 const BERG_STRAAL := 420.0
 ## Een meer aan de voet van de bergen.
-const MEER_MIDDEN := Vector2(1060, 520)
+const MEER_MIDDEN := Vector2(1160, 610)
 const MEER_STRAAL := 90.0
 
-const START_POS := Vector2(620, 800)
 
 var _heuvels := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -29,6 +28,7 @@ var _kust := FastNoiseLite.new()
 var _bergen := FastNoiseLite.new()
 var _cache := {}   ## Vector2i(cx, cy) -> PackedFloat32Array van (CHUNK+1)^2 hoogtes
 var _slot := Mutex.new()   ## chunks worden ook in achtergrond-threads berekend
+var wegen: Wegen           ## als die er is, wordt het landschap onder en naast de wegen aangepast
 
 
 func _init(seed_getal := 2026) -> void:
@@ -46,8 +46,18 @@ func _init(seed_getal := 2026) -> void:
 	_bergen.frequency = 1.0 / 650.0
 
 
-## De "echte" hoogte uit de formule. Liever hoogte() gebruiken: die is sneller dankzij de cache.
+## De hoogte uit de formule, met de wegen erin verwerkt. Liever hoogte() gebruiken: die is sneller (cache).
 func bereken(x: float, y: float) -> float:
+	var h := _formule(x, y)
+	return wegen.pas_aan(x, y, h) if wegen else h
+
+
+## De "ruwe" hoogte van het landschap, zonder wegen. Gebruikt om de wegen te ontwerpen.
+func ruw(p: Vector2) -> float:
+	return _formule(p.x, p.y)
+
+
+func _formule(x: float, y: float) -> float:
 	# Eiland: hoe verder van het midden, hoe lager. De kust golft flink, zodat het eiland niet rond is.
 	var midden := Vector2(GROOTTE, GROOTTE) * 0.5
 	var d := Vector2(x, y).distance_to(midden) / (GROOTTE * 0.5) + _kust.get_noise_2d(x, y) * 0.22
@@ -55,10 +65,14 @@ func bereken(x: float, y: float) -> float:
 
 	# Glooiende heuvels overal, en in het berggebied echte bergen.
 	var n := (_heuvels.get_noise_2d(x, y) + 1.0) * 0.5
-	var berg := maxf(1.0 - smoothstep(BERG_STRAAL * 0.3, BERG_STRAAL, Vector2(x, y).distance_to(BERG_MIDDEN)),
+	var d_berg := Vector2(x, y).distance_to(BERG_MIDDEN)
+	var berg := maxf(1.0 - smoothstep(BERG_STRAAL * 0.3, BERG_STRAAL, d_berg),
 		smoothstep(0.55, 0.8, (_bergen.get_noise_2d(x, y) + 1.0) * 0.5) * 0.6)
-	var top := 1.0 - absf(_bergen.get_noise_2d(x * 4.0, y * 4.0))   # bergkammen
-	var h := 3.0 + pow(n, 2.0) * 35.0 + berg * (n * 55.0 + top * 40.0) + _detail.get_noise_2d(x, y) * 2.5
+	# Bergkammen, maar niet vlak bij de top: daar komt een gladde kegel voor de bergweg.
+	var kr := _bergen.get_noise_2d(x * 3.0, y * 3.0)
+	var kam := (1.0 - kr * kr * 1.6) * smoothstep(170.0, 330.0, d_berg)   # ronde kammen, geen messcherpe
+	var kegel := pow(maxf(0.0, 1.0 - d_berg / 330.0), 1.4) * 70.0
+	var h := 3.0 + pow(n, 2.0) * 35.0 + berg * (n * 35.0 + maxf(kam, 0.0) * 26.0) + kegel + _detail.get_noise_2d(x, y) * 2.5
 
 	# De stad wordt (bijna) vlak.
 	var vlak := 1.0 - smoothstep(STAD_STRAAL * 0.75, STAD_STRAAL * 1.3, Vector2(x, y).distance_to(STAD_MIDDEN))
