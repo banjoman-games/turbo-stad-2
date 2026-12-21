@@ -1,0 +1,19 @@
+# Turbo Stad 2 – Godot project
+
+## Taal
+- Spreek altijd in het Nederlands.
+
+## Werkwijze
+- Eerst maken we samen een **compleet plan** (hoe het spel eruitziet en waar het aan moet voldoen). Pas als het plan af is, mag Claude *voorstellen* om te beginnen met bouwen.
+- Bouw het spel **nooit in één keer**. Werk in kleine stappen. Stop na elke stap, zodat de gebruiker kan testen en goedkeuren.
+- Houd in `PLAN.md` bij waar we zijn en wat er nog moet gebeuren. Werk het bij na elke stap.
+- Commit en push alleen als de gebruiker dat vraagt of goedkeurt.
+
+## Over de gebruiker
+- Leert Godot stap voor stap. Geef af en toe tips om dingen zelf uit te proberen, zowel in code als in de Godot-editor.
+
+## Project
+- Godot 4.8, Compatibility-renderer.
+- GitHub: `banjoman-games/turbo-stad-2` (branch `main`).
+- Voorganger: `../turbo-stad` (Turbo Stad 1). Gebruik dat alleen als inspiratie: Turbo Stad 2 krijgt nieuwe code.
+- Testen zonder venster: `godot --headless --path . --quit-after 300`
