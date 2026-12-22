@@ -20,6 +20,7 @@ class Bestuurder:
 	var wacht := 0.0                        ## hoe lang hij al stilstaat
 	var wacht_op: Object                    ## Auto of Poppetje dat in de weg staat
 	var kruispunt := -1                     ## dit kruispunt heeft hij "geclaimd"
+	var bocht: Rijbanen.Pad                 ## ...voor deze bocht
 
 	func plek(vooruit: float) -> Vector2:
 		var d := s + vooruit
@@ -229,6 +230,7 @@ func _kijk(b: Bestuurder) -> void:
 		if tot < ver and b.kruispunt != k and tot > -neus:
 			if b.kruispunt == -1 and mag_erop(b, k):
 				b.kruispunt = k
+				b.bocht = b.paden[1]
 				if not _op_kruispunt.has(k):
 					_op_kruispunt[k] = []
 				_op_kruispunt[k].append(b)
@@ -237,17 +239,28 @@ func _kijk(b: Bestuurder) -> void:
 				b.wacht_op = null
 
 
-## Vrij als er niemand uit een andere straat op rijdt, en er aan de overkant plaats is.
+## Bij een stoplicht: alleen met groen. Verder vrij als niemand op het kruispunt jouw bocht kruist,
+## en er aan de overkant plaats is.
 func mag_erop(b: Bestuurder, k: int) -> bool:
+	var kleur := _spel.stoplichten.kleur(b.paden[0])
+	if kleur == Stoplichten.Kleur.ORANJE or kleur == Stoplichten.Kleur.ROOD:
+		return false
 	for x: Bestuurder in _op_kruispunt.get(k, []):
-		if x.paden[0] != b.paden[0] and x.paden[0].is_kruising or x.paden[0].naar == k and x.paden[0] != b.paden[0]:
-			return false
-		if x.paden[0].van == k and x.paden[0].tegen != b.paden[0] and not x.paden[0].is_kruising and x.paden[0] != b.paden[2]:
+		if x.bocht.punten[0] != b.paden[1].punten[0] and _kruisen(x.bocht, b.paden[1]):
 			return false
 	for x in bestuurders:
 		if x != b and x.paden[0] == b.paden[2] and x.s - x.auto.lengte * 0.5 < b.auto.lengte + 2.0:
 			return false
 	return true
+
+
+## Komen deze twee bochten ergens te dicht bij elkaar?
+static func _kruisen(p: Rijbanen.Pad, q: Rijbanen.Pad) -> bool:
+	for a in p.punten:
+		for c in q.punten:
+			if a.distance_squared_to(c) < 7.8:       # 2,8 m
+				return true
+	return false
 
 
 func _laat_los(b: Bestuurder) -> void:

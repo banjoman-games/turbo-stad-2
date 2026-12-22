@@ -30,6 +30,7 @@ var natuur: Natuur
 var speler := Poppetje.new()
 var voetgangers: Voetgangers
 var verkeer: Verkeer
+var stoplichten: Stoplichten
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
@@ -44,6 +45,7 @@ func _init() -> void:
 	wagenpark = Wagenpark.new(wegen, gebouwen)
 	voetgangers = Voetgangers.new(self)
 	verkeer = Verkeer.new(self)
+	stoplichten = Stoplichten.new(wegen, verkeer.banen)
 
 
 func _ready() -> void:
@@ -69,6 +71,7 @@ func _physics_process(dt: float) -> void:
 		zoek_zichtbare()
 	if te_voet:
 		_tik_speler(dt)
+	stoplichten.tijd += dt
 	voetgangers.tik(dt)
 	verkeer.tik(dt)
 	var p := speler.pos if te_voet else auto.pos

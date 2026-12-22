@@ -24,6 +24,7 @@ var roep := ""                  ## tekstballonnetje
 var roep_tijd := 0.0
 var maat := 1.0
 var grond := 0.0                ## hoogte van de grond bij de laatste controle
+var licht := -1                 ## wacht bij het stoplicht van dit kruispunt (-1 = nee)
 var vast := 0.0                 ## hoe lang hij al niet vooruitkomt
 var huid_nr: int
 var haar_nr: int

@@ -49,6 +49,10 @@ func start(s: Spel) -> void:
 	add_child(_autos)
 	_autos.start(spel)
 
+	var lichten := Stoplichten2D.new()
+	lichten.name = "Stoplichten"
+	add_child(lichten)
+	lichten.start(spel)
 	_mensen = Voetgangers2D.new()
 	_mensen.name = "Voetgangers"
 	add_child(_mensen)

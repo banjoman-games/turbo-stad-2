@@ -5,6 +5,7 @@ extends RefCounted
 ## Ze lopen over de stoep langs de weg, tussen de geparkeerde auto's en de gevels.
 
 const STOEP := 3.2                  ## afstand van de rand van de weg tot waar ze lopen
+const HOEK_PUNTEN := 5              ## zoveel weg-punten voor het kruispunt gaan ze de hoek om (blijf van het plein af)
 const CONTROLE := 6                 ## botsen en grondhoogte: elke 6e tik (om de beurt), dat scheelt veel rekenwerk
 const SCHRIK := ["Hé, kijk uit je doppen!", "Aaah!", "Wegpiraat!", "Ben je helemaal...", "Dit is een stoep!", "Mamaaa!", "Oeps, opzij!"]
 const BOOS := ["Au! Mijn nieuwe broek!", "Ik bel de politie!", "Rijbewijs gewonnen zeker?", "Dat kan ik ook, hoor!", "Mijn boodschappen!", "Volgende keer neem ik de bus."]
@@ -137,6 +138,12 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 	match v.staat:
 		Voetganger.Staat.LOOPT:
 			var doel := _stoep(v)
+			if v.licht >= 0:
+				if not _spel.stoplichten.mag_lopen(v.licht, (doel - v.pos).angle()):
+					v.tik_richting(dt, Vector2.ZERO, false)      # rood: wachten
+					v.hoek = rotate_toward(v.hoek, (doel - v.pos).angle(), 3.0 * dt)
+					return
+				v.licht = -1
 			if v.pos.distance_squared_to(doel) < 2.5:
 				_volgend_punt(v)
 				doel = _stoep(v)
@@ -193,11 +200,15 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 func _volgend_punt(v: Voetganger) -> void:
 	v.punt += v.richting * 2
 	var n := _spel.wegen.wegen[v.weg].punten.size()
-	if v.punt >= 0 and v.punt < n:
+	if v.punt >= HOEK_PUNTEN and v.punt < n - HOEK_PUNTEN or n < HOEK_PUNTEN * 3:
+		if v.punt >= 0 and v.punt < n:
+			return
+	# Nog maar net op weg vanaf deze kant? Dan gewoon doorlopen.
+	if v.punt >= 0 and v.punt < n and (v.punt < n / 2) == (v.richting > 0):
 		return
 	v.punt = clampi(v.punt, 0, n - 1)
 	var hier := _spel.wegen.wegen[v.weg].punten[v.punt]
-	var keuzes := _eindes.filter(func(e): return e[1] != v.weg and (e[0] as Vector2).distance_to(hier) < 16.0)
+	var keuzes := _eindes.filter(func(e): return e[1] != v.weg and (e[0] as Vector2).distance_to(hier) < 18.0)
 	if keuzes.is_empty():
 		v.richting = -v.richting       # doodlopend: terug
 		return
@@ -207,7 +218,7 @@ func _volgend_punt(v: Voetganger) -> void:
 		var m := _spel.wegen.wegen[e[1]].punten.size()
 		v.weg = e[1]
 		v.richting = 1 if e[2] else -1
-		v.punt = mini(3, m - 1) if e[2] else maxi(m - 4, 0)
+		v.punt = mini(HOEK_PUNTEN - 1, m - 1) if e[2] else maxi(m - HOEK_PUNTEN, 0)
 		for kant: float in [1.0, -1.0]:
 			v.kant = kant
 			plannen.append([v.pos.distance_to(_stoep(v)), v.weg, v.punt, v.richting, kant])
@@ -218,6 +229,11 @@ func _volgend_punt(v: Voetganger) -> void:
 	v.punt = plan[2]
 	v.richting = plan[3]
 	v.kant = plan[4]
+	# Moet hij hiervoor de weg over, en staat er een stoplicht? Dan wachten op groen.
+	if plan[0] > 7.0:
+		for k in _spel.wegen.kruispunten.size():
+			if _spel.stoplichten.heeft(k) and _spel.wegen.kruispunten[k].pos.distance_to(hier) < 18.0:
+				v.licht = k
 
 
 ## Rijdt deze auto op iemand af? Dan springt die opzij. Te laat? Dan valt hij om (en moppert).
