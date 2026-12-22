@@ -84,6 +84,14 @@ func _bouw(a: Auto) -> Mesh:
 			_kist(st, 0.3, 1.1, Vector4(-l, l, -l, l), b, b, k, k)
 			_kist(st, 1.1, 2.25, Vector4(-l, l * 0.35, -l, l * 0.35), b, b * 0.95, k, k.lightened(0.1))      # laadruimte
 			_kist(st, 1.1, 1.95, Vector4(l * 0.35, l * 0.82, l * 0.35, l * 0.5), b * 0.96, b * 0.88, GLAS, k)
+		Auto.Soort.BUS:
+			_kist(st, 0.35, 1.25, Vector4(-l, l, -l, l), b, b, k, k)
+			_kist(st, 1.25, 2.3, Vector4(-l, l, -l, l * 0.985), b * 0.985, b * 0.97, GLAS, k)
+			for i in 6:                                                           # stijlen tussen de ramen
+				var x := -l + 0.1 + i * (l * 2.0 - 0.5) / 5.0
+				_kist(st, 1.25, 2.3, Vector4(x - 0.09, x + 0.09, x - 0.09, x + 0.09), b, b * 0.98, k, k)
+			_kist(st, 2.3, 2.75, Vector4(-l, l, -l, l), b, b * 0.96, k, Color(0.92, 0.92, 0.92))
+			_kist(st, 2.36, 2.68, Vector4(l, l + 0.03, l, l + 0.03), b * 0.6, b * 0.6, Color(1.0, 0.65, 0.1), ZWART)   # lijnbord
 		_:
 			_kist(st, 0.28, 0.95, Vector4(-l, l, -l, l * 0.96), b, b * 0.96, k, k)
 			_kist(st, 0.95, 1.5, Vector4(-l * 0.75, l * 0.4, -l * 0.55, l * 0.12), b * 0.9, b * 0.74, GLAS, k)

@@ -36,6 +36,11 @@ func start(s: Spel) -> void:
 		add_child(naam)
 		naam.position = wc.pos * PX - naam.get_combined_minimum_size() * 0.5
 
+	var haltes := Haltes2D.new()
+	haltes.name = "Haltes"
+	add_child(haltes)
+	haltes.start(spel)
+
 	_schaduw_node = Node2D.new()
 	_schaduw_node.name = "AutoSchaduw"
 	_schaduw_node.draw.connect(func():

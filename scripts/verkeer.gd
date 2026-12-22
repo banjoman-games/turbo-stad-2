@@ -22,6 +22,10 @@ class Bestuurder:
 	var kruispunt := -1                     ## dit kruispunt heeft hij "geclaimd"
 	var bocht: Rijbanen.Pad                 ## ...voor deze bocht
 
+	var lijn: Buslijn                       ## alleen een buschauffeur
+	var route_nr := 0                       ## hoe ver zijn planning is langs de route
+	var gestopt: Buslijn.Halte              ## bij deze halte is hij al geweest
+
 	func plek(vooruit: float) -> Vector2:
 		var d := s + vooruit
 		for i in paden.size():
@@ -95,10 +99,18 @@ func _probeer_nieuw(vanaf: float) -> void:
 	for a in _spel.wagenpark.rond(p, 14.0):
 		if van(a) or a.pos.distance_to(p) < 5.5 and Spel._van_auto_af(a, p).length() < 1.2:
 			return
+	maak(plek[0], plek[1], _spel.wagenpark.nieuwe_auto(_rng, true))
+
+
+## Zet een auto met bestuurder op een rijstrook.
+func maak(pad: Rijbanen.Pad, s: float, a: Auto, lijn: Buslijn = null, route_nr := 0) -> Bestuurder:
+	var p := pad.op(s)
 	var b := Bestuurder.new()
-	b.paden = [plek[0]]
-	b.s = plek[1]
-	b.auto = _spel.wagenpark.nieuwe_auto(_rng, true)
+	b.paden = [pad]
+	b.s = s
+	b.lijn = lijn
+	b.route_nr = route_nr
+	b.auto = a
 	b.auto.pos = p
 	b.auto.hoek = (b.plek(1.0) - p).angle()
 	b.auto.hoogte = _spel.terrein.hoogte(p)
@@ -106,6 +118,7 @@ func _probeer_nieuw(vanaf: float) -> void:
 	_plan(b)
 	_spel.wagenpark.voeg_toe(b.auto)
 	bestuurders.append(b)
+	return b
 
 
 ## De bestuurder van deze auto, of null.
@@ -122,6 +135,9 @@ func _plan(b: Bestuurder) -> void:
 		var strook := b.paden[-1]
 		var keuzes: Array = banen.uit[strook.naar].filter(func(q): return q != strook.tegen)
 		var volgende: Rijbanen.Pad = strook.tegen if keuzes.is_empty() else keuzes[_rng.randi() % keuzes.size()]
+		if b.lijn:
+			b.route_nr = (b.route_nr + 1) % b.lijn.route.size()
+			volgende = b.lijn.route[b.route_nr]
 		b.paden.append(banen.kruising(strook, volgende))
 		b.paden.append(volgende)
 
@@ -137,7 +153,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 		return
 	if b.schrik > 0.0:
 		b.schrik -= dt
-		if b.schrik <= 0.0:
+		if b.schrik <= 0.0 and a.pos.distance_to(b.plek(0.0)) > 0.3:
 			b.s = b.paden[0].dichtstbij(a.pos)
 			b.afwijking = a.pos - b.plek(0.0)
 			if b.afwijking.length() > 9.0:
@@ -146,6 +162,13 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 
 	if kijken:
 		_kijk(b)
+		if b.lijn:
+			var h := b.lijn.halte_op(b)
+			if h:
+				b.ruimte = minf(b.ruimte, maxf(h.s - b.s + 1.6, 0.0))
+				if a.snelheid < 0.3 and absf(h.s - b.s) < 0.9:
+					b.lijn.stopt(b, h)
+					return
 	var doel := b.paden[0].snelheid_op(b.s)
 	if b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
 		doel = minf(doel, 5.0)

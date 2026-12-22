@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI}
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS}
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus"]
 
 var soort := Soort.GEWOON
 var lengte := 4.4
@@ -62,6 +62,16 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			remkracht = 18.0
 			stuurkracht = 1.8
 			grip = 5.0
+		Soort.BUS:         # log en loodzwaar
+			lengte = 9.0
+			breedte = 2.5
+			massa = 9.0
+			max_snelheid = 23.0
+			turbo_snelheid = 28.0
+			versnelling = 5.0
+			remkracht = 15.0
+			stuurkracht = 1.5
+			grip = 6.0
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5

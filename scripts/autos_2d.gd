@@ -61,6 +61,12 @@ func _teken(n: Node2D, a: Auto) -> void:
 			n.draw_rect(Rect2(l * 0.02, -b * 0.38, l * 0.14, b * 0.76), ruit)
 			n.draw_rect(Rect2(-l * 0.32, -b * 0.34, l * 0.11, b * 0.68), ruit.darkened(0.2))
 			n.draw_rect(Rect2(-l * 0.5, -b * 0.46, l * 0.06, b * 0.92), ZWART)
+		Auto.Soort.BUS:
+			n.draw_rect(Rect2(-l * 0.49, -b * 0.46, l * 0.95, b * 0.92), Color(0.92, 0.92, 0.92))
+			n.draw_rect(Rect2(l * 0.455, -b * 0.44, l * 0.035, b * 0.88), ruit)
+			for x: float in [-0.3, 0.12]:                          # dakluiken
+				n.draw_rect(Rect2(l * x, -b * 0.2, l * 0.1, b * 0.4), Color(0.7, 0.72, 0.75))
+			n.draw_string(ThemeDB.fallback_font, Vector2(-l * 0.13, 6), "1", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, k)
 		_:
 			n.draw_rect(Rect2(-l * 0.22, -b * 0.4, l * 0.4, b * 0.8), k.darkened(0.15))
 			n.draw_rect(Rect2(l * 0.18, -b * 0.38, l * 0.1, b * 0.76), ruit)

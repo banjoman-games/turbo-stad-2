@@ -61,9 +61,9 @@ func tik(dt: float) -> void:
 	var p := _spel.speler_pos()
 	if _teller % 10 == 0:
 		for i in range(mensen.size() - 1, -1, -1):
-			if mensen[i].pos.distance_squared_to(p) > (afstand + 10.0) * (afstand + 10.0):
+			if mensen[i].weg_ermee or mensen[i].pos.distance_squared_to(p) > (afstand + 10.0) * (afstand + 10.0):
 				mensen.remove_at(i)
-		while mensen.size() > maximaal:
+		while mensen.size() > maximaal + 16:
 			mensen.pop_back()
 	if mensen.size() < roundi(maximaal * drukte(p)):
 		for i in 4:
@@ -104,21 +104,26 @@ func boze_bestuurder(p: Vector2, h: float, weg: int, tekst: String) -> void:
 	v.pos = p + _spel._duw_speler(p, h)
 	v.hoogte = h
 	v.grond = h
-	v.weg = weg
-	var punten := _spel.wegen.wegen[weg].punten
-	for i in punten.size():
-		if punten[i].distance_squared_to(p) < punten[v.punt].distance_squared_to(p):
-			v.punt = i
-	v.kant = 1.0
-	var a := _stoep(v)
-	v.kant = -1.0
-	if p.distance_squared_to(a) < p.distance_squared_to(_stoep(v)):
-		v.kant = 1.0
+	op_weg_bij(v, weg)
 	v.staat = Voetganger.Staat.BOOS
 	v.tijd = 3.0
 	v.hoek = (_spel.auto.pos - p).angle()
 	v.zeg(tekst)
 	mensen.push_front(v)          # vooraan: die verdwijnt niet als het te druk is
+
+
+## Zoek op welk punt en aan welke kant van deze weg v staat, zodat hij vanaf daar kan gaan lopen.
+func op_weg_bij(v: Voetganger, weg: int) -> void:
+	v.weg = weg
+	var punten := _spel.wegen.wegen[weg].punten
+	for i in punten.size():
+		if punten[i].distance_squared_to(v.pos) < punten[v.punt].distance_squared_to(v.pos):
+			v.punt = i
+	v.kant = 1.0
+	var a := _stoep(v)
+	v.kant = -1.0
+	if v.pos.distance_squared_to(a) < v.pos.distance_squared_to(_stoep(v)):
+		v.kant = 1.0
 
 
 ## De plek op de stoep naast het weg-punt waar v naartoe loopt.
@@ -162,11 +167,22 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 				v.tijd = 2.0
 				v.hoek = (_spel.speler_pos() - v.pos).angle()
 				v.zeg(BOOS[_rng.randi() % BOOS.size()])
+		Voetganger.Staat.WACHT:
+			v.tik_richting(dt, Vector2.ZERO, false)
+		Voetganger.Staat.INSTAP:
+			v.tik_richting(dt, (v.vlucht - v.pos).normalized(), false)
+			if v.pos.distance_squared_to(v.vlucht) < 0.8:
+				v.weg_ermee = true             # zit in de bus
+			elif v.tijd <= 0.0:
+				v.staat = Voetganger.Staat.LOOPT   # gemist!
+				v.zeg("Hé, wacht op mij!")
 		Voetganger.Staat.BOOS:
 			v.tik_richting(dt, Vector2.ZERO, false)
 			if v.tijd <= 0.0:
 				v.staat = Voetganger.Staat.LOOPT
 
+	if v.staat == Voetganger.Staat.WACHT and controle and v.pos.distance_squared_to(_spel.speler_pos()) > afstand * afstand:
+		v.halte.leeg = 99.0
 	if controle or (v.staat == Voetganger.Staat.VLUCHT and _teller % 2 == 0):
 		var duw := _spel._duw_speler(v.pos, v.hoogte)
 		v.pos += duw
