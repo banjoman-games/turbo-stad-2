@@ -1,0 +1,57 @@
+class_name Voetgangers2D
+extends Node2D
+## Voetgangers van bovenaf, allemaal in één keer getekend, plus hun tekstballonnetjes.
+
+const PX := Wereld2D.PX
+
+var spel: Spel
+var bereik := 100.0           ## meters rond het midden van het beeld
+var focus := Vector2.ZERO
+
+
+func start(s: Spel) -> void:
+	spel = s
+
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if spel == null:
+		return
+	var font := ThemeDB.fallback_font
+	for v in spel.voetgangers.mensen:
+		if v.pos.distance_squared_to(focus) < bereik * bereik:
+			teken(self, v, v.pos * PX, v.hoek, v.staat == Voetganger.Staat.LIGT)
+	for v in spel.voetgangers.mensen:
+		if v.roep != "" and v.pos.distance_squared_to(focus) < bereik * bereik:
+			var breed := font.get_string_size(v.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			var p := v.pos * PX + Vector2(-breed * 0.5, -14)
+			draw_string_outline(font, p, v.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
+			draw_string(font, p, v.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+
+
+## Een poppetje met de neus naar rechts (+x): schoenen, schouders, handen, hoofd. Ook voor de speler.
+static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt := false) -> void:
+	var zwaai := sin(s.stap * Poppetje3D.PAS) * minf(absf(s.snelheid) / 3.0, 1.0)
+	op.draw_set_transform(plek + Vector2(1.5, 1.5), hoek)
+	op.draw_circle(Vector2.ZERO, 4.5, Color(0, 0, 0, 0.25))
+	op.draw_set_transform(plek, hoek)
+	if ligt:
+		for y: float in [-1.6, 1.6]:
+			op.draw_line(Vector2(1, y), Vector2(9, y * 1.3), s.broek, 2.2)
+			op.draw_line(Vector2(-4, y * 2.0), Vector2(0, y * 3.6), s.huid, 1.6)
+		op.draw_rect(Rect2(-5, -2.6, 7, 5.2), s.shirt)
+		op.draw_circle(Vector2(-7, 0), 2.0, s.huid)
+		op.draw_circle(Vector2(-7.8, 0), 1.6, s.haar)
+	else:
+		for kant: float in [-1.0, 1.0]:
+			op.draw_circle(Vector2(zwaai * kant * 4.0, kant * 1.4), 1.5, Color(0.12, 0.12, 0.14))
+			op.draw_circle(Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
+		op.draw_set_transform(plek, hoek, Vector2(0.55, 1.0))
+		op.draw_circle(Vector2.ZERO, 3.8, s.shirt)
+		op.draw_set_transform(plek, hoek)
+		op.draw_circle(Vector2(0.5, 0), 2.0, s.huid)
+		op.draw_circle(Vector2(-0.2, 0), 1.9, s.haar)
+	op.draw_set_transform(Vector2.ZERO)

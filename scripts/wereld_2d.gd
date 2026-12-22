@@ -10,6 +10,7 @@ var _autos: Autos2D
 var _schaduw_node: Node2D
 var _schaduw_van: Auto
 var _speler_node: Node2D
+var _mensen: Voetgangers2D
 var _camera: Camera2D
 var _grond: Grond2D
 var _natuur: Natuur2D
@@ -48,9 +49,14 @@ func start(s: Spel) -> void:
 	add_child(_autos)
 	_autos.start(spel)
 
+	_mensen = Voetgangers2D.new()
+	_mensen.name = "Voetgangers"
+	add_child(_mensen)
+	_mensen.start(spel)
+
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"
-	_speler_node.draw.connect(_teken_speler.bind(_speler_node))
+	_speler_node.draw.connect(func(): Voetgangers2D.teken(_speler_node, spel.speler, Vector2.ZERO, 0.0))
 	add_child(_speler_node)
 
 	# Boomkruinen komen over de auto heen; hun schaduwen eronder.
@@ -104,20 +110,7 @@ func _process(dt: float) -> void:
 	_grond.focus = _camera.position / PX
 	_grond.bereik = get_viewport_rect().size.length() * 0.5 / (PX * _camera.zoom.x)
 	_natuur.focus = _grond.focus
+	_mensen.focus = _grond.focus
+	_mensen.bereik = _grond.bereik + 5.0
 	_natuur.bereik = _grond.bereik
 	_natuur.zet_auto(spel.speler_pos())
-
-
-## Het poppetje van bovenaf, met de neus naar rechts (+x): schoenen, schouders, handen, hoofd.
-func _teken_speler(n: Node2D) -> void:
-	var s := spel.speler
-	var zwaai := sin(s.stap * Poppetje3D.PAS) * minf(absf(s.snelheid) / 3.0, 1.0)
-	n.draw_circle(Vector2(1.5, 1.5).rotated(-s.hoek), 4.5, Color(0, 0, 0, 0.25))
-	for kant: float in [-1.0, 1.0]:
-		n.draw_circle(Vector2(zwaai * kant * 4.0, kant * 1.4), 1.5, Color(0.12, 0.12, 0.14))
-		n.draw_circle(Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
-	n.draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.55, 1.0))
-	n.draw_circle(Vector2.ZERO, 3.8, s.shirt)
-	n.draw_set_transform(Vector2.ZERO)
-	n.draw_circle(Vector2(0.5, 0), 2.0, s.huid)
-	n.draw_circle(Vector2(-0.2, 0), 1.9, s.haar)

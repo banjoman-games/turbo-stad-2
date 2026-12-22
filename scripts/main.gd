@@ -19,6 +19,7 @@ func _ready() -> void:
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()
+	spel.voetgangers.vul()
 	if "--meten" in OS.get_cmdline_user_args():
 		var meter: Node = preload("res://scripts/meten.gd").new()
 		meter.main = self
@@ -28,6 +29,8 @@ func _ready() -> void:
 func _pas_instellingen_toe() -> void:
 	spel.auto_afstand = Instellingen.auto_afstand
 	spel.zoek_zichtbare()
+	spel.voetgangers.maximaal = roundi(40.0 * Instellingen.drukte)
+	spel.voetgangers.afstand = Instellingen.mensen_afstand
 
 
 func _unhandled_input(event: InputEvent) -> void:
