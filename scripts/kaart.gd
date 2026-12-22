@@ -87,6 +87,9 @@ func _teken() -> void:
 		for k in _spel.wegen.kruispunten:
 			if keer == 1:
 				_tekenaar.draw_circle(k.pos, 5.5, Color(1.0, 0.9, 0.55))
+	_tekenaar.draw_polyline(_spel.spoor.punten, Color(0.15, 0.15, 0.2), 11.0)      # de trein: zwart met witte blokjes
+	for i in range(0, _spel.spoor.punten.size() - 6, 12):
+		_tekenaar.draw_line(_spel.spoor.punten[i], _spel.spoor.punten[i + 5], Color.WHITE, 5.5)
 	_tekenaar.draw_rect(Vliegveld.BAAN.grow(2.0), Color(0.2, 0.2, 0.22))
 	_tekenaar.draw_dashed_line(Vliegveld.BAAN.get_center() - Vector2(0, 160), Vliegveld.BAAN.get_center() + Vector2(0, 160), Color.WHITE, 3.0, 16.0)
 	for g in _spel.gebouwen.gebouwen:

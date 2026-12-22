@@ -2,7 +2,7 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16a (fiets en scooter) is klaar. Volgende: stap 16b (trein met stations).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16 (fiets, scooter en trein) is ook klaar. Volgende: stap 17 (huizen, garages, upgrades en eigen voertuigen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
 - 15b: haven met kade, kranen en vrachtschip, vier steigers (H op de kaart: Haven, Verstopwoud, Palmpje, Hete Hoed) met elk twee speedboten. Uitstappen kan op een steiger of vlak bij een strand. Gemeten: stad 3D 93 / 73 / 35, 2D 98 FPS; haven 3D 99 / 81 / 39, 2D 136 FPS.
 - 15a: drie eilanden in het zuiden. Palmpje (palmen, strandhutjes), Hete Hoed (vulkaan met lava en rook) en een geheim eiland dat pas op de kaart komt als je het vindt. Daar ligt een schatkist met € 500. Gemeten in de stad: 3D 95 / 73 / 35, 2D 102 FPS.
 - 14b: vliegtuig en heli besturen. Spatie = omhoog, Shift = omlaag (controller: linkerstick indrukken). Een vliegtuig heeft eerst vaart nodig; een heli kan overal opstijgen en landen, ook op daken. Vliegen levert geen stuntgeld op, en een missiedoel telt pas na de landing. Gemeten in de stad: 3D 95 / 74 / 36, 2D 104 FPS; tijdens een snelle vlucht (Middel) steeds 60 FPS, de grens van het scherm.
@@ -146,7 +146,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 15. ✅ Boot, haven, eilanden dichtbij (Palmpje, Hete Hoed, geheim eiland).
 16. Trein met stations, fiets en scooter.
     - 16a (klaar): fietsen en scooters bij haltes, winkels, haven en vliegveld; je ziet je poppetje erop, en na een harde klap val je eraf.
-    - 16b: treinbaan met stations, een trein die rondjes rijdt en waar je in mee kunt.
+    - 16b (klaar): viaduct van de stad via Niksveld en Containerdam naar het vliegveld, vier stations met trappen, twee treinen (dienstregeling), meereizen voor € 2, T op de kaart.
 17. Huizen, garages, auto-upgrades, eigen vliegtuig/boot/heli kopen.
 18. Poppetjes vrijspelen en wisselen.
 19. Verre eilanden met ticket (Brrrland, Zandbak).

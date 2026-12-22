@@ -306,7 +306,9 @@ func _zoek_route(w: Wagen) -> void:
 
 func _arresteer(dt: float) -> void:
 	var klem := false
-	if _spel.te_voet:
+	if _spel.trein:
+		pass                                       # daar kom je niet bij
+	elif _spel.te_voet:
 		for w in wagens:
 			if w.agent and w.agent.staat == Voetganger.Staat.AGENT and w.agent.pos.distance_to(_spel.speler.pos) < 1.1 and absf(w.agent.hoogte - _spel.speler.hoogte) < 1.5:
 				klem = true

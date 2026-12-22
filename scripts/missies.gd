@@ -253,6 +253,8 @@ func tik(dt: float) -> void:
 		return
 	if s.has("doel") and _spel.speler_pos().distance_to(s.doel) > s.get("straal", 6.0):
 		return
+	if s.has("doel") and _spel.trein:
+		return                                     # eerst uitstappen
 	if s.has("doel") and not _spel.te_voet and _spel.auto.vliegt and _spel.auto.in_lucht:
 		return                                     # eroverheen vliegen telt niet: eerst landen
 	if s.get("stop", false) and not _spel.te_voet and absf(_spel.auto.snelheid) > 1.5:

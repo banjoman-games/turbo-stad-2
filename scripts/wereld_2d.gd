@@ -93,6 +93,12 @@ func start(s: Spel) -> void:
 	_natuur.start(spel.natuur)
 	move_child(_natuur.schaduw_laag, _grond.get_index() + 1)
 
+	var spoor := Spoor2D.new()
+	spoor.name = "Spoor"
+	add_child(spoor)
+	move_child(spoor, _autos.get_index())      # onder de auto's; z_index tilt het viaduct eroverheen
+	spoor.start(spel)
+
 	var licht := Lichten2D.new()
 	licht.name = "Lichten"
 	add_child(licht)
@@ -137,14 +143,14 @@ func _process(dt: float) -> void:
 	if a != _schaduw_van:
 		_schaduw_van = a
 		_schaduw_node.queue_redraw()
-	_speler_node.visible = spel.te_voet
+	_speler_node.visible = spel.te_voet and spel.trein == null
 	if spel.te_voet:
 		_speler_node.position = spel.speler.pos * PX
 		_speler_node.rotation = spel.speler.hoek
 		_speler_node.queue_redraw()
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (0.85 if spel.trein else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
 	_grond.focus = _camera.position / PX

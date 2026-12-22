@@ -90,6 +90,10 @@ func start(s: Spel) -> void:
 	lampen.name = "Lichten"
 	add_child(lampen)
 	lampen.start(spel, _autos)
+	var spoor := Spoor3D.new()
+	spoor.name = "Spoor"
+	add_child(spoor)
+	spoor.start(spel)
 	var haltes := Haltes3D.new()
 	haltes.name = "Haltes"
 	add_child(haltes)
@@ -203,7 +207,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.te_voet or a.tweewieler
+	_speler_model.visible = spel.trein == null and (spel.te_voet or a.tweewieler)
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -261,8 +265,8 @@ func _process(dt: float) -> void:
 	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.
 	# Te voet hangt de camera dichterbij en lager.
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
-	var normaal := 4.5 if spel.te_voet else 9.0 + groot * 0.9
-	var omhoog := 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	var normaal := 20.0 if spel.trein else 4.5 if spel.te_voet else 9.0 + groot * 0.9
+	var omhoog := 7.0 if spel.trein else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
 	for i in range(2, int(normaal * 2.0) + 1):

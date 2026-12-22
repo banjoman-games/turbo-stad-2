@@ -43,6 +43,8 @@ var verkeer: Verkeer
 var stoplichten: Stoplichten
 var buslijn: Buslijn
 var politie: Politie
+var spoor: Spoor
+var trein: Spoor.Trein = null      ## hier zit de speler in (te_voet blijft dan true)
 var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
@@ -65,6 +67,7 @@ var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 func _init() -> void:
 	terrein.wegen = wegen    # vanaf nu houdt het landschap rekening met de wegen
 	gebouwen = Gebouwen.new(terrein, wegen)
+	spoor = gebouwen.spoor
 	natuur = Natuur.new(terrein, wegen, gebouwen)
 	wagenpark = Wagenpark.new(wegen, gebouwen)
 	voetgangers = Voetgangers.new(self)
@@ -101,6 +104,8 @@ func _zoek_fietsplekken() -> void:
 		bij.append(h.pos)
 	for w in winkels.winkels:
 		bij.append(w.pos)
+	for st in spoor.stations:
+		bij.append(spoor.pos(st.s, 14.0))
 	for midden in bij:
 		for i in 24 * 16:                          # steeds grotere kringen
 			var hoek := i * TAU / 16.0
@@ -134,7 +139,10 @@ func _physics_process(dt: float) -> void:
 	if _zoek_teller % 15 == 0:
 		zoek_zichtbare()
 		_kijk_geheim()
-	if te_voet:
+	spoor.tik(dt, speler_pos())
+	if trein:
+		_tik_reis()
+	elif te_voet:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
@@ -151,7 +159,7 @@ func _physics_process(dt: float) -> void:
 			_naar_bureau()
 	missies.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
-	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+	in_bosje = trein == null and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
 
 
 ## Ben je op het geheime eiland, of zelfs bij de schatkist?
@@ -190,6 +198,7 @@ func _naar_bureau() -> void:
 		melding.emit("Boete: € %d" % boete)
 	auto.snelheid = 0.0
 	auto.zijslip = 0.0
+	trein = null
 	te_voet = true
 	speler.pos = politie.bureau_pos
 	speler.hoogte = terrein.hoogte(speler.pos)
@@ -239,6 +248,9 @@ func bewaar() -> Dictionary:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
 	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
 	var plek := _laatste_land if auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3) else auto.pos
+	var voeten := Vector3(speler.pos.x, speler.pos.y, speler.hoogte)
+	if trein:                      # straks begin je op het perron van het dichtstbijzijnde station
+		voeten = spoor.perron(spoor.dichtste_station(trein.s), 1.0)
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -252,7 +264,7 @@ func bewaar() -> Dictionary:
 		"weer": klimaat.weer,
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
-		"speler": [speler.pos.x, speler.pos.y, speler.hoogte, speler.hoek],
+		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
 		"auto": {"soort": auto.soort, "kleur": auto.kleur.to_html(false), "plek": [plek.x, plek.y, auto.hoogte, auto.hoek]},
 	}
 
@@ -261,6 +273,7 @@ func bewaar() -> Dictionary:
 func begin(d: Dictionary) -> void:
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
+	trein = null
 	politie.wis()
 	politie.hitte = clampf(d.get("sterren", 0.0), 0.0, Politie.MAX_STERREN)
 	gepakt_tijd = 0.0
@@ -327,7 +340,7 @@ func speler_pos() -> Vector2:
 
 ## De dichtstbijzijnde auto waar je nu in kunt stappen, of null.
 func instap_auto() -> Auto:
-	if not te_voet:
+	if not te_voet or trein:
 		return null
 	var beste: Auto = null
 	var beste_d := INSTAP_AFSTAND
@@ -369,6 +382,13 @@ func _stap_in(a: Auto) -> void:
 
 
 func wissel_in_uit() -> void:
+	if trein:
+		_verlaat_trein()
+		return
+	var klaar := spoor.instap(speler.pos, speler.hoogte) if te_voet else null
+	if klaar:
+		_neem_trein(klaar)
+		return
 	var winkel := winkels.bij(speler.pos) if te_voet else null
 	if winkel:
 		if politie.sterren() > 0:
@@ -383,6 +403,41 @@ func wissel_in_uit() -> void:
 		melding.emit("Eerst landen!" if auto.vliegt and auto.in_lucht else "Eerst stoppen!")
 	else:
 		_stap_uit()
+
+
+# ---------------------------------------------------------------- de trein
+
+func _neem_trein(t: Spoor.Trein) -> void:
+	if politie.sterren() > 0:
+		melding.emit("Eerst de politie afschudden!")
+		return
+	trein = t
+	speler.snelheid = 0.0
+	speler.vz = 0.0
+	speler.in_lucht = false
+	geluid.emit("dingdong", speler.pos, 0.7)
+	if betaal(Spoor.PRIJS):
+		melding.emit("Kaartje gekocht: € %d. Volgende halte: %s" % [Spoor.PRIJS, spoor.stations[t.doel].naam])
+	else:
+		melding.emit("Geen geld voor een kaartje... Volgende halte: %s" % spoor.stations[t.doel].naam)
+	_tik_reis()
+
+
+func _tik_reis() -> void:
+	speler.pos = trein.lagen[1].pos
+	speler.hoogte = spoor.hoogte(trein.s) + Spoor.VLOER
+	speler.hoek = wrapf(spoor.hoek(trein.s) + (0.0 if trein.richting > 0 else PI), -PI, PI)
+
+
+func _verlaat_trein() -> void:
+	if trein.station < 0:
+		melding.emit("Wacht tot de trein stilstaat bij %s" % spoor.stations[trein.doel].naam)
+		return
+	var plek := spoor.perron(trein.station, spoor.opzij(trein.s, trein.richting))
+	speler.pos = Vector2(plek.x, plek.y)
+	speler.hoogte = plek.z
+	trein = null
+	geluid.emit("dingdong", speler.pos, 0.7)
 
 
 ## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.

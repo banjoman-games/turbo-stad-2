@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -125,6 +125,11 @@ func _process(dt: float) -> void:
 	for w in spel.politie.wagens:
 		sirene = maxf(sirene, _hard(w.auto.pos))
 	_zet("sirene", sirene * 0.35 if speel else 0.0, dt)
+
+	var trein := 0.0
+	for t in spel.spoor.treinen:
+		trein = maxf(trein, _hard(t.lagen[1].pos) * clampf(t.v / 12.0, 0.0, 1.0))
+	_zet("trein", trein * (0.22 if spel.trein else 0.35) if speel else 0.0, dt)
 
 	# Sfeer: regen, overdag vogels en 's nachts krekels, vooral buiten de stad.
 	var k := spel.klimaat

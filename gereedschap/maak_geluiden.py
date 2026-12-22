@@ -112,6 +112,23 @@ def effecten():
     bewaar("vogels", vogels, 0.4)
 
 
+def trein():
+    # Rommelen met kedeng-kedeng: twee tikken vlak na elkaar, elke halve lus.
+    n = int(1.6 * SR)
+    x = 0.35 * ruis(1.6, 40, 350) + 0.12 * ruis(1.6, 500, 2500)
+    for start in (0.0, 0.16, 0.8, 0.96):
+        tik = (ruis(0.14, 90, 1400) + 0.8 * np.sin(2 * np.pi * 95 * tijd(0.14))) * uitsterven(0.14, 28)
+        a = int(start * SR)
+        x[a:a + len(tik)] += tik
+    bewaar("trein", np.tanh(x[:n]), 0.6)
+    x = np.zeros(int(1.5 * SR))
+    for start, f in ((0.0, 659), (0.45, 523)):       # ding-dong
+        g = sum(np.sin(2 * np.pi * f * k * tijd(1.0)) * h for k, h in ((1, 1.0), (2, 0.3), (3, 0.12))) * uitsterven(1.0, 3.5)
+        a = int(start * SR)
+        x[a:a + len(g)] += g
+    bewaar("dingdong", x, 0.5)
+
+
 # ---------------------------------------------------------------- muziek
 
 class Lied:
@@ -248,7 +265,7 @@ def boer_bas():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
+    delen = [effecten, trein, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

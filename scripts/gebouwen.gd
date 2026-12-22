@@ -45,6 +45,7 @@ var gebouwen: Array[Gebouw] = []
 var winkelcentrum: Gebouw
 var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
+var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
 
@@ -78,14 +79,21 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 			_per_chunk[c] = []
 		_per_chunk[c].append(g)
 		for l in g.lagen:
-			var r := maxf(l.maat.x, l.maat.y) * 0.75
-			for cy in range(floori((l.pos.y - r) / CEL), floori((l.pos.y + r) / CEL) + 1):
-				for cx in range(floori((l.pos.x - r) / CEL), floori((l.pos.x + r) / CEL) + 1):
-					var k := Vector2i(cx, cy)
-					if not _rooster.has(k):
-						_rooster[k] = []
-					_rooster[k].append(l)
+			_in_rooster(l)
 	_bezet = PackedByteArray()   # niet meer nodig
+	spoor = Spoor.new(terrein, wegen)
+	for l in spoor.lagen:
+		_in_rooster(l)
+
+
+func _in_rooster(l: Laag) -> void:
+	var r := maxf(l.maat.x, l.maat.y) * 0.75
+	for cy in range(floori((l.pos.y - r) / CEL), floori((l.pos.y + r) / CEL) + 1):
+		for cx in range(floori((l.pos.x - r) / CEL), floori((l.pos.x + r) / CEL) + 1):
+			var k := Vector2i(cx, cy)
+			if not _rooster.has(k):
+				_rooster[k] = []
+			_rooster[k].append(l)
 
 
 ## De gebouwen waarvan het midden in deze chunk ligt.
@@ -103,6 +111,11 @@ func botsing(p: Vector2, straal: float, h: float) -> Vector2:
 			continue
 		var d := _duw_uit(l, p + duw, straal)
 		duw += d
+	for t in spoor.dichtbij:                   # rijdende treinen
+		if absf(t.lagen[1].pos.x - p.x) < 45.0 and absf(t.lagen[1].pos.y - p.y) < 45.0:
+			for l in t.lagen:
+				if l.top > h + 0.3 and l.bodem < h + 1.5:
+					duw += _duw_uit(l, p + duw, straal)
 	return duw
 
 

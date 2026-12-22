@@ -154,7 +154,16 @@ func _process(dt: float) -> void:
 	if spel.te_voet:
 		var a := spel.instap_auto()
 		var w := spel.winkels.bij(spel.speler.pos)
-		if w:
+		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
+		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
+		if spel.trein:
+			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
+					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]
+		elif klaar:
+			tekst = "E = trein naar %s (€ %d)" % [spel.spoor.stations[klaar.doel].naam, Spoor.PRIJS]
+		elif perron >= 0:
+			tekst = "%s:  trein over %d s" % [spel.spoor.stations[perron].naam, maxi(0, ceili(spel.spoor.wachttijd(perron) - Spoor.STOP_TIJD))]
+		elif w:
 			tekst = "E = %s in" % w.naam
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()

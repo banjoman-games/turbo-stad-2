@@ -99,6 +99,9 @@ func _teken() -> void:
 	for s in spel.gebouwen.steigers:
 		if s.eind.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(s.eind, true), "H", Color(0.1, 0.25, 0.5))
+	for s in spel.spoor.stations:
+		if spel.spoor.pos(s.s).distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(spel.spoor.pos(s.s), true), "T", Color(0.75, 0.5, 0.0))
 	if Vliegveld.TERMINAL.distance_to(spel.speler_pos()) < 700.0:
 		teken_letter(_tekens, _plek(Vliegveld.TERMINAL, true), "V", Color(0.1, 0.45, 0.55))
 	for w in spel.winkels.winkels:

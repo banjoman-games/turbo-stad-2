@@ -304,7 +304,7 @@ func _buis(st: SurfaceTool, a: Vector2, b: Vector2, dik: float, kleur: Color) ->
 		_vlak(st, [_in3(hoeken[i], -dik), _in3(hoeken[i + 1], -dik), _in3(hoeken[i + 1], dik), _in3(hoeken[i], dik)], m, kleur)
 
 
-func _in3(p: Vector2, z: float) -> Vector3:
+static func _in3(p: Vector2, z: float) -> Vector3:
 	return Vector3(p.x, p.y, z)
 
 
@@ -343,7 +343,7 @@ func _bouw_heli(st: SurfaceTool, k: Color) -> void:
 
 
 ## Een ronde romp van achthoekige ringen: [x, midden y, halve breedte, halve hoogte], van achter naar voor.
-func _romp(st: SurfaceTool, ringen: Array, boven: Color, onder: Color) -> void:
+static func _romp(st: SurfaceTool, ringen: Array, boven: Color, onder: Color) -> void:
 	var punten := []
 	for r in ringen:
 		var ring: Array[Vector3] = []
@@ -362,7 +362,7 @@ func _romp(st: SurfaceTool, ringen: Array, boven: Color, onder: Color) -> void:
 
 
 ## Een kist die naar boven smaller kan worden. x = (achter onder, voor onder, achter boven, voor boven).
-func _kist(st: SurfaceTool, y0: float, y1: float, x: Vector4, z_onder: float, z_boven: float,
+static func _kist(st: SurfaceTool, y0: float, y1: float, x: Vector4, z_onder: float, z_boven: float,
 		zijkant: Color, dak: Color, z := 0.0) -> void:
 	var p: Array[Vector3] = [
 		Vector3(x.x, y0, z - z_onder), Vector3(x.y, y0, z - z_onder), Vector3(x.y, y0, z + z_onder), Vector3(x.x, y0, z + z_onder),
@@ -395,7 +395,7 @@ func _wiel(st: SurfaceTool, m: Vector3, zij: float) -> void:
 
 
 ## Een plat vlak met de voorkant van `midden` af, dus de volgorde van de punten maakt niet uit.
-func _vlak(st: SurfaceTool, p: Array[Vector3], midden: Vector3, kleur: Color) -> void:
+static func _vlak(st: SurfaceTool, p: Array[Vector3], midden: Vector3, kleur: Color) -> void:
 	var n := (p[2] - p[0]).cross(p[1] - p[0]).normalized()
 	if n.dot(p[0] - midden) < 0.0:
 		p = p.duplicate()

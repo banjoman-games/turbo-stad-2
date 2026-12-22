@@ -59,6 +59,10 @@ func _draw() -> void:
 		Minikaart.teken_letter(self, hoek + s.eind * schaal, "H", Color(0.1, 0.25, 0.5))
 	Minikaart.teken_letter(self, Vector2(36, y + 35), "H", Color(0.1, 0.25, 0.5))
 	_tekst(Vector2(60, y + 41), "Steiger met boten", 17)
+	for s in spel.spoor.stations:
+		Minikaart.teken_letter(self, hoek + spel.spoor.pos(s.s) * schaal, "T", Color(0.75, 0.5, 0.0))
+	Minikaart.teken_letter(self, Vector2(36, y + 70), "T", Color(0.75, 0.5, 0.0))
+	_tekst(Vector2(60, y + 76), "Treinstation", 17)
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
