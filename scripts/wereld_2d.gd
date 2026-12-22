@@ -14,6 +14,7 @@ var _mensen: Voetgangers2D
 var _camera: Camera2D
 var _grond: Grond2D
 var _natuur: Natuur2D
+var _winkels: Winkels2D
 var _neerslag := Neerslag2D.new()
 
 
@@ -41,6 +42,11 @@ func start(s: Spel) -> void:
 	winkels.name = "Winkels"
 	add_child(winkels)
 	winkels.start(spel)
+	_winkels = winkels
+	var doel := Doel2D.new()
+	doel.name = "MissieDoel"
+	add_child(doel)
+	doel.start(spel)
 	var haltes := Haltes2D.new()
 	haltes.name = "Haltes"
 	add_child(haltes)
@@ -136,6 +142,8 @@ func _process(dt: float) -> void:
 	_grond.focus = _camera.position / PX
 	_grond.bereik = get_viewport_rect().size.length() * 0.5 / (PX * _camera.zoom.x)
 	_natuur.focus = _grond.focus
+	_winkels.focus = _grond.focus
+	_winkels.bereik = _grond.bereik
 	_mensen.focus = _grond.focus
 	_mensen.bereik = _grond.bereik + 5.0
 	_natuur.bereik = _grond.bereik

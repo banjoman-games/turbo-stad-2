@@ -76,6 +76,19 @@ func _plek(p: Vector2, op_de_rand := false) -> Vector2:
 
 
 func _teken() -> void:
+	# De route naar het missiedoel
+	var midden := Vector2.ONE * MAAT * 0.5
+	var lijn := PackedVector2Array()
+	for p in spel.missies.route:
+		var q := _plek(p)
+		if q.distance_to(midden) < MAAT * 0.455:
+			lijn.append(q)
+		else:
+			if lijn.size() > 1:
+				_tekens.draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
+			lijn.clear()
+	if lijn.size() > 1:
+		_tekens.draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
 	for h in spel.buslijn.haltes:
 		var p := _plek(h.pos)
 		if p.distance_to(Vector2.ONE * MAAT * 0.5) < MAAT * 0.45:
@@ -91,6 +104,8 @@ func _teken() -> void:
 		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))
 	if spel.te_voet:
 		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
+	if spel.missies.stap().has("doel"):
+		teken_letter(_tekens, _plek(spel.missies.stap().doel, true), "!", Color(0.85, 0.6, 0.0))
 	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek
 	teken_pijl(_tekens, Vector2.ONE * MAAT * 0.5, kijk - _draai, 9.0)
 	_tekens.draw_string_outline(ThemeDB.fallback_font, _plek(spel.speler_pos() + Vector2(0, -STRAAL * 0.86)) + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color.BLACK)

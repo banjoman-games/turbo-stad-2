@@ -64,6 +64,10 @@ func start(s: Spel) -> void:
 	winkels.name = "Winkels"
 	add_child(winkels)
 	winkels.start(spel)
+	var doel := Doel3D.new()
+	doel.name = "MissieDoel"
+	add_child(doel)
+	doel.start(spel)
 	_autos = Autos3D.new()
 	_autos.name = "Autos"
 	add_child(_autos)

@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const TOETSEN := [["gas", "Gas geven"], ["rem", "Remmen / achteruit"], ["links", "Links"], ["rechts", "Rechts"],
 	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen"],
-	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["wissel_weergave", "2D / 3D"]]
+	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["wissel_weergave", "2D / 3D"]]
 const AUTOMATISCH := 60.0           ## zo vaak wordt je spel vanzelf bewaard (s)
 
 var main: Node
@@ -239,7 +239,7 @@ func _blad_toetsen() -> void:
 		rooster.add_child(l)
 		var b := Button.new()
 		b.text = _toets_tekst(t[0])
-		b.custom_minimum_size = Vector2(180, 32)
+		b.custom_minimum_size = Vector2(180, 30)
 		b.pressed.connect(func():
 			_wacht_op = t[0]
 			_wacht_knop = b

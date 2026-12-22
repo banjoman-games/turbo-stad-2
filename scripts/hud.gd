@@ -17,6 +17,8 @@ var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam 
 var _gebied_tijd := 0.0
 var grote_kaart: GroteKaart
 var _klok: Label
+var _opdracht: Label              ## wat je voor de missie moet doen, met de klok
+var _sms_tijd := 12.0             ## daarna een berichtje dat er een missie is
 var _geld: Label
 var _zwart: ColorRect             ## "GEPAKT!"
 
@@ -43,6 +45,9 @@ func start(s: Spel) -> void:
 	_geld.anchor_right = 1.0
 	_geld.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_geld.add_theme_color_override("font_color", Color(0.55, 0.95, 0.5))
+
+	_opdracht = _label(22, Vector2(16, 40), HORIZONTAL_ALIGNMENT_LEFT)
+	_opdracht.add_theme_color_override("font_color", Color(1.0, 0.88, 0.4))
 
 	# Melding in het midden (bv. "Kwaliteit: Hoog")
 	_melding = _label(28, Vector2(0, 90), HORIZONTAL_ALIGNMENT_CENTER)
@@ -107,11 +112,11 @@ func start(s: Spel) -> void:
 func melding(tekst: String) -> void:
 	_melding.text = tekst
 	_melding.modulate.a = 1.0
-	_melding_tijd = 2.0
+	_melding_tijd = 2.0 + tekst.length() * 0.03      # lange tekst blijft langer staan
 
 
 func zet_weergave(naam: String) -> void:
-	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  R = radio,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
+	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  T = telefoon,  R = radio,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
 
 
 func _process(dt: float) -> void:
@@ -119,6 +124,21 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = "€ %d" % spel.geld
+	_opdracht.text = spel.missies.tekst()
+	if spel.missies.tijd_over > 0.0:
+		var t := ceili(spel.missies.tijd_over)
+		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
+	# Al een tijdje niets te doen? Dan komt er een berichtje binnen.
+	if spel.missies.actief or spel.politie.sterren() > 0 or not spel.bediening:
+		_sms_tijd = 45.0
+	else:
+		_sms_tijd -= dt
+		if _sms_tijd <= 0.0:
+			_sms_tijd = 180.0
+			var m := spel.missies.volgende()
+			if m:
+				melding("Bericht van %s: %s?  (T = telefoon)" % [m.van, m.naam])
+				spel.geluid.emit("klik", spel.speler_pos(), 0.8)
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]]
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)

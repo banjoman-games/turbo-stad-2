@@ -6,6 +6,8 @@ extends Node
 signal melding(tekst: String)
 signal geluid(naam: String, plek: Vector2, sterkte: float)   ## een los geluid (zie Geluid)
 signal winkel_in(winkel: Winkels.Winkel)
+signal gestunt(seconden: float)    ## geland na zoveel seconden in de lucht
+signal gebotst(kracht: float)      ## de auto van de speler raakt iets (m/s)
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const START_GELD := 50
@@ -41,6 +43,7 @@ var buslijn: Buslijn
 var politie: Politie
 var klimaat := Klimaat.new()
 var winkels: Winkels
+var missies: Missies
 var geld := START_GELD
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
@@ -68,6 +71,7 @@ func _init() -> void:
 	politie = Politie.new(self)
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
+	missies = Missies.new(self)
 
 
 func _ready() -> void:
@@ -108,6 +112,7 @@ func _physics_process(dt: float) -> void:
 		gepakt_tijd -= dt
 		if gepakt_tijd <= 1.0 and _moet_naar_bureau:
 			_naar_bureau()
+	missies.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
 
@@ -185,6 +190,7 @@ func bewaar() -> Dictionary:
 		"speeltijd": speeltijd,
 		"sterren": politie.hitte,
 		"geld": geld,
+		"missies": missies.gedaan.keys(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
 		"dag": klimaat.dag,
@@ -235,6 +241,10 @@ func begin(d: Dictionary) -> void:
 	speler = Poppetje.new()
 	speler.zet_uiterlijk(d.get("uiterlijk", speler.uiterlijk()))
 	geld = int(d.get("geld", START_GELD))
+	missies.stop()
+	missies.gedaan.clear()
+	for id: String in d.get("missies", []):
+		missies.gedaan[id] = true
 	_lucht_tijd = 0.0
 	var s: Array = d.get("speler", [])
 	te_voet = d.get("te_voet", false) and s.size() == 4
@@ -486,6 +496,8 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 		klap = maxf(klap, -vn)
 		if vn < -2.0:
 			geluid.emit("klap", punt, -vn / 16.0)
+			if a == auto and rijdt:
+				gebotst.emit(-vn)
 		if a == auto and rijdt and vn < -6.0 and eigen > 5.0:
 			if b.soort == Auto.Soort.POLITIE:
 				politie.misdaad(0.5, true)
@@ -577,6 +589,8 @@ func _land(grond: float) -> void:
 	var normaal := terrein.normaal(auto.pos) if grond < terrein.hoogte(auto.pos) + 0.3 else Vector3.UP   # op een dak: vlak
 	auto.klap = maxf(0.0, -v3.dot(normaal))
 	auto.klap_teller += 1
+	if not te_voet and not Terrein.is_water(grond + 0.3):
+		gestunt.emit(_lucht_tijd)
 	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not Terrein.is_water(grond + 0.3):
 		verdien(roundi(_lucht_tijd * _lucht_tijd * 15.0), "stunt! (%.1f s in de lucht)" % _lucht_tijd)
 	_lucht_tijd = 0.0
@@ -615,6 +629,7 @@ func _bots() -> void:
 		if vn < 0.0:
 			if vn < -2.5:
 				geluid.emit("klap", punt, -vn / 16.0)
+				gebotst.emit(-vn)
 			v -= n * vn * (1.0 + STUITER)
 			v *= 0.85
 			auto.snelheid = v.dot(auto.vooruit())

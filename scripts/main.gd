@@ -11,6 +11,7 @@ var _sneeuw := 0.0
 var _nat := 0.0
 var menu := Menu.new()
 var geluid := Geluid.new()
+var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
 
 
@@ -30,9 +31,12 @@ func _ready() -> void:
 	add_child(winkelscherm)
 	winkelscherm.start(spel)
 	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
+	telefoon.name = "Telefoon"
+	add_child(telefoon)
 	menu.name = "Menu"
 	add_child(menu)
 	menu.start(self)
+	telefoon.start(self)
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()

@@ -53,6 +53,13 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
+	var lijn := PackedVector2Array()
+	for p in spel.missies.route:
+		lijn.append(hoek + p * schaal)
+	if lijn.size() > 1:
+		draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
+	if spel.missies.stap().has("doel"):
+		Minikaart.teken_letter(self, hoek + spel.missies.stap().doel * schaal, "!", Color(0.85, 0.6, 0.0))
 	Minikaart.teken_pijl(self, hoek + spel.speler_pos() * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
 	# Uitleg links
 	_tekst(Vector2(24, 60), "Turbo Stad", 34)

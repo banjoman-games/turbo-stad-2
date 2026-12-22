@@ -1,0 +1,143 @@
+class_name Telefoon
+extends CanvasLayer
+## De telefoon (toets T): missies kiezen, je gegevens bekijken en opslaan. Het spel staat dan stil.
+
+var main: Node
+var spel: Spel
+var _toestel := PanelContainer.new()
+var _lijst := VBoxContainer.new()
+var _terug := Callable()
+
+
+func start(m: Node) -> void:
+	main = m
+	spel = m.spel
+	layer = 14
+	process_mode = PROCESS_MODE_ALWAYS
+	visible = false
+	var rand := StyleBoxFlat.new()
+	rand.bg_color = Color(0.1, 0.14, 0.22)
+	rand.border_color = Color(0.03, 0.03, 0.05)
+	rand.set_border_width_all(10)
+	rand.border_width_top = 26
+	rand.border_width_bottom = 26
+	rand.set_corner_radius_all(26)
+	rand.set_content_margin_all(24)
+	rand.content_margin_top = 40
+	rand.content_margin_bottom = 40
+	_toestel.add_theme_stylebox_override("panel", rand)
+	add_child(_toestel)
+	_toestel.anchor_left = 1.0
+	_toestel.anchor_right = 1.0
+	_toestel.anchor_top = 0.5
+	_toestel.anchor_bottom = 0.5
+	_toestel.offset_left = -400.0
+	_toestel.offset_right = -30.0
+	_toestel.offset_top = -310.0
+	_toestel.offset_bottom = 310.0
+	_lijst.add_theme_constant_override("separation", 9)
+	_toestel.add_child(_lijst)
+
+
+func open() -> void:
+	visible = true
+	get_tree().paused = true
+	_blad_begin()
+
+
+func sluit() -> void:
+	visible = false
+	get_tree().paused = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("telefoon"):
+		if visible:
+			sluit()
+		elif not get_tree().paused and spel.mag_sturen():
+			open()
+		else:
+			return
+	elif visible and (event.is_action_pressed("pauze") or event.is_action_pressed("ui_cancel")):
+		_terug.call()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- bladzijden
+
+func _nieuw_blad(titel: String, terug: Callable) -> void:
+	for k in _lijst.get_children():
+		_lijst.remove_child(k)
+		k.queue_free()
+	_terug = terug
+	_tekst("%s   %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]], 15, Color(0.65, 0.72, 0.85))
+	_tekst(titel, 30, Color(1.0, 0.85, 0.2))
+
+
+func _blad_begin() -> void:
+	_nieuw_blad("Telefoon", sluit)
+	var m := spel.missies
+	_tekst("€ %d  op de bank" % spel.geld, 19)
+	_tekst("Missies: %d van %d gedaan" % [m.gedaan.size(), m.lijst.size()], 19)
+	if m.actief:
+		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
+	_knop("Missies", _blad_missies, true)
+	if m.actief:
+		_knop("Missie stoppen", func():
+			m.stop()
+			_blad_begin())
+	if main.menu.vak > 0:
+		var b := _knop("Opslaan", Callable())
+		b.pressed.connect(func(): b.text = "Opgeslagen!" if main.menu.bewaar() else "Mislukt")
+	_knop("Wegstoppen", sluit)
+
+
+func _blad_missies() -> void:
+	_nieuw_blad("Missies", _blad_begin)
+	var eerste := true
+	for m in spel.missies.lijst:
+		var af: bool = spel.missies.gedaan.has(m.id)
+		var b := _knop(("✓ " if af else "") + m.naam, _blad_missie.bind(m), eerste)
+		if af:
+			b.add_theme_color_override("font_color", Color(0.55, 0.8, 0.55))
+		eerste = false
+	_knop("Terug", _blad_begin)
+
+
+func _blad_missie(m: Missies.Missie) -> void:
+	_nieuw_blad(m.naam, _blad_missies)
+	_tekst("Van: " + m.van, 17, Color(0.65, 0.85, 1.0))
+	_tekst("\"%s\"" % m.uitleg, 19)
+	var af := spel.missies.gedaan.has(m.id)
+	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
+	var sterren := spel.politie.sterren() > 0
+	var b := _knop("Eerst de politie kwijtraken" if sterren else "Doen!", func():
+		sluit()
+		spel.missies.begin(m), true)
+	b.disabled = sterren
+	_knop("Terug", _blad_missies)
+
+
+func _tekst(tekst: String, grootte: int, kleur := Color.WHITE) -> void:
+	var l := Label.new()
+	l.text = tekst
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", grootte)
+	l.add_theme_color_override("font_color", kleur)
+	_lijst.add_child(l)
+
+
+func _knop(tekst: String, actie: Callable, eerste := false) -> Button:
+	var b := Button.new()
+	b.text = tekst
+	b.add_theme_font_size_override("font_size", 20)
+	b.custom_minimum_size.y = 42.0
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if actie.is_valid():
+		b.pressed.connect(actie)
+	_lijst.add_child(b)
+	if eerste:
+		(func(): if is_instance_valid(b) and b.is_inside_tree(): b.grab_focus()).call_deferred()
+	return b

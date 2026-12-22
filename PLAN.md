@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 11 zijn klaar (gepusht). Volgende: stap 12 (telefoon, missiesysteem, eerste 5 missies).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Volgende: deel C, stap 13 (de kaart uitbreiden).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 12: telefoon (T, controller rechterstick indrukken) met missies, je geld en opslaan. Missiesysteem: een missie is een lijstje stappen. De eerste 5: Pizza Panique (€ 80), Rondje Stad (€ 120), Taxi voor Tante Truus (€ 100), Buslading (€ 160), De Sprong van Mount Puf (€ 200). Lichtzuil bij het doel en een paarse route op de kaart. Nog een keer doen levert een kwart op. Gemeten: 3D 96 / 75 / 37, 2D 92 FPS.
 - 11: geld (begin € 50): 70 briefjes in de stad (komen na 4 minuten terug), stuntbonus vanaf 0,9 s in de lucht, 10% boete als je gepakt wordt. Winkels (te voet, E voor de deur, niet met sterren): kledingwinkel Broek op Maat en kapper Knip en Weg bij City Platzak (6 kapsels, 8 kleuren, met draaiend voorbeeld) en Bas Biceps Gym (5 trainingen, sneller rennen). Alles wordt bewaard. Gemeten: 3D 95 / 72 / 36, 2D 86 FPS.
 - 10: geluid. Motor met versnellingen, gierende banden, botsingen, landing, plons, sirene, toeter, autodeur, voetstappen, regen, vogels en krekels. Autoradio (R, controller RB) met Radio Platzak, Turbo FM, Kneus Klassiek (Bach) en Boer Bas FM. Volume van geluid en radio apart in te stellen. Alles zelf gemaakt met `gereedschap/maak_geluiden.py` (1,2 MB, geen licenties). Gemeten: 3D 98 / 76 / 37, 2D 93 FPS.
 - 9b: weer dat vanzelf omslaat: zon, bewolkt, regen, mist, sneeuw (staat bij de klok, wordt bewaard). Regen: gladde natte straten, minder mensen, paraplu's. Sneeuw blijft liggen op grond, daken en bomen, met bandensporen op de weg; nog gladder. Mist: de politie ziet minder ver. Verkeer rijdt dan rustiger. Gemeten bij zon: 3D 96 / 73 / 35, 2D 90 FPS; bij regen: 94 / 73 / 36, 2D 93 FPS.
@@ -131,7 +132,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 9. ✅ Dag en nacht + weer (regen = minder mensen, paraplu's).
 10. ✅ Geluid en muziek (gratis geluiden, radio).
 11. ✅ Geld + City Platzak (met het bord), kapper, kleding, sportschool.
-12. Telefoon + missiesysteem + de eerste 5 missies.
+12. ✅ Telefoon + missiesysteem + de eerste 5 missies.
 
 **Deel C – Het hele land**
 13. De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1), **met heuvels** in het bos- en natuurgebied.
