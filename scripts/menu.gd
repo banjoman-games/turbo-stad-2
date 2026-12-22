@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const TOETSEN := [["gas", "Gas geven"], ["rem", "Remmen / achteruit"], ["links", "Links"], ["rechts", "Rechts"],
 	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen"],
-	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["wissel_weergave", "2D / 3D"]]
+	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["wissel_weergave", "2D / 3D"]]
 const AUTOMATISCH := 60.0           ## zo vaak wordt je spel vanzelf bewaard (s)
 
 var main: Node
@@ -201,23 +201,28 @@ func _blad_instellingen() -> void:
 	f.pressed.connect(func():
 		Instellingen.zet_toon_fps(not Instellingen.toon_fps)
 		f.text = "FPS-meter: " + _aan(Instellingen.toon_fps))
+	_schuif("Geluid", Instellingen.volume, Instellingen.zet_volume)
+	_schuif("Radio", Instellingen.radio_volume, Instellingen.zet_radio_volume)
+	_knop("Toetsen", _blad_toetsen)
+	_knop("Terug", terug)
+
+
+func _schuif(tekst: String, waarde: float, actie: Callable) -> void:
 	var rij := HBoxContainer.new()
 	var l := Label.new()
-	l.text = "Geluid"
+	l.text = tekst
 	l.add_theme_font_size_override("font_size", 24)
 	l.custom_minimum_size.x = 120.0
 	rij.add_child(l)
 	var s := HSlider.new()
 	s.max_value = 1.0
 	s.step = 0.05
-	s.value = Instellingen.volume
+	s.value = waarde
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.value_changed.connect(Instellingen.zet_volume)
+	s.value_changed.connect(actie)
 	rij.add_child(s)
 	_lijst.add_child(rij)
-	_knop("Toetsen", _blad_toetsen)
-	_knop("Terug", terug)
 
 
 func _blad_toetsen() -> void:
@@ -234,7 +239,7 @@ func _blad_toetsen() -> void:
 		rooster.add_child(l)
 		var b := Button.new()
 		b.text = _toets_tekst(t[0])
-		b.custom_minimum_size = Vector2(180, 34)
+		b.custom_minimum_size = Vector2(180, 32)
 		b.pressed.connect(func():
 			_wacht_op = t[0]
 			_wacht_knop = b

@@ -4,6 +4,7 @@ extends Node
 ## Draait 60 keer per seconde in _physics_process.
 
 signal melding(tekst: String)
+signal geluid(naam: String, plek: Vector2, sterkte: float)   ## een los geluid (zie Geluid)
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const ZWAARTEKRACHT := 9.8
@@ -110,6 +111,7 @@ func mag_sturen() -> bool:
 ## Gepakt: even zwart beeld, en dan sta je zonder auto voor het politiebureau.
 func _gepakt() -> void:
 	gepakt_tijd = 3.0
+	geluid.emit("gepakt", speler_pos(), 0.7)
 	_moet_naar_bureau = true
 
 
@@ -238,6 +240,7 @@ func _stap_in(a: Auto) -> void:
 		melding.emit("Gestolen: %s!" % a.naam())
 	te_voet = false
 	speler.snelheid = 0.0
+	geluid.emit("deur", a.pos, 0.6)
 
 
 func wissel_in_uit() -> void:
@@ -267,6 +270,7 @@ func _stap_uit() -> void:
 		speler.vz = 0.0
 		speler.in_lucht = false
 		te_voet = true
+		geluid.emit("deur", p, 0.6)
 		return
 	melding.emit("Geen plek om uit te stappen")
 
@@ -425,6 +429,8 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 		if not _glijders.has(b):
 			_glijders.append(b)
 		klap = maxf(klap, -vn)
+		if vn < -2.0:
+			geluid.emit("klap", punt, -vn / 16.0)
 		if a == auto and rijdt and vn < -6.0 and eigen > 5.0:
 			if b.soort == Auto.Soort.POLITIE:
 				politie.misdaad(0.5, true)
@@ -515,6 +521,8 @@ func _land(grond: float) -> void:
 	var normaal := terrein.normaal(auto.pos) if grond < terrein.hoogte(auto.pos) + 0.3 else Vector3.UP   # op een dak: vlak
 	auto.klap = maxf(0.0, -v3.dot(normaal))
 	auto.klap_teller += 1
+	if auto.klap > 2.0:
+		geluid.emit("landing", auto.pos, auto.klap / 12.0)
 	auto.hoogte = grond
 	if auto.klap > HARDE_KLAP:
 		auto.snelheid *= clampf(1.0 - (auto.klap - HARDE_KLAP) * 0.04, 0.5, 1.0)
@@ -526,6 +534,7 @@ func _land(grond: float) -> void:
 		auto.snelheid = 0.0
 		auto.zijslip = 0.0
 		melding.emit("Plons!")
+		geluid.emit("plons", auto.pos, 0.8)
 
 
 ## Tegen een muur of een boom: de auto wordt eruit geduwd en kaatst een beetje terug.
@@ -545,6 +554,8 @@ func _bots() -> void:
 		var v := auto.vooruit() * auto.snelheid + auto.rechts() * auto.zijslip
 		var vn := v.dot(n)
 		if vn < 0.0:
+			if vn < -2.5:
+				geluid.emit("klap", punt, -vn / 16.0)
 			v -= n * vn * (1.0 + STUITER)
 			v *= 0.85
 			auto.snelheid = v.dot(auto.vooruit())

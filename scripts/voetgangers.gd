@@ -316,6 +316,7 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			v.vz = minf(2.0 + v_auto * 0.12, 6.0)
 			v.in_lucht = true
 			v.zeg("Oef!")
+			_spel.geluid.emit("oef", v.pos, 0.7)
 			if a == _spel.auto:
 				a.snelheid *= 0.93
 				_spel.politie.misdaad(1.0)

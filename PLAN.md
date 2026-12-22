@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 9 zijn klaar (gepusht). Volgende: stap 10 (geluid en muziek).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 10 zijn klaar (gepusht). Volgende: stap 11 (geld en City Platzak).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 10: geluid. Motor met versnellingen, gierende banden, botsingen, landing, plons, sirene, toeter, autodeur, voetstappen, regen, vogels en krekels. Autoradio (R, controller RB) met Radio Platzak, Turbo FM, Kneus Klassiek (Bach) en Boer Bas FM. Volume van geluid en radio apart in te stellen. Alles zelf gemaakt met `gereedschap/maak_geluiden.py` (1,2 MB, geen licenties). Gemeten: 3D 98 / 76 / 37, 2D 93 FPS.
 - 9b: weer dat vanzelf omslaat: zon, bewolkt, regen, mist, sneeuw (staat bij de klok, wordt bewaard). Regen: gladde natte straten, minder mensen, paraplu's. Sneeuw blijft liggen op grond, daken en bomen, met bandensporen op de weg; nog gladder. Mist: de politie ziet minder ver. Verkeer rijdt dan rustiger. Gemeten bij zon: 3D 96 / 73 / 35, 2D 90 FPS; bij regen: 94 / 73 / 36, 2D 93 FPS.
 - 9a: dag en nacht. Een dag duurt 24 minuten (klok boven de minikaart, wordt bewaard). Zon en maan, oranje schemer, verlichte ramen, 166 lantaarns en koplampen, in 3D en 2D. 's Nachts minder mensen en verkeer, en de politie ziet minder ver. Gemeten overdag: 3D 97 / 74 / 36, 2D 96 FPS; om 23 uur: 97 / 76 / 38, 2D 108 FPS.
 - 8: politie. Sterren (max 5) voor stelen, mensen aanrijden en botsen, als iemand het ziet. Per ster een politieauto met zwaailicht die je over de weg achtervolgt; agenten stappen uit als je te voet bent. Achter een gebouw of in een bosje raken ze je kwijt: dan zoeken ze, het balkje onder de sterren loopt leeg. Klemgezet = gepakt, en dan sta je voor het politiebureau (B op de grote kaart). Sterren worden bewaard. Gemeten (zonder achtervolging): 3D 98 / 73 / 35, 2D 97 FPS; een achtervolging met 3 wagens kost ongeveer 0,3 ms per tik extra. Heli en wegversperringen komen bij stap 20.
@@ -127,7 +128,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 **Deel B – Een levende stad**
 8. ✅ Politie: sterren, zichtlijn, zoeken, verstoppen in bosjes.
 9. ✅ Dag en nacht + weer (regen = minder mensen, paraplu's).
-10. Geluid en muziek (gratis geluiden, radio).
+10. ✅ Geluid en muziek (gratis geluiden, radio).
 11. Geld + City Platzak (met het bord), kapper, kleding, sportschool.
 12. Telefoon + missiesysteem + de eerste 5 missies.
 

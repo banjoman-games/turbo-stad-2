@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Maakt alle geluiden en radiozenders van Turbo Stad 2 met rekenwerk (numpy) en sox.
+
+Gebruik, vanuit de map van het project:  python3 gereedschap/maak_geluiden.py
+Alles komt in assets/geluid/. Pas gerust getallen aan en luister wat er gebeurt!
+Bach (Prelude in C, BWV 846) is rechtenvrij; de rest is zelf bedacht.
+"""
+import os, subprocess, sys, tempfile, wave
+import numpy as np
+
+UIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "geluid")
+SR = 32000
+rng = np.random.default_rng(2)
+
+
+def tijd(sec):
+    return np.arange(int(sec * SR)) / SR
+
+
+def bewaar(naam, x, hard=0.8, kwaliteit=3):
+    x = x / max(1e-9, np.abs(x).max()) * hard
+    with tempfile.TemporaryDirectory() as map_:
+        pad = os.path.join(map_, "x.wav")
+        with wave.open(pad, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes((x * 32767).astype("<i2").tobytes())
+        subprocess.run(["sox", pad, "-C", str(kwaliteit), os.path.join(UIT, naam + ".ogg")], check=True)
+    print(f"{naam:14s} {len(x) / SR:5.1f} s")
+
+
+def ruis(sec, laag, hoog, rondlopend=True):
+    """Ruis tussen twee toonhoogtes. Via een FFT gemaakt, dus begin en eind sluiten op elkaar aan."""
+    n = int(sec * SR)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    sterk = np.exp(-((np.log(np.maximum(f, 1)) - np.log(np.sqrt(laag * hoog))) / (np.log(hoog / laag) * 0.5)) ** 2)
+    x = np.fft.irfft(sterk * np.exp(2j * np.pi * rng.random(len(f))), n)
+    return x / np.abs(x).max()
+
+
+def uitsterven(sec, snel):
+    return np.exp(-tijd(sec) * snel)
+
+
+# ---------------------------------------------------------------- effecten
+
+def effecten():
+    # Motor: hele aantallen trillingen in 1 seconde, dus een naadloze lus. Godot verandert de toonhoogte.
+    t = tijd(1.0)
+    motor = sum(np.sin(2 * np.pi * 50 * k * t + k * k) * a for k, a in
+                [(1, .5), (2, 1.0), (3, .45), (4, .7), (5, .2), (6, .4), (8, .25), (10, .15), (12, .1)])
+    motor *= 1 + 0.25 * np.sin(2 * np.pi * 25 * t)
+    bewaar("motor", np.tanh(motor * 0.8) + 0.05 * ruis(1.0, 200, 2500), 0.7)
+
+    t = tijd(1.2)
+    gier = ruis(1.2, 750, 1500) + 0.5 * np.sin(2 * np.pi * 900 * t + 3 * np.sin(2 * np.pi * 5 * t))
+    bewaar("gier", gier, 0.6)
+
+    klap = ruis(0.6, 150, 4000) * uitsterven(0.6, 14) + 1.2 * np.sin(2 * np.pi * 70 * tijd(0.6) * uitsterven(0.6, 2)) * uitsterven(0.6, 10)
+    klap += 0.4 * sum(np.sin(2 * np.pi * f * tijd(0.6)) for f in (523, 811, 1270)) * uitsterven(0.6, 18)
+    bewaar("klap", np.tanh(klap * 1.5), 0.9)
+    bewaar("landing", ruis(0.4, 60, 500) * uitsterven(0.4, 12) + np.sin(2 * np.pi * 55 * tijd(0.4)) * uitsterven(0.4, 11), 0.8)
+
+    t = tijd(1.4)                                  # tatu-tata
+    toon = np.where(t < 0.7, 435.0, 580.0)
+    fase = 2 * np.pi * np.cumsum(toon) / SR
+    fase *= np.round(fase[-1] / (2 * np.pi)) * 2 * np.pi / fase[-1]
+    bewaar("sirene", np.tanh(1.5 * np.sin(fase) + 0.5 * np.sin(2 * fase) + 0.3 * np.sin(3 * fase)), 0.6)
+
+    t = tijd(0.55)
+    toet = sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.3 + np.sin(2 * np.pi * f * t) for f in (392, 494))
+    bewaar("toeter", toet * np.minimum(1, np.minimum(t, 0.55 - t) * 60), 0.6)
+
+    deur = np.concatenate([ruis(0.09, 900, 5000) * uitsterven(0.09, 50) * 0.5, np.zeros(int(0.05 * SR)),
+                           ruis(0.25, 70, 900) * uitsterven(0.25, 25)])
+    bewaar("deur", deur, 0.8)
+    bewaar("stap", ruis(0.12, 150, 1500) * uitsterven(0.12, 45), 0.5)
+    plons = ruis(1.0, 300, 3000) * uitsterven(1.0, 5) + 0.6 * np.sin(2 * np.pi * (180 * tijd(1.0) + 250 * tijd(1.0) ** 2)) * uitsterven(1.0, 8)
+    bewaar("plons", plons, 0.8)
+    t = tijd(0.22)
+    bewaar("oef", np.tanh(3 * np.sin(2 * np.pi * (260 * t - 260 * t * t))) * np.sin(np.pi * t / 0.22) + 0.2 * ruis(0.22, 400, 1500), 0.6)
+    bewaar("klik", np.sin(2 * np.pi * 880 * tijd(0.06)) * uitsterven(0.06, 60), 0.4)
+
+    x = np.zeros(int(1.8 * SR))
+    for i, f in enumerate((392, 370, 349, 330)):     # wah wah wah waaah
+        d = 0.35 if i < 3 else 0.75
+        t = tijd(d)
+        n = np.tanh(2 * np.sin(2 * np.pi * f / 2 * t + (0.15 if i < 3 else 0.5) * np.sin(2 * np.pi * 6 * t))) * np.minimum(1, (d - t) * 8)
+        a = int(i * 0.35 * SR)
+        x[a:a + len(n)] += n[:len(x) - a]
+    bewaar("gepakt", x, 0.7)
+
+    # Sfeer: lussen die zachtjes meelopen
+    regen = ruis(4.0, 900, 7000) + 0.3 * ruis(4.0, 100, 700)
+    bewaar("regen", regen, 0.6)
+    t = tijd(3.0)
+    krekel = np.sin(2 * np.pi * 4200 * t) * np.clip(np.sin(2 * np.pi * 30 * t), 0, 1) * (np.sin(2 * np.pi * 1.0 * t) > 0.1)
+    bewaar("krekels", krekel, 0.35)
+    vogels = np.zeros(int(9 * SR))
+    for _ in range(16):
+        d = rng.uniform(0.06, 0.16); t = tijd(d); f = rng.uniform(2300, 4200); buig = rng.uniform(-9000, 9000)
+        fluit = np.sin(2 * np.pi * (f * t + buig * t * t)) * np.sin(np.pi * t / d) * rng.uniform(0.3, 1)
+        a = rng.integers(0, len(vogels) - 5 * int(0.2 * SR))
+        for k in range(rng.integers(1, 5)):
+            b = a + int(k * (d + 0.04) * SR)
+            vogels[b:b + len(fluit)] += fluit
+    bewaar("vogels", vogels, 0.4)
+
+
+# ---------------------------------------------------------------- muziek
+
+class Lied:
+    """Een stuk muziek dat naadloos rondloopt: noten die over het eind lopen, beginnen vooraan weer."""
+    def __init__(self, bpm, tellen):
+        self.tel = 60 / bpm
+        self.x = np.zeros(int(tellen * self.tel * SR))
+
+    def plaats(self, tel, geluid, hard=1.0):
+        a = int(tel * self.tel * SR)
+        i = (np.arange(len(geluid)) + a) % len(self.x)
+        np.add.at(self.x, i, geluid * hard)
+
+    def noot(self, tel, midi, duur, soort, hard=1.0):
+        self.plaats(tel, stem(440 * 2 ** ((midi - 69) / 12), duur * self.tel, soort), hard)
+
+
+def stem(f, d, soort):
+    t = tijd(d + 0.15)
+    los = np.clip((d + 0.15 - t) / 0.15, 0, 1)
+    s = lambda k: np.sin(2 * np.pi * f * k * t)
+    if soort == "bas":
+        return np.tanh(1.6 * s(1) + 0.5 * s(2)) * np.minimum(1, t * 200) * los * np.exp(-t * 1.5)
+    if soort == "piano":
+        return sum(s(k) * np.exp(-t * (1.6 + k)) / k ** 1.3 for k in range(1, 7)) * np.minimum(1, t * 300) * los
+    if soort == "zaag":
+        return sum(s(k) / k * np.exp(-t * k * 0.9) for k in range(1, 11)) * np.minimum(1, t * 200) * los * np.exp(-t * 4)
+    if soort == "vlak":                       # zacht akkoord op de achtergrond
+        return (s(1) + 0.6 * np.sin(2 * np.pi * f * 1.004 * t) + 0.3 * s(2)) * np.minimum(1, t * 5) * los
+    if soort == "fluit":
+        tr = np.sin(2 * np.pi * f * t + 0.25 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t * 3))
+        return (tr + 0.25 * s(2) + 0.1 * s(3)) * np.minimum(1, t * 40) * los
+    if soort == "accordeon":
+        return sum((s(k) + np.sin(2 * np.pi * f * k * 1.006 * t)) / k ** 0.9 for k in (1, 2, 3, 4, 6)) * np.minimum(1, t * 50) * los
+    raise ValueError(soort)
+
+
+KICK = np.sin(2 * np.pi * (48 * tijd(0.28) + 9 * (1 - np.exp(-tijd(0.28) * 30)))) * uitsterven(0.28, 11)
+SNARE = ruis(0.2, 700, 6000) * uitsterven(0.2, 20) + 0.6 * np.sin(2 * np.pi * 190 * tijd(0.2)) * uitsterven(0.2, 25)
+HAT = ruis(0.06, 6000, 14000) * uitsterven(0.06, 70)
+
+
+def radio_platzak():
+    """Vrolijke pop: C - G - Am - F."""
+    maten = 24
+    l = Lied(112, maten * 4)
+    akk = [(48, [60, 64, 67]), (43, [59, 62, 67]), (45, [60, 64, 69]), (41, [60, 65, 69])]
+    zinnen = [[(0, 76, 1), (1, 74, .5), (1.5, 72, 1), (2.5, 74, .5), (3, 76, 1)], [(0, 74, 1.5), (1.5, 71, .5), (2, 67, 2)],
+              [(0, 72, 1), (1, 71, .5), (1.5, 72, 1), (2.5, 76, .5), (3, 79, 1)], [(0, 77, 1.5), (1.5, 76, .5), (2, 72, 1), (3, 74, 1)]]
+    for m in range(maten):
+        bas, noten = akk[m % 4]
+        for k in range(8):
+            l.noot(m * 4 + k * 0.5, bas - 12 + (12 if k % 4 == 3 else 0), 0.45, "bas", 0.5)
+        for k in (0, 1.5, 3):
+            for n in noten:
+                l.noot(m * 4 + k, n, 0.9, "piano", 0.22)
+        if m >= 4 and m % 8 != 7:
+            for (a, n, d) in zinnen[m % 4]:
+                l.noot(m * 4 + a, n + (12 if 16 <= m < 20 else 0), d * 0.9, "fluit", 0.24)
+        for k in range(4):
+            l.plaats(m * 4 + k, KICK if k % 2 == 0 else SNARE, 0.8 if k % 2 == 0 else 0.35)
+            l.plaats(m * 4 + k + 0.5, HAT, 0.25)
+    bewaar("zender_1", np.tanh(l.x * 0.7), 0.75, 2)
+
+
+def turbo_fm():
+    """Techno om hard bij te rijden: Am - F - C - G."""
+    maten = 32
+    l = Lied(138, maten * 4)
+    akk = [(45, [69, 72, 76]), (41, [69, 72, 77]), (48, [67, 72, 76]), (43, [67, 71, 74])]
+    for m in range(maten):
+        bas, n = akk[(m // 2) % 4]
+        for k in range(4):
+            if not 24 <= m < 28:
+                l.plaats(m * 4 + k, KICK, 1.0)
+            l.plaats(m * 4 + k + 0.5, HAT, 0.4)
+            for z in (0.25, 0.5, 0.75):
+                l.noot(m * 4 + k + z, bas - 12, 0.2, "bas", 0.55)
+            if m >= 8 and k % 2 == 1:
+                l.plaats(m * 4 + k, SNARE, 0.3)
+        patroon = [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 1, 0, 2]
+        if m >= 4:
+            for k, p in enumerate(patroon):
+                l.noot(m * 4 + k * 0.25, n[p] + (12 if m >= 16 and k % 4 == 2 else 0), 0.22, "zaag", 0.3)
+        for x in n:
+            l.noot(m * 4, x - 12, 3.9, "vlak", 0.09)
+    bewaar("zender_2", np.tanh(l.x * 0.7), 0.75, 2)
+
+
+def kneus_klassiek():
+    """J.S. Bach, Prelude in C (het begin)."""
+    maten = [(60, 64, 67, 72, 76), (60, 62, 69, 74, 77), (59, 62, 67, 74, 77), (60, 64, 67, 72, 76), (60, 64, 69, 76, 81),
+             (60, 62, 66, 69, 74), (59, 62, 67, 74, 79), (59, 60, 64, 67, 72), (57, 60, 64, 67, 72), (50, 57, 62, 66, 72),
+             (55, 59, 62, 67, 71), (55, 58, 64, 67, 73), (53, 57, 62, 69, 74), (53, 56, 62, 65, 71), (52, 55, 60, 67, 72),
+             (52, 53, 57, 60, 65), (50, 53, 57, 60, 65), (43, 50, 55, 59, 65), (48, 52, 55, 60, 64)]
+    l = Lied(72, len(maten) * 4)
+    for m, n in enumerate(maten):
+        for helft in (0, 2):
+            for k, p in enumerate((0, 1, 2, 3, 4, 2, 3, 4)):
+                l.noot(m * 4 + helft + k * 0.25, n[p], (2 - k * 0.25) if k < 2 else 0.4, "piano", 0.5)
+    bewaar("zender_3", l.x, 0.7, 2)
+
+
+def boer_bas():
+    """Hoempapa met een accordeon, in G."""
+    maten = 32
+    l = Lied(126, maten * 2)
+    akk = {"G": (43, 50, [59, 62, 67]), "C": (48, 43, [60, 64, 67]), "D": (50, 45, [60, 62, 66])}
+    schema = "GGDDDDGGGGCCDDGG" * 2
+    a = [[(0, 71, .5), (.5, 74, .5), (1, 79, 1)], [(0, 78, .5), (.5, 79, .5), (1, 74, 1)],
+         [(0, 72, .5), (.5, 74, .5), (1, 78, 1)], [(0, 81, .5), (.5, 78, .5), (1, 74, 1)]]
+    b = [[(0, 83, .25), (.25, 81, .25), (.5, 79, .5), (1, 74, 1)], [(0, 76, .5), (.5, 79, .5), (1, 76, 1)],
+         [(0, 78, .5), (.5, 81, .5), (1, 78, .5), (1.5, 74, .5)], [(0, 79, 1), (1, 79, .5)]]
+    for m in range(maten):
+        c = schema[m]
+        bas1, bas2, n = akk[c]
+        l.noot(m * 2, bas1 - 12 if m % 2 == 0 else bas2 - 12, 0.5, "bas", 0.8)
+        l.noot(m * 2 + 1, bas2 - 12 if m % 2 == 0 else bas1 - 12, 0.5, "bas", 0.6)
+        for k in (0.5, 1.5):
+            for x in n:
+                l.noot(m * 2 + k, x, 0.22, "accordeon", 0.08)
+            l.plaats(m * 2 + k, SNARE, 0.15)
+        l.plaats(m * 2, KICK, 0.5)
+        if c == "C":
+            zin = b[1]
+        elif c == "D":
+            zin = (a[2], a[3])[m % 2] if m < 16 else b[2]
+        else:
+            zin = (a[0], a[1])[m % 2] if m % 16 < 10 else b[(0, 3)[m % 2]]
+        for (t, x, d) in zin:
+            l.noot(m * 2 + t, x, d * 0.85, "accordeon", 0.13)
+    bewaar("zender_4", np.tanh(l.x), 0.7, 2)
+
+
+if __name__ == "__main__":
+    os.makedirs(UIT, exist_ok=True)
+    delen = [effecten, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
+    if len(sys.argv) > 1:
+        delen = [d for d in delen if d.__name__ in sys.argv[1:]]
+    for d in delen:
+        d()

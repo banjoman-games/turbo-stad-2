@@ -10,6 +10,7 @@ var in_3d := true
 var _sneeuw := 0.0
 var _nat := 0.0
 var menu := Menu.new()
+var geluid := Geluid.new()
 
 
 func _ready() -> void:
@@ -20,6 +21,10 @@ func _ready() -> void:
 	hud.start(spel)
 	spel.melding.connect(hud.melding)
 	spel.verplaatst.connect(_toon_weergave)
+	geluid.name = "Geluid"
+	add_child(geluid)
+	geluid.start(spel)
+	geluid.zender_gekozen.connect(func(naam): hud.melding("♪ " + naam))
 	menu.name = "Menu"
 	add_child(menu)
 	menu.start(self)
@@ -56,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("wissel_weergave"):
 		in_3d = not in_3d
 		_toon_weergave()
+	elif event.is_action_pressed("radio") and not spel.te_voet:
+		geluid.volgende_zender()
 	elif event.is_action_pressed("toon_fps"):
 		Instellingen.zet_toon_fps(not Instellingen.toon_fps)
 	elif event.is_action_pressed("wissel_kwaliteit"):

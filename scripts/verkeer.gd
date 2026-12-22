@@ -228,6 +228,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	# Sta jij in de weg? Tuut!
 	if b.wacht > 2.5 and _toeter <= 0.0 and (b.wacht_op == _spel.speler or b.wacht_op == _spel.auto):
 		_toeter = 6.0
+		_spel.geluid.emit("toeter", a.pos, 0.6)
 		_spel.melding.emit(["Tuut tuut!", "TOEOEOET!", "Tuut! Rijden!"][_rng.randi() % 3])
 
 

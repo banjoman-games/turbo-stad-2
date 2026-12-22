@@ -104,7 +104,7 @@ func melding(tekst: String) -> void:
 
 
 func zet_weergave(naam: String) -> void:
-	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
+	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  R = radio,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
 
 
 func _process(dt: float) -> void:

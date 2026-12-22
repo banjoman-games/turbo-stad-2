@@ -13,6 +13,8 @@ var kwaliteit := Kwaliteit.MIDDEL
 var toon_fps := false
 var volledig_scherm := false
 var volume := 0.8                ## 0..1, voor al het geluid samen
+var radio_volume := 0.6          ## 0..1, alleen de radio
+var zender := 1                 ## welke radiozender aan staat (0 = uit)
 var toetsen := {}                ## actie -> toets (alleen wat de speler zelf heeft veranderd)
 
 # Afgeleide waarden per stand. Later komen hier ook "aantal mensen/auto's" en effecten bij.
@@ -30,12 +32,17 @@ var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4
 
 
 func _ready() -> void:
+	for bus: StringName in [&"Effecten", &"Radio"]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	var cfg := ConfigFile.new()
 	if cfg.load(BESTAND) == OK:
 		kwaliteit = clampi(cfg.get_value("beeld", "kwaliteit", Kwaliteit.MIDDEL), 0, 2) as Kwaliteit
 		toon_fps = cfg.get_value("beeld", "toon_fps", false)
 		volledig_scherm = cfg.get_value("beeld", "volledig_scherm", false)
 		volume = clampf(cfg.get_value("geluid", "volume", 0.8), 0.0, 1.0)
+		radio_volume = clampf(cfg.get_value("geluid", "radio", 0.6), 0.0, 1.0)
+		zender = clampi(cfg.get_value("geluid", "zender", 1), 0, 4)
 		toetsen = cfg.get_value("besturing", "toetsen", {})
 	else:
 		kwaliteit = _gok_kwaliteit()
@@ -43,6 +50,7 @@ func _ready() -> void:
 	if volledig_scherm:
 		zet_volledig_scherm(true)
 	zet_volume(volume, false)
+	zet_radio_volume(radio_volume, false)
 	for actie in toetsen:
 		_koppel(actie, toetsen[actie])
 
@@ -86,6 +94,18 @@ func zet_volume(v: float, onthoud := true) -> void:
 		bewaar()
 
 
+func zet_radio_volume(v: float, onthoud := true) -> void:
+	radio_volume = v
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Radio"), linear_to_db(maxf(v * 0.8, 0.0001)))
+	if onthoud:
+		bewaar()
+
+
+func zet_zender(nr: int) -> void:
+	zender = nr
+	bewaar()
+
+
 func zet_toets(actie: String, toets: int) -> void:
 	toetsen[actie] = toets
 	_koppel(actie, toets)
@@ -125,6 +145,8 @@ func bewaar() -> void:
 	cfg.set_value("beeld", "toon_fps", toon_fps)
 	cfg.set_value("beeld", "volledig_scherm", volledig_scherm)
 	cfg.set_value("geluid", "volume", volume)
+	cfg.set_value("geluid", "radio", radio_volume)
+	cfg.set_value("geluid", "zender", zender)
 	cfg.set_value("besturing", "toetsen", toetsen)
 	cfg.save(BESTAND)
 
