@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 8 zijn klaar (gepusht). Volgende: stap 9 (dag en nacht, weer).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 9a zijn klaar (gepusht). Volgende: stap 9b (weer).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 9a: dag en nacht. Een dag duurt 24 minuten (klok boven de minikaart, wordt bewaard). Zon en maan, oranje schemer, verlichte ramen, 166 lantaarns en koplampen, in 3D en 2D. 's Nachts minder mensen en verkeer, en de politie ziet minder ver. Gemeten overdag: 3D 97 / 74 / 36, 2D 96 FPS; om 23 uur: 97 / 76 / 38, 2D 108 FPS.
 - 8: politie. Sterren (max 5) voor stelen, mensen aanrijden en botsen, als iemand het ziet. Per ster een politieauto met zwaailicht die je over de weg achtervolgt; agenten stappen uit als je te voet bent. Achter een gebouw of in een bosje raken ze je kwijt: dan zoeken ze, het balkje onder de sterren loopt leeg. Klemgezet = gepakt, en dan sta je voor het politiebureau (B op de grote kaart). Sterren worden bewaard. Gemeten (zonder achtervolging): 3D 98 / 73 / 35, 2D 97 FPS; een achtervolging met 3 wagens kost ongeveer 0,3 ms per tik extra. Heli en wegversperringen komen bij stap 20.
 - 7: laadscherm, startmenu (de stad leeft op de achtergrond), 3 opslagvakken (ook automatisch elke minuut en bij afsluiten), pauzemenu (Esc, controller Start), instellingen (kwaliteit, volledig scherm, FPS-meter, geluid) en eigen toetsen kiezen. Gemeten: 3D 97 / 75 / 36, 2D 97 FPS.
 - 6: ronde minikaart (draait mee in 3D), grote kaart (M, controller Back; het spel staat dan stil) en gebiedsnamen in beeld: Hoogbouwhausen, Rijtjesdorp, Villa Vervelingen, Mount Puf, Meer van Minder, Boskop-Bibber, Verstopwoud, Niksveld. Gemeten: 3D 97 / 75 / 36, 2D 96 FPS.

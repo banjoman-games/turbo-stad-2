@@ -75,6 +75,11 @@ func start(s: Spel) -> void:
 	_natuur.start(spel.natuur)
 	move_child(_natuur.schaduw_laag, _grond.get_index() + 1)
 
+	var licht := Lichten2D.new()
+	licht.name = "Lichten"
+	add_child(licht)
+	licht.start(spel)
+
 	_camera = Camera2D.new()
 	_camera.zoom = Vector2(1.2, 1.2)
 	_camera.position_smoothing_enabled = true

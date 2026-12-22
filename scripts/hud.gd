@@ -16,6 +16,7 @@ var _gebied_nieuw := ""
 var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam in beeld
 var _gebied_tijd := 0.0
 var grote_kaart: GroteKaart
+var _klok: Label
 var _zwart: ColorRect             ## "GEPAKT!"
 
 
@@ -56,6 +57,12 @@ func start(s: Spel) -> void:
 	sterren.name = "Sterren"
 	add_child(sterren)
 	sterren.start(spel)
+
+	_klok = _label(22, Vector2(80, -214), HORIZONTAL_ALIGNMENT_LEFT)
+	_klok.anchor_top = 1.0
+	_klok.anchor_bottom = 1.0
+	_klok.offset_top = -244.0
+	_klok.offset_bottom = -212.0
 
 	var kaart := Kaart.new()
 	kaart.name = "Kaart"
@@ -104,6 +111,7 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	_toon_gebied(dt)
+	_klok.text = spel.klimaat.klok()
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_hint_tijd -= dt

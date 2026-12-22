@@ -51,7 +51,7 @@ static func drukte(p: Vector2) -> float:
 ## Meteen mensen neerzetten, ook dichtbij (bij het begin en na het wisselen van kwaliteit).
 func vul() -> void:
 	for i in 400:
-		if mensen.size() >= roundi(maximaal * drukte(_spel.speler_pos())):
+		if mensen.size() >= roundi(maximaal * _spel.klimaat.mensen_factor() * drukte(_spel.speler_pos())):
 			return
 		_probeer_nieuw(12.0)
 
@@ -65,7 +65,7 @@ func tik(dt: float) -> void:
 				mensen.remove_at(i)
 		while mensen.size() > maximaal + 16:
 			mensen.pop_back()
-	if mensen.size() < roundi(maximaal * drukte(p)):
+	if mensen.size() < roundi(maximaal * _spel.klimaat.mensen_factor() * drukte(p)):
 		for i in 4:
 			_probeer_nieuw(afstand * 0.65)
 	for i in mensen.size():

@@ -14,6 +14,9 @@ var _camera: Camera3D
 var _cam_hoek := 0.0
 var _zon: DirectionalLight3D
 var _env: Environment
+var _lucht: ProceduralSkyMaterial
+var _gebouwen: Gebouwen3D
+var _licht_tijd := 0.0               ## de lucht wordt twee keer per seconde bijgewerkt
 var _schaduwvlek: MeshInstance3D   ## nep-schaduw onder de auto als echte schaduwen uit staan
 var _grond: Grond3D
 var _natuur: Natuur3D
@@ -39,6 +42,7 @@ func start(s: Spel) -> void:
 	gebouwen_3d.name = "Gebouwen"
 	add_child(gebouwen_3d)
 	gebouwen_3d.start(spel.gebouwen)
+	_gebouwen = gebouwen_3d
 	_natuur = Natuur3D.new()
 	_natuur.name = "Natuur"
 	add_child(_natuur)
@@ -59,6 +63,10 @@ func start(s: Spel) -> void:
 	_autos.name = "Autos"
 	add_child(_autos)
 	_autos.start(spel)
+	var lampen := Lichten3D.new()
+	lampen.name = "Lichten"
+	add_child(lampen)
+	lampen.start(spel, _autos)
 	var haltes := Haltes3D.new()
 	haltes.name = "Haltes"
 	add_child(haltes)
@@ -90,7 +98,7 @@ func _pas_instellingen_toe() -> void:
 	_zon.shadow_enabled = Instellingen.schaduwen
 	# De Compatibility-renderer maakt een zon mét schaduw veel feller (gemeten ~2,6x).
 	# Daarom de zon dan zwakker, zodat alle kwaliteitsstanden dezelfde kleuren hebben.
-	_zon.light_energy = ZON_KRACHT * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
+	_werk_licht_bij()
 	_schaduwvlek.visible = not Instellingen.schaduwen
 	_camera.far = Instellingen.kijkafstand
 	# Mist vanaf 60% van de kijkafstand, zodat de wereld niet abrupt ophoudt.
@@ -115,6 +123,33 @@ func zet_actief(aan: bool) -> void:
 		_natuur.laad_dichtbij()
 
 
+## Zon, maan, lucht en ramen volgens de klok.
+func _werk_licht_bij() -> void:
+	var k := spel.klimaat
+	var n := k.nacht()
+	var rood := k.schemer()
+	var hoog := k.zon()
+	var kracht: float
+	if hoog > 0.0:                             # de zon: van oost naar west, 's middags op zijn hoogst
+		_zon.rotation_degrees = Vector3(-lerpf(8.0, 50.0, hoog), -35.0 - (k.uur - 12.0) * 13.0, 0)
+		_zon.light_color = Color.WHITE.lerp(Color(1.0, 0.62, 0.36), rood)
+		kracht = smoothstep(0.0, 0.3, hoog)
+	else:                                      # de maan: zwak en blauw
+		_zon.rotation_degrees = Vector3(-55, 40, 0)
+		_zon.light_color = Color(0.55, 0.68, 1.0)
+		kracht = 0.16 * smoothstep(0.0, 0.3, -hoog)
+	_zon.light_energy = ZON_KRACHT * kracht * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
+	_env.ambient_light_color = Color(0.75, 0.8, 0.9).lerp(Color(0.4, 0.5, 0.85), n)
+	_env.ambient_light_energy = lerpf(0.45, 0.3, n)
+	var horizon := Color(0.7, 0.8, 0.9).lerp(Color(0.98, 0.6, 0.38), rood * 0.75).lerp(Color(0.05, 0.07, 0.16), n * (1.0 - rood * 0.4))
+	_lucht.sky_top_color = Color(0.35, 0.55, 0.85).lerp(Color(0.015, 0.025, 0.08), n)
+	_lucht.sky_horizon_color = horizon
+	_lucht.ground_horizon_color = horizon
+	_lucht.ground_bottom_color = Color(0.2, 0.42, 0.6).lerp(Color(0.02, 0.05, 0.1), n)
+	_env.fog_light_color = horizon
+	_gebouwen.zet_nacht(n)
+
+
 ## Na laden of een nieuw spel is spel.speler een ander poppetje.
 func nieuwe_speler() -> void:
 	_speler_model.queue_free()
@@ -127,6 +162,10 @@ func nieuwe_speler() -> void:
 func _process(dt: float) -> void:
 	if spel == null:
 		return
+	_licht_tijd -= dt
+	if _licht_tijd <= 0.0:
+		_licht_tijd = 0.5
+		_werk_licht_bij()
 	var a := spel.auto
 	var volg_pos := spel.speler_pos()
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
@@ -196,7 +235,9 @@ func _maak_omgeving() -> void:
 	lucht.sky_horizon_color = Color(0.7, 0.8, 0.9)
 	lucht.ground_horizon_color = Color(0.7, 0.8, 0.9)
 	lucht.ground_bottom_color = Color(0.2, 0.42, 0.6)   # onder de horizon: zeekleur, niet donkerbruin
+	_lucht = lucht
 	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_32    # de lucht verandert steeds: klein houden
 	sky.sky_material = lucht
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY

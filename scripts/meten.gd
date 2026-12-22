@@ -4,6 +4,7 @@ extends Node
 ## De uitkomst komt in de terminal. Met  -- --meten --foto  komt er per meting ook een screenshot in user://.
 ## Je eigen instelling wordt daarna teruggezet.
 ## Met  -- --meten --pos=x,y[,hoek]  wordt alleen een 3D- en 2D-foto op die plek gemaakt (voor testen).
+## Met  --uur=22  staat de klok vast op die tijd (anders 10 uur).
 ## Met  --lopen  erbij stapt het poppetje eerst uit.
 ## Met  --cam=x,y,hoogte  erbij kijkt de 3D-camera vanaf die plek naar de auto.
 
@@ -23,6 +24,10 @@ var _foto_pos := Vector2.INF   ## met --pos=x,y: alleen een 3D- en 2D-foto op di
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--uur="):                # klok vastzetten
+			main.spel.klimaat.uur = float(arg.trim_prefix("--uur="))
+	main.spel.klimaat.stilstaan = true
 	main.spel.botsen = false   # de testauto rijdt een vast rondje, dwars door alles heen
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for arg in OS.get_cmdline_user_args():

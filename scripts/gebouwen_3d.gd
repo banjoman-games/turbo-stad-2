@@ -7,6 +7,7 @@ extends Node3D
 const SHADER := """
 shader_type spatial;
 render_mode cull_back;
+uniform float nacht = 0.0;
 uniform vec3 glas : source_color = vec3(0.16, 0.22, 0.32);
 
 void fragment() {
@@ -35,6 +36,13 @@ void fragment() {
 		float ver = clamp(max(b.x, b.y) * 2.0 - 0.4, 0.0, 1.0);
 		r = mix(r, raam.x * raam.y * 0.8, ver);
 		c = mix(c, glas, r * 0.85);
+		// 's Nachts brandt in een deel van de ramen licht (elk gebouw anders, door de muurkleur).
+		if (nacht > 0.01) {
+			vec2 nr = floor(f) + floor(COLOR.rg * 97.0);
+			float toeval = fract(sin(dot(nr, vec2(12.9898, 78.233))) * 43758.5453);
+			float brandt = mix(step(toeval, soort > 2.5 ? 1.0 : 0.42), 0.42, ver);
+			EMISSION = mix(vec3(1.0, 0.62, 0.25), vec3(0.95, 0.8, 0.55), fract(toeval * 7.0)) * r * brandt * nacht * 0.75;
+		}
 	}
 	ALBEDO = c;
 	ROUGHNESS = 0.85;
@@ -46,6 +54,10 @@ const OVERSTEEK := 0.4          ## zo ver steekt een puntdak over de muur uit
 
 var _materiaal: ShaderMaterial
 var _chunks: Array[MeshInstance3D] = []
+
+
+func zet_nacht(n: float) -> void:
+	_materiaal.set_shader_parameter("nacht", n)
 
 
 func start(gebouwen: Gebouwen) -> void:
