@@ -32,7 +32,7 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
-		if a.zwaailicht or (a.vliegt and a == spel.auto and not spel.te_voet):
+		if a.zwaailicht or ((a.vliegt or a.vaart) and a == spel.auto and not spel.te_voet):
 			n.queue_redraw()
 		if a != spel.auto:          # die van de speler zet Wereld2D neer
 			n.position = a.pos * PX
@@ -48,6 +48,23 @@ static func vorm(a: Auto) -> Array[Rect2]:
 		Auto.Soort.HELI:
 			return [Rect2(-4.8, -0.15, 3.6, 0.3), Rect2(-4.2, -0.8, 0.5, 1.6), Rect2(-1.6, -0.95, 4.2, 1.9)]
 	return [Rect2(-a.lengte * 0.5, -a.breedte * 0.5, a.lengte, a.breedte)]
+
+
+func _teken_boot(n: Node2D, a: Auto) -> void:
+	var schuim := clampf(absf(a.snelheid) / 24.0, 0.0, 1.0)
+	if schuim > 0.1:                                       # een V van schuim achter de boot
+		for kant: float in [-1.0, 1.0]:
+			n.draw_colored_polygon(PackedVector2Array([Vector2(-20, 6 * kant), Vector2(-33, 11 * kant),
+					Vector2(-40 - 90 * schuim, (14 + 22 * schuim) * kant), Vector2(-40 - 60 * schuim, 8 * kant)]), Color(1, 1, 1, 0.45 * schuim))
+	var romp := PackedVector2Array([Vector2(-32, -11), Vector2(10, -11.5), Vector2(24, -7), Vector2(34, 0), Vector2(24, 7), Vector2(10, 11.5), Vector2(-32, 11)])
+	n.draw_colored_polygon(romp, a.kleur)
+	n.draw_rect(Rect2(-29, -8, 32, 16), Color(0.93, 0.93, 0.91))
+	n.draw_rect(Rect2(3, -9, 5, 18), Color(0.55, 0.75, 0.9))
+	for y: float in [-7.0, 1.0]:
+		n.draw_rect(Rect2(-11, y, 7, 6), a.kleur.darkened(0.2))
+	n.draw_rect(Rect2(-36, -3, 6, 6), ZWART)
+	romp.append(romp[0])
+	n.draw_polyline(romp, a.kleur.darkened(0.4), 1.5)
 
 
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
@@ -79,6 +96,9 @@ func _teken_vlieger(n: Node2D, a: Auto) -> void:
 func _teken(n: Node2D, a: Auto) -> void:
 	if a.vliegt:
 		_teken_vlieger(n, a)
+		return
+	if a.vaart:
+		_teken_boot(n, a)
 		return
 	var l := a.lengte * PX
 	var b := a.breedte * PX

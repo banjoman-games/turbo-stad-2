@@ -126,7 +126,7 @@ func _process(dt: float) -> void:
 		return
 	var a := spel.auto
 	# Hoe hoger boven de grond, hoe groter de auto en hoe verder de schaduw weg schuift.
-	var lucht := maxf(0.0, a.hoogte - spel.terrein.hoogte(a.pos))   # op een dak: groter, want dichterbij
+	var lucht := maxf(0.0, a.hoogte - maxf(Terrein.WATER, spel.terrein.hoogte(a.pos)))   # op een dak: groter, want dichterbij
 	var auto_node := _autos.node(a)
 	auto_node.position = a.pos * PX
 	auto_node.rotation = a.hoek

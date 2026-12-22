@@ -9,7 +9,7 @@ extends RefCounted
 ## dan de auto, en kan landen op een plat dak.
 
 enum Vorm {BLOK, ROND, TRAP, HUIS}
-enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD, HAVEN}
 enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
 
 const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
@@ -43,6 +43,7 @@ class Gebouw:
 
 var gebouwen: Array[Gebouw] = []
 var winkelcentrum: Gebouw
+var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
@@ -66,9 +67,11 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	_markeer_wegen()
 	_maak_winkelcentrum()
 	_markeer_vlak(Vliegveld.VLAK)
+	_markeer_vlak(Haven.KADE)
 	_langs_wegen()
 	_maak_vliegveld()
 	_maak_hutjes()
+	_maak_haven()
 	for g in gebouwen:
 		var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
 		if not _per_chunk.has(c):
@@ -475,6 +478,81 @@ func _maak_hutjes() -> void:
 		g.nok = 2.2
 		g.basis = _terrein.bereken(p.x, p.y) - 0.6
 		g.lagen.append(_laag(p, g.hoek, Vector2(7.0, 5.5), false, g.basis, g.basis + 3.6 + g.nok))
+
+
+const BAK_KLEUREN := [Color(0.75, 0.22, 0.18), Color(0.18, 0.38, 0.66), Color(0.2, 0.52, 0.34), Color(0.88, 0.55, 0.14), Color(0.85, 0.85, 0.82), Color(0.5, 0.26, 0.5)]
+
+## Kade, kranen, containers, vrachtschip en steigers. Hoogtes zijn hier echte hoogtes.
+func _maak_haven() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 15
+	var y0 := Haven.KADE_HOOGTE
+	var muur := _havending(Vector2(Haven.KADE.get_center().x, Haven.KADE.end.y + 0.6), -4.0, Color(0.42, 0.42, 0.42))
+	muur.lagen.append(_laag(muur.pos, 0.0, Vector2(Haven.KADE.size.x, 2.4), false, -4.0, y0 + 0.03))
+
+	for x in Haven.KRANEN:
+		var kraan := _havending(Vector2(x, 1388), y0, Color(0.95, 0.7, 0.12))
+		for dx: float in [-7.5, 7.5]:
+			for y: float in [1380.0, 1396.0]:
+				kraan.lagen.append(_laag(Vector2(x + dx, y), 0.0, Vector2(1.4, 1.4), false, y0, 25.0))
+		for y: float in [1380.0, 1396.0]:
+			kraan.lagen.append(_laag(Vector2(x, y), 0.0, Vector2(16.4, 1.4), false, 23.0, 25.0))
+		kraan.lagen.append(_laag(Vector2(x, 1402), 0.0, Vector2(3.0, 52.0), false, 25.0, 27.2))
+		var kabel := _laag(Vector2(x, 1411), 0.0, Vector2(0.25, 0.25), false, 19.0, 25.0)
+		kabel.kleur = Color(0.1, 0.1, 0.1)
+		kraan.lagen.append(kabel)
+		var last := _laag(Vector2(x, 1411), 0.0, Vector2(CONTAINER.x, CONTAINER.y), false, 16.4, 19.0)
+		last.kleur = BAK_KLEUREN[rng.randi() % BAK_KLEUREN.size()]
+		kraan.lagen.append(last)
+
+	for x: float in [1885.0, 1899.0, 1930.0, 1944.0, 1975.0, 1989.0]:
+		for rij: float in [1342.0, 1360.0]:
+			var stapel := _havending(Vector2(x, rij), y0, Color(0.5, 0.5, 0.5))
+			for i in 4:
+				_stapel(stapel, Vector2(x, rij - 4.0 + i * 2.7), y0, rng.randi_range(1, 3), rng)
+
+	var m := Haven.SCHIP
+	var schip := _havending(m, -3.0, Color(0.55, 0.14, 0.12))
+	schip.dak_kleur = Color(0.4, 0.42, 0.45)
+	schip.lagen.append(_laag(m, 0.0, Vector2(90, 13), false, -3.0, 5.0))
+	schip.lagen.append(_laag(m + Vector2(48.5, 0), 0.0, Vector2(7, 9.5), false, -3.0, 5.6))
+	schip.lagen.append(_laag(m + Vector2(54, 0), 0.0, Vector2(4, 5), false, -3.0, 6.2))
+	var brug := _laag(m + Vector2(-37, 0), 0.0, Vector2(9, 11.5), false, 5.0, 16.0)
+	brug.kleur = Color(0.93, 0.93, 0.9)
+	schip.lagen.append(brug)
+	var pijp := _laag(m + Vector2(-39, 0), 0.0, Vector2(3, 3), true, 16.0, 20.0)
+	pijp.kleur = Color(0.15, 0.3, 0.55)
+	schip.lagen.append(pijp)
+	for i in 5:
+		for j in 4:
+			_stapel(schip, m + Vector2(-23.0 + i * 13.0, -4.1 + j * 2.7), 5.0, rng.randi_range(1, 3), rng)
+
+	steigers = Haven.maak_steigers(_terrein)
+	for s in steigers:
+		var langs := s.eind - s.begin
+		var g := _havending((s.begin + s.eind) * 0.5, 0.7, Color(0.55, 0.4, 0.26))
+		g.lagen.append(_laag(g.pos, langs.angle(), Vector2(langs.length(), Haven.STEIGER_BREEDTE), false, 0.7, Haven.STEIGER_HOOGTE))
+		var d := 4.0
+		while d < langs.length():
+			for kant: float in [-1.0, 1.0]:
+				var paal := _laag(s.begin + langs.normalized() * d + langs.normalized().orthogonal() * kant * 1.5, langs.angle(), Vector2(0.35, 0.35), false, -8.0, 1.8)
+				paal.kleur = Color(0.38, 0.27, 0.18)
+				g.lagen.append(paal)
+			d += 7.0
+
+
+func _havending(p: Vector2, basis: float, kleur: Color) -> Gebouw:
+	var g := _vast(p, Ramen.GEEN, kleur, kleur.darkened(0.12))
+	g.soort = Soort.HAVEN
+	g.basis = basis
+	return g
+
+
+func _stapel(g: Gebouw, p: Vector2, bodem: float, aantal: int, rng: RandomNumberGenerator) -> void:
+	for k in aantal:
+		var bak := _laag(p, 0.0, Vector2(CONTAINER.x, CONTAINER.y), false, bodem + k * CONTAINER.z, bodem + (k + 1) * CONTAINER.z)
+		bak.kleur = BAK_KLEUREN[rng.randi() % BAK_KLEUREN.size()]
+		g.lagen.append(bak)
 
 
 func _vast(p: Vector2, ramen: int, kleur: Color, dak_kleur: Color) -> Gebouw:

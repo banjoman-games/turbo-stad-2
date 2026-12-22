@@ -403,6 +403,12 @@ func _maak_havenstad() -> void:
 	_voeg_weg_toe(PackedVector2Array([noord.pos, m + Vector2(170, -230), m + Vector2(310, -170), m + Vector2(355, 0),
 			m + Vector2(300, 180), m + Vector2(150, 260), zuid.pos]), Soort.HOOFDWEG, false, noord.hoogte, zuid.hoogte)
 
+	# Naar de kade.
+	var bij_kade := _dichtste_kruispunt(Vector2(1840, 1200), stad)
+	var kade := _kruispunt(Vector2(1845, 1350), 12.0)
+	_voeg_weg_toe(PackedVector2Array([bij_kade.pos, bij_kade.pos.lerp(kade.pos, 0.5) + Vector2(5, 0), kade.pos]),
+			Soort.HOOFDWEG, false, bij_kade.hoogte, kade.hoogte)
+
 
 static func _dichtste_kruispunt(p: Vector2, uit: Array[Kruispunt]) -> Kruispunt:
 	var beste := uit[0]

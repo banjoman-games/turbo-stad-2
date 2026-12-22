@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot"]
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
@@ -21,6 +21,7 @@ var hoogte := 0.0        ## hoogte van de auto (meters); op de grond = grondhoog
 var vz := 0.0            ## verticale snelheid (m/s, omhoog = positief)
 var in_lucht := false
 var vliegt := false      ## vliegtuig of heli
+var vaart := false       ## boot: alleen op het water
 var klap := 0.0          ## hoe hard de laatste landing was (m/s), voor het naveren in 3D
 var klap_teller := 0     ## telt landingen, zodat de weergave een nieuwe landing herkent
 var hoek := 0.0
@@ -93,6 +94,18 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			versnelling = 7.0
 			remkracht = 16.0
 			stuurkracht = 1.5
+		Soort.BOOT:
+			vaart = true
+			lengte = 6.6
+			breedte = 2.3
+			massa = 1.3
+			max_snelheid = 24.0
+			turbo_snelheid = 34.0
+			versnelling = 9.0
+			remkracht = 11.0
+			max_achteruit = 5.0
+			stuurkracht = 1.6
+			grip = 1.8                 # glijdt lekker door de bocht
 		Soort.HELI:
 			vliegt = true
 			lengte = 7.5

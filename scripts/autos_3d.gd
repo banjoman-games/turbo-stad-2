@@ -42,6 +42,8 @@ func _process(dt: float) -> void:
 			_zwaai(n, a.zwaailicht)
 		elif a.vliegt:
 			_rotor(n, a, dt)
+		elif a.vaart:
+			_zog(n, a)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
 		if a != spel.auto and (n.position.x != a.pos.x or n.position.z != a.pos.y or n.position.y != a.hoogte):
 			_zet_neer(a, n)
@@ -70,6 +72,38 @@ func _rotor(n: Node3D, a: Auto, dt: float) -> void:
 			r.rotation.y = wrapf(r.rotation.y + dt * 23.0, 0.0, TAU)
 		else:
 			r.rotation.x = wrapf(r.rotation.x + dt * 31.0, 0.0, TAU)
+
+
+## Wit schuim achter een varende boot.
+func _zog(n: Node3D, a: Auto) -> void:
+	var z := n.get_node_or_null("Zog") as CPUParticles3D
+	if z == null:
+		z = CPUParticles3D.new()
+		z.name = "Zog"
+		z.amount = 70
+		z.randomness = 0.6
+		z.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		z.emission_box_extents = Vector3(0.7, 0.02, 0.8)
+		z.lifetime = 1.4
+		z.local_coords = false
+		z.direction = Vector3(-0.4, 1, 0)
+		z.spread = 70.0
+		z.initial_velocity_min = 0.6
+		z.initial_velocity_max = 1.6
+		z.gravity = Vector3(0, -2.2, 0)
+		z.scale_amount_min = 0.3
+		z.scale_amount_max = 1.1
+		var vlok := BoxMesh.new()
+		vlok.size = Vector3(0.4, 0.1, 0.4)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.92, 0.97, 1.0)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		vlok.material = mat
+		z.mesh = vlok
+		z.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		z.position = Vector3(-3.3, 0.0, 0.0)
+		n.add_child(z)
+	z.emitting = absf(a.snelheid) > 4.0
 
 
 ## Twee blauwe lampen op het dak die om de beurt oplichten.
@@ -124,6 +158,11 @@ func _bouw(a: Auto) -> Mesh:
 	var b := a.breedte * 0.5
 	var k := a.kleur
 	var licht_y := 0.72
+	if a.vaart:
+		_bouw_boot(st, k)
+		var boot := st.commit()
+		boot.surface_set_material(0, _materiaal)
+		return boot
 	if a.vliegt:
 		if a.soort == Auto.Soort.HELI:
 			_bouw_heli(st, k)
@@ -193,6 +232,19 @@ func _bouw_vliegtuig(st: SurfaceTool, k: Color) -> void:
 	_kist(st, 0.4, 0.95, Vector4(2.82, 2.98, 2.82, 2.98), 0.05, 0.05, WIT, WIT, -0.2)
 	_kist(st, 1.62, 1.72, Vector4(-4.3, -3.2, -4.25, -3.35), 1.8, 1.75, WIT, k)                       # staart
 	_kist(st, 1.7, 3.0, Vector4(-4.3, -2.9, -4.45, -3.85), 0.07, 0.05, k, k)
+
+
+func _bouw_boot(st: SurfaceTool, k: Color) -> void:
+	_kist(st, -0.5, 0.35, Vector4(-3.1, 1.0, -3.2, 1.0), 0.75, 1.08, WIT, WIT)
+	_kist(st, 0.35, 0.75, Vector4(-3.2, 1.0, -3.2, 1.0), 1.08, 1.15, k, WIT)
+	var m := Vector3(1.4, 0.1, 0.0)
+	for z: float in [-1.0, 1.0]:                                                                        # de boeg
+		_vlak(st, [Vector3(1.0, 0.35, z * 1.08), Vector3(3.3, 0.6, 0.0), Vector3(2.4, -0.45, 0.0), Vector3(1.0, -0.5, z * 0.75)], m, WIT)
+		_vlak(st, [Vector3(1.0, 0.75, z * 1.15), Vector3(3.45, 0.95, 0.0), Vector3(3.3, 0.6, 0.0), Vector3(1.0, 0.35, z * 1.08)], m, k)
+		_kist(st, 0.76, 1.15, Vector4(-1.0, -0.3, -1.1, -0.45), 0.36, 0.36, k, k, z * 0.5)               # stoelen
+	_vlak(st, [Vector3(1.0, 0.75, -1.15), Vector3(3.45, 0.95, 0.0), Vector3(1.0, 0.75, 1.15)], m, WIT)
+	_kist(st, 0.75, 1.35, Vector4(0.35, 0.95, 0.2, 0.35), 1.0, 0.85, GLAS, GLAS)                         # voorruit
+	_kist(st, 0.1, 1.15, Vector4(-3.6, -3.1, -3.6, -3.15), 0.28, 0.24, ZWART, ZWART)                     # motor
 
 
 func _bouw_heli(st: SurfaceTool, k: Color) -> void:

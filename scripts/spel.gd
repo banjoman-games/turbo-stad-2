@@ -86,6 +86,7 @@ func _ready() -> void:
 	auto.van_speler = true
 	wagenpark.voeg_toe(auto)
 	wagenpark.vul_vliegveld()
+	wagenpark.vul_steigers()
 	zoek_zichtbare()
 
 
@@ -248,7 +249,7 @@ func begin(d: Dictionary) -> void:
 	var plek: Array = a_d.get("plek", [])
 	if plek.size() == 4:
 		auto.pos = Vector2(plek[0], plek[1])
-		auto.hoogte = grond_onder(auto.pos, plek[2])
+		auto.hoogte = 0.0 if auto.vaart else grond_onder(auto.pos, plek[2])
 		auto.hoek = plek[3]
 	else:
 		auto.pos = wegen.start_pos
@@ -259,6 +260,7 @@ func begin(d: Dictionary) -> void:
 		wagenpark.verwijder(a)
 	wagenpark.voeg_toe(auto)
 	wagenpark.vul_vliegveld()
+	wagenpark.vul_steigers()
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	speler = Poppetje.new()
@@ -296,8 +298,10 @@ func instap_auto() -> Auto:
 		return null
 	var beste: Auto = null
 	var beste_d := INSTAP_AFSTAND
-	for a in wagenpark.rond(speler.pos, 6.0):
+	for a in wagenpark.rond(speler.pos, 9.0):
 		var d := _van_auto_af(a, speler.pos).length()
+		if a.vaart:
+			d -= 2.5                               # vanaf het strand een klein stukje waden
 		if d < beste_d and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
 			beste = a
 			beste_d = d
@@ -352,10 +356,15 @@ func wissel_in_uit() -> void:
 func _stap_uit() -> void:
 	var opzij := auto.rechts() * (auto.breedte * 0.5 + 0.7)
 	var langs := auto.vooruit() * (auto.lengte * 0.5 + 0.7)
-	for o: Vector2 in [-opzij, opzij, -langs, langs]:
+	var plekken: Array[Vector2] = [-opzij, opzij, -langs, langs]
+	if auto.vaart:                             # uit de boot: naar een steiger of strand dichtbij
+		for r: float in [2.0, 3.0, 4.0, 5.0, 6.0, 7.0]:
+			for i in 16:
+				plekken.append(Vector2.from_angle(auto.hoek + i * TAU / 16.0) * r)
+	for o: Vector2 in plekken:
 		var p := auto.pos + o
 		var h := grond_onder(p, auto.hoogte)
-		if absf(h - auto.hoogte) > 1.0 or Terrein.is_water(h) or _duw_speler(p, h) != Vector2.ZERO:
+		if absf(h - auto.hoogte) > (1.9 if auto.vaart else 1.0) or Terrein.is_water(h) or _duw_speler(p, h) != Vector2.ZERO:
 			continue
 		speler.pos = p
 		speler.hoogte = h
@@ -366,7 +375,7 @@ func _stap_uit() -> void:
 		te_voet = true
 		geluid.emit("deur", p, 0.6)
 		return
-	melding.emit("Geen plek om uit te stappen")
+	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
 
 func _tik_speler(dt: float) -> void:
@@ -473,8 +482,12 @@ func _tik_glijders(dt: float) -> void:
 			a.glij = a.glij.bounce(duw.normalized()) * 0.3 if a.glij.dot(duw) < 0.0 else a.glij
 		for kant: float in [1.0, -1.0]:
 			_bots_autos(a, a.pos + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), false)
-		var g := grond_onder(a.pos, a.hoogte)
-		if Terrein.is_water(g + 0.3):
+		var g := Terrein.WATER if a.vaart else grond_onder(a.pos, a.hoogte)
+		if a.vaart:
+			if terrein.hoogte(a.pos) > -0.5:       # tegen het strand geduwd
+				a.pos = oud
+				a.glij = Vector2.ZERO
+		elif Terrein.is_water(g + 0.3):
 			a.pos = oud
 			a.glij = Vector2.ZERO
 			g = grond_onder(oud, a.hoogte)
@@ -568,6 +581,10 @@ func _tik_auto(dt: float) -> void:
 		auto.snelheid = move_toward(auto.snelheid, 0.0, 20.0 * dt)    # op zijn ski's: schuift even uit
 		auto.pos += auto.vooruit() * auto.snelheid * dt
 		_blijf_op_land(oud)
+	elif auto.vaart:
+		auto.op_weg = true
+		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and Input.is_action_pressed("turbo"))
+		_blijf_op_water(oud)
 	elif auto.in_lucht:
 		auto.tik_lucht(dt, sturen)
 	else:
@@ -590,7 +607,7 @@ func _tik_auto(dt: float) -> void:
 
 ## De grond onder p: het landschap, of een plat dak waar de auto bovenop staat of vliegt.
 func grond(p: Vector2) -> float:
-	return grond_onder(p, auto.hoogte)
+	return Terrein.WATER if auto.vaart else grond_onder(p, auto.hoogte)
 
 
 ## Hetzelfde voor iets anders dat nu op hoogte h is (bv. het poppetje).
@@ -698,6 +715,15 @@ func _bots() -> void:
 func _blijf_op_land(oud: Vector2) -> void:
 	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * auto.lengte * 0.5
 	if Terrein.is_water(terrein.hoogte(neus) + 0.3):
+		auto.pos = oud
+		auto.snelheid *= -0.2
+		auto.zijslip = 0.0
+
+
+## Andersom voor de boot: hij stopt waar het te ondiep wordt.
+func _blijf_op_water(oud: Vector2) -> void:
+	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * auto.lengte * 0.45
+	if terrein.hoogte(neus) > -0.5 or terrein.hoogte(auto.pos) > -0.5:
 		auto.pos = oud
 		auto.snelheid *= -0.2
 		auto.zijslip = 0.0

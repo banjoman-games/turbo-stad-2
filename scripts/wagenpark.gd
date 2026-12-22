@@ -41,6 +41,19 @@ func vul_vliegveld() -> void:
 		_vlieger(Auto.Soort.HELI, Vliegveld.HELI_PLEKKEN[i], [Color(0.92, 0.5, 0.1), Color(0.12, 0.5, 0.42)][i])
 
 
+## Bij elke steiger twee speedboten.
+func vul_steigers() -> void:
+	var kleuren := [Color(0.9, 0.2, 0.18), Color(0.98, 0.75, 0.15), Color(0.15, 0.55, 0.75), Color(0.95, 0.45, 0.6)]
+	for i in _gebouwen.steigers.size():
+		var plekken := Haven.ligplaatsen(_gebouwen.steigers[i])
+		for j in 2:
+			if rond(plekken[j][0], 3.0).is_empty():
+				var a := Auto.new(Auto.Soort.BOOT, kleuren[(i + j * 2) % 4])
+				a.pos = plekken[j][0]
+				a.hoek = plekken[j][1]
+				voeg_toe(a)
+
+
 func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color) -> void:
 	if not rond(p, 8.0).is_empty():
 		return

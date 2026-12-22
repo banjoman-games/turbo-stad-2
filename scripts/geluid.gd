@@ -106,6 +106,8 @@ func _process(dt: float) -> void:
 	var toon := (0.6 + 0.75 * v / 8.0 if nr == 1 else 0.95 + 0.5 * deel) + nr * 0.05
 	if a.vliegt:                                 # een vliegtuig schakelt niet
 		toon = 0.8 + v * 0.012 + (0.2 if a.in_lucht else 0.0)
+	elif a.vaart:
+		toon = 0.7 + v * 0.02
 	elif a.in_lucht:
 		toon += 0.35
 	if a.turbo_actief:

@@ -223,7 +223,8 @@ func _process(dt: float) -> void:
 	_auto_model.basis = Basis(x, _auto_normaal, x.cross(_auto_normaal))
 	var vliegt := a.vliegt and a.in_lucht
 	_kantel = lerpf(_kantel, a.stuur * (0.3 if a.soort == Auto.Soort.HELI else 0.65) if vliegt else 0.0, minf(1.0, dt * 5.0))
-	_duik = lerpf(_duik, a.snelheid * 0.007 if vliegt and a.soort == Auto.Soort.HELI else 0.0, minf(1.0, dt * 4.0))
+	if not a.vaart:
+		_duik = lerpf(_duik, a.snelheid * 0.007 if vliegt and a.soort == Auto.Soort.HELI else 0.0, minf(1.0, dt * 4.0))
 	if a.vliegt:
 		_auto_model.basis = _auto_model.basis * Basis(Vector3.RIGHT, _kantel) * Basis(Vector3.BACK, -_duik)
 
@@ -234,6 +235,12 @@ func _process(dt: float) -> void:
 	_veer_v += (-_veer * 180.0 - _veer_v * 14.0) * minf(dt, 0.05)
 	_veer += _veer_v * minf(dt, 0.05)
 	_auto_model.position = Vector3(a.pos.x, a.hoogte + _veer, a.pos.y)
+
+	if a.vaart:                                # deinen op de golven, en met vaart de neus omhoog
+		var t := Time.get_ticks_msec() * 0.001
+		_duik = lerpf(_duik, clampf(a.snelheid, 0.0, 34.0) * -0.004, minf(1.0, dt * 3.0))
+		_auto_model.basis = _auto_model.basis * Basis(Vector3.RIGHT, a.stuur * clampf(a.snelheid / 30.0, 0.0, 1.0) * 0.25 + sin(t * 1.3) * 0.025) * Basis(Vector3.BACK, -_duik + sin(t * 1.7) * 0.015)
+		_auto_model.position.y += sin(t * 1.5) * 0.06
 
 	# De nepschaduw van een vlieger blijft op de grond: zo zie je waar je landt.
 	if a.vliegt:

@@ -96,6 +96,9 @@ func _teken() -> void:
 			_tekens.draw_circle(p, 3.0, Buslijn.KLEUR)
 	if spel.gebouwen.winkelcentrum:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
+	for s in spel.gebouwen.steigers:
+		if s.eind.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(s.eind, true), "H", Color(0.1, 0.25, 0.5))
 	if Vliegveld.TERMINAL.distance_to(spel.speler_pos()) < 700.0:
 		teken_letter(_tekens, _plek(Vliegveld.TERMINAL, true), "V", Color(0.1, 0.45, 0.55))
 	for w in spel.winkels.winkels:
