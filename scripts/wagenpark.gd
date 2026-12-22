@@ -33,6 +33,24 @@ func _init(wegen: Wegen, gebouwen: Gebouwen, seed_getal := 41) -> void:
 			_parkeer(g.pos + langs * (g.lagen[0].maat.x * 0.5 + 2.5), g.hoek + PI * 0.5, false)
 
 
+## Zet op elke lege plek van het vliegveld weer een vliegtuig of heli klaar.
+func vul_vliegveld() -> void:
+	for i in Vliegveld.VLIEGTUIG_PLEKKEN.size():
+		_vlieger(Auto.Soort.VLIEGTUIG, Vliegveld.VLIEGTUIG_PLEKKEN[i], [Color(0.85, 0.16, 0.14), Color(0.15, 0.4, 0.75), Color(0.95, 0.68, 0.12)][i])
+	for i in Vliegveld.HELI_PLEKKEN.size():
+		_vlieger(Auto.Soort.HELI, Vliegveld.HELI_PLEKKEN[i], [Color(0.92, 0.5, 0.1), Color(0.12, 0.5, 0.42)][i])
+
+
+func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color) -> void:
+	if not rond(p, 8.0).is_empty():
+		return
+	var a := Auto.new(soort, kleur)
+	a.pos = p
+	a.hoek = PI
+	a.hoogte = Vliegveld.HOOGTE
+	voeg_toe(a)
+
+
 func voeg_toe(a: Auto) -> void:
 	autos.append(a)
 	verplaatst(a)

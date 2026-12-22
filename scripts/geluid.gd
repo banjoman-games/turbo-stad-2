@@ -104,7 +104,9 @@ func _process(dt: float) -> void:
 		nr += 1
 	var deel := clampf(inverse_lerp(VERSNELLINGEN[nr - 1], VERSNELLINGEN[nr], v), 0.0, 1.0)
 	var toon := (0.6 + 0.75 * v / 8.0 if nr == 1 else 0.95 + 0.5 * deel) + nr * 0.05
-	if a.in_lucht:
+	if a.vliegt:                                 # een vliegtuig schakelt niet
+		toon = 0.8 + v * 0.012 + (0.2 if a.in_lucht else 0.0)
+	elif a.in_lucht:
 		toon += 0.35
 	if a.turbo_actief:
 		toon *= 1.15

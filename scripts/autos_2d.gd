@@ -32,7 +32,7 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
-		if a.zwaailicht:
+		if a.zwaailicht or (a.vliegt and a == spel.auto and not spel.te_voet):
 			n.queue_redraw()
 		if a != spel.auto:          # die van de speler zet Wereld2D neer
 			n.position = a.pos * PX
@@ -40,8 +40,46 @@ func _process(_dt: float) -> void:
 			n.scale = Vector2.ONE
 
 
+## Vleugels, romp en staart als rechthoeken (m): ook voor de schaduw.
+static func vorm(a: Auto) -> Array[Rect2]:
+	match a.soort:
+		Auto.Soort.VLIEGTUIG:
+			return [Rect2(-4.25, -0.35, 2.6, 0.7), Rect2(-4.25, -1.8, 1.0, 3.6), Rect2(-1.9, -0.66, 5.8, 1.32), Rect2(-0.75, -5.5, 1.7, 11.0)]
+		Auto.Soort.HELI:
+			return [Rect2(-4.8, -0.15, 3.6, 0.3), Rect2(-4.2, -0.8, 0.5, 1.6), Rect2(-1.6, -0.95, 4.2, 1.9)]
+	return [Rect2(-a.lengte * 0.5, -a.breedte * 0.5, a.lengte, a.breedte)]
+
+
+func _teken_vlieger(n: Node2D, a: Auto) -> void:
+	var draait := a == spel.auto and not spel.te_voet
+	var t := Time.get_ticks_msec() * 0.023
+	var wit := Color(0.93, 0.93, 0.91)
+	var ruit := Color(0.55, 0.75, 0.9)
+	var delen := vorm(a)
+	for i in delen.size():
+		var r := Rect2(delen[i].position * PX, delen[i].size * PX)
+		n.draw_rect(r, wit if i == 1 else a.kleur)
+		n.draw_rect(r, a.kleur.darkened(0.4), false, 1.5)
+	if a.soort == Auto.Soort.HELI:
+		n.draw_rect(Rect2(8, -7, 15, 14), ruit)
+		if draait:
+			n.draw_circle(Vector2(1, 0), 46.0, Color(0.1, 0.1, 0.1, 0.13))
+		for k in 2:
+			var arm := Vector2.from_angle((t if draait else 0.0) + k * PI * 0.5) * 46.0
+			n.draw_line(Vector2(1, 0) - arm, Vector2(1, 0) + arm, ZWART, 2.5)
+	else:
+		for y: float in [-55.0, 48.0]:
+			n.draw_rect(Rect2(-7.5, y, 17, 7), wit)
+		n.draw_rect(Rect2(10, -5, 7, 10), ruit)
+		var half := absf(sin(t)) * 10.0 if draait else 10.0
+		n.draw_line(Vector2(41, -half), Vector2(41, half), ZWART, 2.0)
+
+
 ## Met de neus naar rechts (+x).
 func _teken(n: Node2D, a: Auto) -> void:
+	if a.vliegt:
+		_teken_vlieger(n, a)
+		return
 	var l := a.lengte * PX
 	var b := a.breedte * PX
 	var k := a.kleur

@@ -83,6 +83,7 @@ func _ready() -> void:
 		wagenpark.verwijder(a)
 	auto.van_speler = true
 	wagenpark.voeg_toe(auto)
+	wagenpark.vul_vliegveld()
 	zoek_zichtbare()
 
 
@@ -185,6 +186,8 @@ func voordeur(g: Gebouwen.Gebouw) -> Vector2:
 func bewaar() -> Dictionary:
 	if _moet_naar_bureau:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
+	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
+	var plek := _laatste_land if auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3) else auto.pos
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -198,7 +201,7 @@ func bewaar() -> Dictionary:
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
 		"speler": [speler.pos.x, speler.pos.y, speler.hoogte, speler.hoek],
-		"auto": {"soort": auto.soort, "kleur": auto.kleur.to_html(false), "plek": [auto.pos.x, auto.pos.y, auto.hoogte, auto.hoek]},
+		"auto": {"soort": auto.soort, "kleur": auto.kleur.to_html(false), "plek": [plek.x, plek.y, auto.hoogte, auto.hoek]},
 	}
 
 
@@ -236,6 +239,7 @@ func begin(d: Dictionary) -> void:
 	for a in wagenpark.rond(auto.pos, 5.0):
 		wagenpark.verwijder(a)
 	wagenpark.voeg_toe(auto)
+	wagenpark.vul_vliegveld()
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	speler = Poppetje.new()
@@ -300,6 +304,10 @@ func _stap_in(a: Auto) -> void:
 	te_voet = false
 	speler.snelheid = 0.0
 	geluid.emit("deur", a.pos, 0.6)
+	if a.soort == Auto.Soort.VLIEGTUIG:
+		melding.emit("Eerst vaart maken op de baan, dan spatie = omhoog, Shift = omlaag")
+	elif a.vliegt:
+		melding.emit("Spatie = omhoog, Shift = omlaag")
 
 
 func wissel_in_uit() -> void:
@@ -314,7 +322,7 @@ func wissel_in_uit() -> void:
 		if a:
 			_stap_in(a)
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
-		melding.emit("Eerst stoppen!")
+		melding.emit("Eerst landen!" if auto.vliegt and auto.in_lucht else "Eerst stoppen!")
 	else:
 		_stap_uit()
 
@@ -512,6 +520,7 @@ func _tik_auto(dt: float) -> void:
 	var gas := 0.0
 	var rem := 0.0
 	var sturen := 0.0
+	var stijgen := 0.0
 	if te_voet:
 		auto.snelheid = move_toward(auto.snelheid, 0.0, 10.0 * dt)   # handrem
 		if absf(auto.snelheid) < 0.1 and not auto.in_lucht:
@@ -523,17 +532,28 @@ func _tik_auto(dt: float) -> void:
 		gas = Input.get_action_strength("gas")
 		rem = Input.get_action_strength("rem")
 		sturen = Input.get_axis("links", "rechts")
+		if auto.vliegt:
+			stijgen = Input.get_axis("dalen", "turbo")
 	var oud := auto.pos
 
-	if auto.in_lucht:
+	if auto.vliegt and not auto.in_lucht and stijgen > 0.0 and auto.kan_opstijgen():
+		auto.in_lucht = true
+		auto.vz = 1.0
+	if auto.vliegt and auto.in_lucht:
+		auto.tik_vlucht(dt, gas, rem, sturen, stijgen, auto.hoogte - grond(auto.pos))
+	elif auto.soort == Auto.Soort.HELI:
+		auto.snelheid = move_toward(auto.snelheid, 0.0, 20.0 * dt)    # op zijn ski's: schuift even uit
+		auto.pos += auto.vooruit() * auto.snelheid * dt
+		_blijf_op_land(oud)
+	elif auto.in_lucht:
 		auto.tik_lucht(dt, sturen)
 	else:
 		# Bergop remt af, bergaf versnelt: de helling in de rijrichting.
 		var v := auto.vooruit() * (auto.lengte * 0.5)
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
-		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
-		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and Input.is_action_pressed("turbo"))
+		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos)
+		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and not auto.vliegt and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
 		_bots()
@@ -559,6 +579,11 @@ func grond_onder(p: Vector2, h: float) -> float:
 ## kan "vallen" (over een heuveltop), dan komt hij los en vliegt hij een stukje.
 func _verticaal(dt: float) -> void:
 	var grond := grond(auto.pos)
+	if auto.in_lucht and auto.vliegt:             # vleugels of rotor: geen vrije val
+		auto.hoogte += auto.vz * dt
+		if auto.hoogte <= grond:
+			_land(grond)
+		return
 	if auto.in_lucht:
 		_lucht_tijd += dt
 		auto.vz -= LUCHT_ZWAARTEKRACHT * dt
@@ -570,7 +595,7 @@ func _verticaal(dt: float) -> void:
 	# Waar zou de auto zijn als hij vrij zou vallen met zijn huidige verticale snelheid?
 	var vrij := auto.hoogte + auto.vz * dt - 0.5 * LUCHT_ZWAARTEKRACHT * dt * dt
 	# Valt de grond meer dan een meter weg (van een dak af), dan vlieg je ook als je langzaam rijdt.
-	if grond < vrij - LOSKOMEN and (absf(auto.snelheid) > 8.0 or grond < auto.hoogte - 1.0):
+	if grond < vrij - LOSKOMEN and (absf(auto.snelheid) > 8.0 and not auto.vliegt or grond < auto.hoogte - 1.0):
 		auto.in_lucht = true
 		auto.hoogte = vrij
 		auto.vz -= LUCHT_ZWAARTEKRACHT * dt
@@ -589,6 +614,8 @@ func _land(grond: float) -> void:
 	var normaal := terrein.normaal(auto.pos) if grond < terrein.hoogte(auto.pos) + 0.3 else Vector3.UP   # op een dak: vlak
 	auto.klap = maxf(0.0, -v3.dot(normaal))
 	auto.klap_teller += 1
+	if auto.vliegt:
+		_lucht_tijd = 0.0                          # vliegen is geen stunt
 	if not te_voet and not Terrein.is_water(grond + 0.3):
 		gestunt.emit(_lucht_tijd)
 	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not Terrein.is_water(grond + 0.3):
@@ -602,8 +629,13 @@ func _land(grond: float) -> void:
 	auto.vz = 0.0
 	if Terrein.is_water(grond + 0.3):
 		# In het water geland: terug naar de laatste plek op het land.
+		var ver := auto.pos.distance_to(_laatste_land) > 60.0
 		auto.pos = _laatste_land
 		auto.hoogte = terrein.hoogte(auto.pos)
+		if ver:
+			wagenpark.verplaatst(auto)
+			zoek_zichtbare()
+			verplaatst.emit()
 		auto.snelheid = 0.0
 		auto.zijslip = 0.0
 		melding.emit("Plons!")

@@ -59,9 +59,8 @@ func start(s: Spel) -> void:
 	_schaduw_node = Node2D.new()
 	_schaduw_node.name = "AutoSchaduw"
 	_schaduw_node.draw.connect(func():
-		var l := spel.auto.lengte * PX
-		var b := spel.auto.breedte * PX
-		_schaduw_node.draw_rect(Rect2(-l / 2, -b / 2, l, b), Color(0, 0, 0, 0.28)))
+		for r in Autos2D.vorm(spel.auto):
+			_schaduw_node.draw_rect(Rect2(r.position * PX, r.size * PX), Color(0, 0, 0, 0.28)))
 	add_child(_schaduw_node)
 
 	_autos = Autos2D.new()
@@ -128,7 +127,8 @@ func _process(dt: float) -> void:
 	auto_node.position = a.pos * PX
 	auto_node.rotation = a.hoek
 	auto_node.scale = Vector2.ONE * (1.0 + minf(lucht, 15.0) * 0.04)
-	_schaduw_node.position = a.pos * PX + Vector2(3, 3) + Vector2(1, 1) * lucht * PX * 0.5
+	_schaduw_node.position = a.pos * PX + Vector2(3, 3) + Vector2(1, 1) * minf(lucht, 28.0) * PX * 0.5
+	auto_node.z_index = 1 if a.vliegt and lucht > 4.0 else 0       # over de boomkruinen heen
 	_schaduw_node.rotation = a.hoek
 	if a != _schaduw_van:
 		_schaduw_van = a
@@ -140,7 +140,7 @@ func _process(dt: float) -> void:
 		_speler_node.queue_redraw()
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (2.4 if spel.te_voet else 1.2), minf(1.0, dt * 4.0))
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
 	_grond.focus = _camera.position / PX

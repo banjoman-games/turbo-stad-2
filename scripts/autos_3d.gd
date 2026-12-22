@@ -29,7 +29,7 @@ func node(a: Auto) -> Node3D:
 	return _nodes[a]
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if spel == null:
 		return
 	for a in _nodes.keys():
@@ -40,9 +40,36 @@ func _process(_dt: float) -> void:
 		var n := node(a)
 		if a.soort == Auto.Soort.POLITIE:
 			_zwaai(n, a.zwaailicht)
+		elif a.vliegt:
+			_rotor(n, a, dt)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
 		if a != spel.auto and (n.position.x != a.pos.x or n.position.z != a.pos.y or n.position.y != a.hoogte):
 			_zet_neer(a, n)
+
+
+## Propeller of rotor: draait als jij erin zit.
+func _rotor(n: Node3D, a: Auto, dt: float) -> void:
+	var r := n.get_node_or_null("Rotor") as MeshInstance3D
+	if r == null:
+		r = MeshInstance3D.new()
+		r.name = "Rotor"
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if a.soort == Auto.Soort.HELI:
+			_kist(st, 0.0, 0.07, Vector4(-4.6, 4.6, -4.6, 4.6), 0.14, 0.14, ZWART, ZWART)
+			_kist(st, 0.0, 0.07, Vector4(-0.14, 0.14, -0.14, 0.14), 4.6, 4.6, ZWART, ZWART)
+			r.position = Vector3(0.1, 2.85, 0.0)
+		else:
+			_kist(st, -1.05, 1.05, Vector4(0.0, 0.07, 0.0, 0.07), 0.11, 0.11, ZWART, ZWART)
+			r.position = Vector3(4.12, 1.2, 0.0)
+		r.mesh = st.commit()
+		r.mesh.surface_set_material(0, _materiaal)
+		n.add_child(r)
+	if a == spel.auto and not spel.te_voet:
+		if a.soort == Auto.Soort.HELI:
+			r.rotation.y = wrapf(r.rotation.y + dt * 23.0, 0.0, TAU)
+		else:
+			r.rotation.x = wrapf(r.rotation.x + dt * 31.0, 0.0, TAU)
 
 
 ## Twee blauwe lampen op het dak die om de beurt oplichten.
@@ -97,6 +124,14 @@ func _bouw(a: Auto) -> Mesh:
 	var b := a.breedte * 0.5
 	var k := a.kleur
 	var licht_y := 0.72
+	if a.vliegt:
+		if a.soort == Auto.Soort.HELI:
+			_bouw_heli(st, k)
+		else:
+			_bouw_vliegtuig(st, k)
+		var m := st.commit()
+		m.surface_set_material(0, _materiaal)
+		return m
 	match a.soort:
 		Auto.Soort.SPORT:
 			_kist(st, 0.25, 0.8, Vector4(-l, l, -l, l * 0.92), b, b * 0.95, k, k)
@@ -138,6 +173,60 @@ func _bouw(a: Auto) -> Mesh:
 	var mesh := st.commit()
 	mesh.surface_set_material(0, _materiaal)
 	return mesh
+
+
+const WIT := Color(0.93, 0.93, 0.91)
+
+## Sportvliegtuigje met hoge vleugels: 8,5 m lang, 11 m breed.
+func _bouw_vliegtuig(st: SurfaceTool, k: Color) -> void:
+	_romp(st, [[-4.25, 1.6, 0.1, 0.16], [-2.2, 1.45, 0.42, 0.46], [-0.7, 1.4, 0.66, 0.7], [1.3, 1.35, 0.68, 0.68],
+			[2.9, 1.25, 0.56, 0.52], [3.85, 1.2, 0.34, 0.34]], k, WIT)
+	_romp(st, [[3.85, 1.2, 0.22, 0.22], [4.3, 1.2, 0.03, 0.03]], ZWART, ZWART)                         # neuskegel
+	_kist(st, 1.8, 2.4, Vector4(-1.3, 1.7, -0.9, 0.85), 0.6, 0.46, GLAS, k)                           # cockpit
+	_kist(st, 2.4, 2.56, Vector4(-0.75, 1.0, -0.7, 0.8), 5.5, 5.4, WIT, k)                            # vleugels
+	for zij: float in [-1.0, 1.0]:
+		_kist(st, 2.38, 2.6, Vector4(-0.7, 0.95, -0.65, 0.75), 0.35, 0.35, k, WIT, zij * 5.2)          # vleugelpunten
+		_kist(st, 0.9, 2.4, Vector4(0.25, 0.37, 0.25, 0.37), 0.04, 0.04, WIT, WIT, zij * 0.72)
+		_kist(st, 0.4, 1.1, Vector4(-0.1, 0.1, -0.2, 0.2), 0.05, 0.05, WIT, WIT, zij * 0.72)           # poten
+		_wiel(st, Vector3(0.0, 0.35, zij * 0.88), zij)
+	_wiel(st, Vector3(2.9, 0.35, 0.0), 1.0)
+	_kist(st, 0.4, 0.95, Vector4(2.82, 2.98, 2.82, 2.98), 0.05, 0.05, WIT, WIT, -0.2)
+	_kist(st, 1.62, 1.72, Vector4(-4.3, -3.2, -4.25, -3.35), 1.8, 1.75, WIT, k)                       # staart
+	_kist(st, 1.7, 3.0, Vector4(-4.3, -2.9, -4.45, -3.85), 0.07, 0.05, k, k)
+
+
+func _bouw_heli(st: SurfaceTool, k: Color) -> void:
+	_romp(st, [[-1.7, 1.65, 0.3, 0.4], [-0.9, 1.5, 0.85, 0.92], [0.7, 1.45, 0.95, 0.98]], k, WIT)
+	_romp(st, [[0.7, 1.45, 0.95, 0.98], [1.9, 1.3, 0.74, 0.78], [2.75, 1.08, 0.28, 0.32]], GLAS, k)    # glazen neus
+	_romp(st, [[-4.75, 2.0, 0.08, 0.09], [-1.4, 1.8, 0.24, 0.28]], k, k)                               # staartboom
+	_kist(st, 1.9, 3.0, Vector4(-4.8, -4.1, -5.0, -4.6), 0.05, 0.04, WIT, WIT)
+	_kist(st, 1.98, 2.04, Vector4(-4.2, -3.7, -4.2, -3.75), 0.8, 0.8, WIT, WIT)
+	_kist(st, 1.35, 2.65, Vector4(-4.62, -4.52, -4.62, -4.52), 0.02, 0.02, ZWART, ZWART, 0.16)         # staartrotor
+	_kist(st, 2.3, 2.6, Vector4(-0.9, 0.7, -0.6, 0.45), 0.42, 0.3, WIT, WIT)
+	_kist(st, 2.55, 2.88, Vector4(0.02, 0.18, 0.02, 0.18), 0.08, 0.08, ZWART, ZWART)
+	for zij: float in [-1.0, 1.0]:
+		_kist(st, 0.04, 0.14, Vector4(-1.5, 2.1, -1.5, 2.25), 0.05, 0.05, ZWART, ZWART, zij * 1.0)     # ski's
+		for x: float in [-0.7, 1.1]:
+			_kist(st, 0.1, 0.8, Vector4(x - 0.05, x + 0.05, x - 0.05, x + 0.05), 0.04, 0.04, ZWART, ZWART, zij * 0.9)
+
+
+## Een ronde romp van achthoekige ringen: [x, midden y, halve breedte, halve hoogte], van achter naar voor.
+func _romp(st: SurfaceTool, ringen: Array, boven: Color, onder: Color) -> void:
+	var punten := []
+	for r in ringen:
+		var ring: Array[Vector3] = []
+		for i in 8:
+			var h := (i + 0.5) * TAU / 8.0
+			ring.append(Vector3(r[0], r[1] + sin(h) * r[3], cos(h) * r[2]))
+		punten.append(ring)
+	for j in ringen.size() - 1:
+		var m := Vector3((ringen[j][0] + ringen[j + 1][0]) * 0.5, (ringen[j][1] + ringen[j + 1][1]) * 0.5, 0.0)
+		for i in 8:
+			var i2 := (i + 1) % 8
+			_vlak(st, [punten[j][i], punten[j][i2], punten[j + 1][i2], punten[j + 1][i]], m, boven if i < 4 or i == 7 else onder)
+	var binnen := Vector3((ringen[0][0] + ringen[-1][0]) * 0.5, ringen[0][1], 0.0)
+	_vlak(st, punten[0], binnen, onder)
+	_vlak(st, punten[-1], binnen, onder)
 
 
 ## Een kist die naar boven smaller kan worden. x = (achter onder, voor onder, achter boven, voor boven).

@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Bij het startmenu leeft de stad op de achtergrond gewoon door; bij pauze staat alles stil.
 
 const TOETSEN := [["gas", "Gas geven"], ["rem", "Remmen / achteruit"], ["links", "Links"], ["rechts", "Rechts"],
-	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen"],
+	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen / stijgen"], ["dalen", "Dalen (vliegen)"],
 	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["wissel_weergave", "2D / 3D"]]
 const AUTOMATISCH := 60.0           ## zo vaak wordt je spel vanzelf bewaard (s)
 

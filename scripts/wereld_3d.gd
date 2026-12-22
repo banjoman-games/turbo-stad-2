@@ -24,6 +24,8 @@ var _natuur: Natuur3D
 var _auto_normaal := Vector3.UP      ## vloeiend bijgewerkte kanteling van de auto
 var _veer := 0.0                     ## naveren na een landing (meters omlaag/omhoog)
 var _veer_v := 0.0
+var _kantel := 0.0                   ## vliegtuig en heli hangen schuin in de bocht
+var _duik := 0.0                     ## de heli buigt voorover als hij vooruit vliegt
 var _klap_gezien := 0
 var camera_vast := Vector3.INF       ## voor de fotostand: de camera staat hier en kijkt naar de auto
 
@@ -209,12 +211,17 @@ func _process(dt: float) -> void:
 	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
 	var op_dak := a.hoogte > spel.terrein.hoogte(a.pos) + 0.5
 	var doel_normaal := Vector3.UP if op_dak else spel.terrein.normaal(a.pos)
-	if a.in_lucht:
+	if a.in_lucht and a.soort != Auto.Soort.HELI:
 		var vlucht := (vooruit * maxf(absf(a.snelheid), 1.0) + Vector3(0, a.vz * 0.6, 0)).normalized()
 		doel_normaal = vlucht.cross(vooruit.cross(Vector3.UP)).normalized() * -1.0
 	_auto_normaal = _auto_normaal.lerp(doel_normaal, minf(1.0, dt * (4.0 if a.in_lucht else 8.0))).normalized()
 	var x := (vooruit - _auto_normaal * vooruit.dot(_auto_normaal)).normalized()
 	_auto_model.basis = Basis(x, _auto_normaal, x.cross(_auto_normaal))
+	var vliegt := a.vliegt and a.in_lucht
+	_kantel = lerpf(_kantel, a.stuur * (0.3 if a.soort == Auto.Soort.HELI else 0.65) if vliegt else 0.0, minf(1.0, dt * 5.0))
+	_duik = lerpf(_duik, a.snelheid * 0.007 if vliegt and a.soort == Auto.Soort.HELI else 0.0, minf(1.0, dt * 4.0))
+	if a.vliegt:
+		_auto_model.basis = _auto_model.basis * Basis(Vector3.RIGHT, _kantel) * Basis(Vector3.BACK, -_duik)
 
 	# Naveren: bij een landing zakt de auto even in en veert terug (een gedempte veer).
 	if a.klap_teller != _klap_gezien:
@@ -223,6 +230,12 @@ func _process(dt: float) -> void:
 	_veer_v += (-_veer * 180.0 - _veer_v * 14.0) * minf(dt, 0.05)
 	_veer += _veer_v * minf(dt, 0.05)
 	_auto_model.position = Vector3(a.pos.x, a.hoogte + _veer, a.pos.y)
+
+	# De nepschaduw van een vlieger blijft op de grond: zo zie je waar je landt.
+	if a.vliegt:
+		_schaduwvlek.global_transform = Transform3D(Basis(Vector3.UP, -a.hoek).scaled(Vector3.ONE * 1.6), Vector3(a.pos.x, spel.grond(a.pos) + 0.12, a.pos.y))
+	else:
+		_schaduwvlek.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 0))
 
 	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
 	_cam_hoek = lerp_angle(_cam_hoek, spel.speler.hoek if spel.te_voet else a.hoek, minf(1.0, dt * 4.0))

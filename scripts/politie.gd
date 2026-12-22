@@ -310,7 +310,7 @@ func _arresteer(dt: float) -> void:
 		for w in wagens:
 			if w.agent and w.agent.staat == Voetganger.Staat.AGENT and w.agent.pos.distance_to(_spel.speler.pos) < 1.1 and absf(w.agent.hoogte - _spel.speler.hoogte) < 1.5:
 				klem = true
-	elif absf(_spel.auto.snelheid) < 2.0:
+	elif absf(_spel.auto.snelheid) < 2.0 and not (_spel.auto.vliegt and _spel.auto.in_lucht):
 		for w in wagens:
 			if w.auto.pos.distance_to(_spel.auto.pos) < 8.0 and absf(w.auto.snelheid) < 5.0 and w.ziet:
 				klem = true

@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) is klaar. Bezig met stap 14: 14a (het vliegveld) is klaar. Volgende: 14b (vliegtuig en heli besturen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Volgende: stap 15 (boot, haven en eilanden).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 14b: vliegtuig en heli besturen. Spatie = omhoog, Shift = omlaag (controller: linkerstick indrukken). Een vliegtuig heeft eerst vaart nodig; een heli kan overal opstijgen en landen, ook op daken. Vliegen levert geen stuntgeld op, en een missiedoel telt pas na de landing. Gemeten in de stad: 3D 95 / 74 / 36, 2D 104 FPS; tijdens een snelle vlucht (Middel) steeds 60 FPS, de grens van het scherm.
 - 14a: Vliegveld Havermouth: startbaan van 340 m, platform, terminal, verkeerstoren, twee hangars en twee heliplekken (V op de kaart). Gemeten in de stad: 3D 96 / 75 / 37, 2D 102 FPS.
 - 13b: Containerdam is een industriegebied: fabrieken met schoorstenen, loodsen, opslagtanks en gestapelde containers op beton. Kades en kranen komen bij stap 15 (boot en haven). Gemeten: stad 3D 95 / 75 / 37, 2D 102 FPS; haven 3D 104 / 84 / 42, 2D 140 FPS.
 - 13a: de kaart is nu 2560 x 2560 m, met in het oosten het haveneiland (Containerdam en Havermouthaven). Een dam verbindt het met de stad. Rechte straten, plus een lus waar het vliegveld komt. Het oude eiland is gelijk gebleven, op de kust bij de dam na. Gemeten in de oude stad: 3D 96 / 74 / 36, 2D 103 FPS.
@@ -139,7 +140,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 
 **Deel C – Het hele land**
 13. ✅ De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1), **met heuvels** in het bos- en natuurgebied.
-14. Vliegveld, vliegtuig (mooie modellen) en heli.
+14. ✅ Vliegveld, vliegtuig (mooie modellen) en heli.
 15. Boot, haven, eilanden dichtbij (Palmpje, Hete Hoed, geheim eiland).
 16. Trein met stations, fiets en scooter.
 17. Huizen, garages, auto-upgrades, eigen vliegtuig/boot/heli kopen.

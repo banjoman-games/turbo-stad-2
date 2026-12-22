@@ -162,6 +162,8 @@ func _process(dt: float) -> void:
 			tekst = spel.speler.naam
 	elif spel.auto.turbo_actief:
 		tekst = "TURBO  " + tekst
+	elif spel.auto.vliegt and spel.auto.in_lucht:
+		tekst = "%d m hoog   %s" % [roundi(maxf(0.0, spel.auto.hoogte - maxf(0.0, spel.terrein.hoogte(spel.auto.pos)))), tekst]
 	if spel.in_bosje:
 		tekst = "Verstopt!   " + tekst
 	_snelheid.text = tekst

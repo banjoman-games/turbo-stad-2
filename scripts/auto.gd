@@ -4,8 +4,9 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE}
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli"]
+const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
 var lengte := 4.4
@@ -19,6 +20,7 @@ var pos := Vector2.ZERO
 var hoogte := 0.0        ## hoogte van de auto (meters); op de grond = grondhoogte. Gezet door Spel
 var vz := 0.0            ## verticale snelheid (m/s, omhoog = positief)
 var in_lucht := false
+var vliegt := false      ## vliegtuig of heli
 var klap := 0.0          ## hoe hard de laatste landing was (m/s), voor het naveren in 3D
 var klap_teller := 0     ## telt landingen, zodat de weergave een nieuwe landing herkent
 var hoek := 0.0
@@ -81,6 +83,21 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			remkracht = 15.0
 			stuurkracht = 1.5
 			grip = 6.0
+		Soort.VLIEGTUIG:
+			vliegt = true
+			lengte = 8.5
+			breedte = 2.4
+			massa = 1.6
+			max_snelheid = 45.0        # op de grond; in de lucht zie tik_vlucht
+			turbo_snelheid = 45.0
+			versnelling = 7.0
+			remkracht = 16.0
+			stuurkracht = 1.5
+		Soort.HELI:
+			vliegt = true
+			lengte = 7.5
+			breedte = 2.2
+			massa = 1.8
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5
@@ -100,6 +117,38 @@ func rechts() -> Vector2:
 
 func km_u() -> float:
 	return absf(snelheid) * 3.6
+
+
+## Mag hij van de grond? Een vliegtuig heeft eerst vaart nodig.
+func kan_opstijgen() -> bool:
+	return soort == Soort.HELI or snelheid > 26.0
+
+
+## Eén stap vliegen. stijgen -1..1; ruimte = meters tot de grond.
+func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float, ruimte: float) -> void:
+	stuur = move_toward(stuur, sturen, dt * 3.0)
+	turbo_actief = false
+	zijslip = move_toward(zijslip, 0.0, 6.0 * dt)
+	var wil: float                              # gewenste snelheid omhoog
+	if soort == Soort.HELI:
+		snelheid = move_toward(snelheid, gas * 38.0 - rem * 14.0, 14.0 * dt)
+		hoek = wrapf(hoek + stuur * 1.5 * dt, -PI, PI)
+		wil = stijgen * 9.0
+	else:
+		if gas > 0.0:
+			snelheid = move_toward(snelheid, 58.0, 9.0 * gas * dt)
+		elif rem > 0.0:
+			snelheid = move_toward(snelheid, 0.0, 9.0 * rem * dt)
+		else:
+			snelheid = move_toward(snelheid, 36.0, 4.0 * dt)
+		hoek = wrapf(hoek + stuur * 0.85 * dt, -PI, PI)
+		var draag := smoothstep(14.0, 23.0, snelheid)       # te langzaam: de vleugels dragen niet meer
+		wil = stijgen * 12.0 * draag - 14.0 * (1.0 - draag)
+	wil = minf(wil, (PLAFOND - hoogte) * 0.5)
+	if ruimte < 8.0:
+		wil = maxf(wil, -2.0 - ruimte * 0.7)                # vlak boven de grond vanzelf zachter
+	vz = move_toward(vz, wil, 16.0 * dt)
+	pos += (vooruit() * snelheid + rechts() * zijslip) * dt
 
 
 ## Eén stap in de lucht: geen grip, dus gas en sturen doen bijna niets.
