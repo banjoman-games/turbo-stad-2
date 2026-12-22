@@ -60,7 +60,11 @@ func _process(dt: float) -> void:
 		_melding.modulate.a = clampf(_melding_tijd / 0.5, 0.0, 1.0)
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
 	if spel.te_voet:
-		tekst = "E = instappen" if spel.kan_instappen() else spel.speler.naam
+		var a := spel.instap_auto()
+		if a:
+			tekst = "E = instappen" if a.van_speler else "E = %s stelen" % a.naam()
+		else:
+			tekst = spel.speler.naam
 	elif spel.auto.turbo_actief:
 		tekst = "TURBO  " + tekst
 	if spel.in_bosje:

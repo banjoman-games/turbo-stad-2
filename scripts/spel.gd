@@ -14,11 +14,17 @@ const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en ac
 const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
 const INSTAP_AFSTAND := 2.0        ## zo dicht moet je bij de auto staan (m vanaf de carrosserie)
 const UITSTAP_SNELHEID := 3.0      ## alleen uitstappen als de auto (bijna) stilstaat (m/s)
+const GLIJ_REM := 9.0              ## zo snel stopt een weggeduwde auto (m/s per seconde)
 const STUITER := 0.35              ## hoeveel van de botssnelheid terugkaatst (0 = plof, 1 = superbal)
 
 var terrein := Terrein.new()
 var wegen := Wegen.new(terrein)
-var auto := Auto.new()
+var auto := Auto.new()             ## de auto waar de speler in zit, of het laatst in zat
+var wagenpark: Wagenpark
+var zichtbaar := {}                ## Auto -> true: de auto's in de buurt, voor de weergaven
+var auto_afstand := 150.0          ## tot hier zijn auto's zichtbaar (Main zet dit naar de kwaliteit)
+var _glijders: Array[Auto] = []    ## aangereden auto's die nog wegglijden
+var _zoek_teller := 0
 var gebouwen: Gebouwen
 var natuur: Natuur
 var speler := Poppetje.new()
@@ -33,6 +39,7 @@ func _init() -> void:
 	terrein.wegen = wegen    # vanaf nu houdt het landschap rekening met de wegen
 	gebouwen = Gebouwen.new(terrein, wegen)
 	natuur = Natuur.new(terrein, wegen, gebouwen)
+	wagenpark = Wagenpark.new(wegen, gebouwen)
 
 
 func _ready() -> void:
@@ -40,12 +47,22 @@ func _ready() -> void:
 	auto.hoek = wegen.start_hoek
 	auto.hoogte = terrein.hoogte(auto.pos)
 	_laatste_land = auto.pos
+	for a in wagenpark.rond(auto.pos, 8.0):    # de startplek vrijhouden
+		wagenpark.verwijder(a)
+	auto.van_speler = true
+	wagenpark.voeg_toe(auto)
+	zoek_zichtbare()
 
 
 func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
 	_tik_auto(dt)
+	wagenpark.verplaatst(auto)
+	_tik_glijders(dt)
+	_zoek_teller += 1
+	if _zoek_teller % 15 == 0:
+		zoek_zichtbare()
 	if te_voet:
 		_tik_speler(dt)
 	var p := speler.pos if te_voet else auto.pos
@@ -59,18 +76,41 @@ func speler_pos() -> Vector2:
 	return speler.pos if te_voet else auto.pos
 
 
-## Kun je hier in de auto stappen?
-func kan_instappen() -> bool:
-	if not te_voet or auto.in_lucht or absf(speler.hoogte - auto.hoogte) > 1.5:
-		return false
-	return _van_auto_af(speler.pos).length() < INSTAP_AFSTAND
+## De dichtstbijzijnde auto waar je nu in kunt stappen, of null.
+func instap_auto() -> Auto:
+	if not te_voet:
+		return null
+	var beste: Auto = null
+	var beste_d := INSTAP_AFSTAND
+	for a in wagenpark.rond(speler.pos, 6.0):
+		var d := _van_auto_af(a, speler.pos).length()
+		if d < beste_d and not a.in_lucht and absf(speler.hoogte - a.hoogte) < 1.5:
+			beste = a
+			beste_d = d
+	return beste
+
+
+func _stap_in(a: Auto) -> void:
+	auto.snelheid = 0.0                    # de vorige auto blijft staan waar hij staat
+	auto.zijslip = 0.0
+	auto.turbo_actief = false
+	_glijders.erase(a)
+	a.glij = Vector2.ZERO
+	a.glij_draai = 0.0
+	auto = a
+	_laatste_land = a.pos
+	if not a.van_speler:
+		a.van_speler = true
+		melding.emit("Gestolen: %s!" % a.naam())
+	te_voet = false
+	speler.snelheid = 0.0
 
 
 func wissel_in_uit() -> void:
 	if te_voet:
-		if kan_instappen():
-			te_voet = false
-			speler.snelheid = 0.0
+		var a := instap_auto()
+		if a:
+			_stap_in(a)
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
 		melding.emit("Eerst stoppen!")
 	else:
@@ -79,8 +119,8 @@ func wissel_in_uit() -> void:
 
 ## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.
 func _stap_uit() -> void:
-	var opzij := auto.rechts() * (Auto.BREEDTE * 0.5 + 0.7)
-	var langs := auto.vooruit() * (Auto.LENGTE * 0.5 + 0.7)
+	var opzij := auto.rechts() * (auto.breedte * 0.5 + 0.7)
+	var langs := auto.vooruit() * (auto.lengte * 0.5 + 0.7)
 	for o: Vector2 in [-opzij, opzij, -langs, langs]:
 		var p := auto.pos + o
 		var h := grond_onder(p, auto.hoogte)
@@ -132,22 +172,123 @@ func _tik_speler(dt: float) -> void:
 func _duw_speler(p: Vector2, h: float) -> Vector2:
 	var duw := gebouwen.botsing(p, Poppetje.STRAAL, h)
 	duw += natuur.botsing(p + duw, Poppetje.STRAAL, h)
-	if absf(h - auto.hoogte) < 1.5:
-		var v := _van_auto_af(p + duw)
+	for a in wagenpark.rond(p, 5.0):
+		if absf(h - a.hoogte) > 1.5:
+			continue
+		var v := _van_auto_af(a, p + duw)
 		var d := v.length()
 		if d < 0.001:                          # midden in de auto: opzij eruit
-			var kant := signf((p + duw - auto.pos).dot(auto.rechts()))
-			duw += auto.rechts() * (kant if kant != 0.0 else -1.0) * Poppetje.STRAAL
+			var kant := signf((p + duw - a.pos).dot(a.rechts()))
+			duw += a.rechts() * (kant if kant != 0.0 else -1.0) * Poppetje.STRAAL
 		elif d < Poppetje.STRAAL:
 			duw += v / d * (Poppetje.STRAAL - d)
 	return duw
 
 
 ## De kortste lijn van de carrosserie naar p (nul = p is in de auto).
-func _van_auto_af(p: Vector2) -> Vector2:
-	var q := (p - auto.pos).rotated(-auto.hoek)
-	var half := Vector2(Auto.LENGTE, Auto.BREEDTE) * 0.5
-	return (q - q.clamp(-half, half)).rotated(auto.hoek)
+static func _van_auto_af(a: Auto, p: Vector2) -> Vector2:
+	var q := (p - a.pos).rotated(-a.hoek)
+	var half := Vector2(a.lengte, a.breedte) * 0.5
+	return (q - q.clamp(-half, half)).rotated(a.hoek)
+
+
+# ---------------------------------------------------------------- de andere auto's
+
+## Welke auto's zijn in de buurt? Een paar keer per seconde is genoeg.
+func zoek_zichtbare() -> void:
+	var p := speler_pos()
+	var uit := {auto: true}
+	for a in wagenpark.rond(p, auto_afstand):
+		if is_nan(a.hoogte):
+			# Voor het eerst in de buurt: op de grond zetten. Is het landschap daar nog niet
+			# uitgerekend, dan wachten we (dat gebeurt in de achtergrond), behalve vlakbij.
+			if not terrein.is_klaar(a.pos) and a.pos.distance_to(p) > 40.0:
+				continue
+			a.hoogte = terrein.hoogte(a.pos)
+			if natuur.in_bosje(a.pos) or _boom_bij(a) != Vector2.ZERO or a.hoogte < 0.5:
+				wagenpark.verwijder(a)         # daar staat al een boom
+				continue
+		uit[a] = true
+	zichtbaar = uit
+
+
+## Staat de auto (als twee cirkels) tegen een boom of muur? Geeft de duw om eruit te komen.
+func _muur_bij(a: Auto) -> Vector2:
+	var duw := _boom_bij(a)
+	for kant: float in [1.0, -1.0]:
+		duw += gebouwen.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), a.breedte * 0.5, a.hoogte)
+	return duw
+
+
+func _boom_bij(a: Auto) -> Vector2:
+	var duw := Vector2.ZERO
+	for kant: float in [1.0, 0.0, -1.0]:
+		duw += natuur.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), a.breedte * 0.5, a.hoogte)
+	return duw
+
+
+## Aangereden auto's glijden weg, remmen af en kunnen zelf weer een andere auto raken.
+func _tik_glijders(dt: float) -> void:
+	for a: Auto in _glijders.duplicate():
+		var oud := a.pos
+		a.pos += a.glij * dt
+		a.hoek = wrapf(a.hoek + a.glij_draai * dt, -PI, PI)
+		a.glij = a.glij.move_toward(Vector2.ZERO, GLIJ_REM * dt)
+		a.glij_draai = move_toward(a.glij_draai, 0.0, 4.0 * dt)
+		var duw := _muur_bij(a)
+		if duw != Vector2.ZERO:
+			a.pos += duw
+			a.glij = a.glij.bounce(duw.normalized()) * 0.3 if a.glij.dot(duw) < 0.0 else a.glij
+		for kant: float in [1.0, -1.0]:
+			_bots_autos(a, a.pos + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), false)
+		var g := grond_onder(a.pos, a.hoogte)
+		if Terrein.is_water(g + 0.3):
+			a.pos = oud
+			a.glij = Vector2.ZERO
+			g = grond_onder(oud, a.hoogte)
+		if g < a.hoogte - 0.6:                 # van een rand geduwd
+			a.vz -= LUCHT_ZWAARTEKRACHT * dt
+			a.hoogte = maxf(g, a.hoogte + a.vz * dt)
+		else:
+			a.hoogte = g
+			a.vz = 0.0
+			if a.glij == Vector2.ZERO and a.glij_draai == 0.0:
+				_glijders.erase(a)
+		wagenpark.verplaatst(a)
+
+
+## Raakt auto a met een cirkel rond punt een andere auto? Dan verdelen ze de klap naar hun massa.
+## Geeft de botssnelheid (m/s), 0 = niets geraakt.
+func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
+	var klap := 0.0
+	for b in wagenpark.rond(punt, 5.0):
+		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5:
+			continue
+		var weg := _van_auto_af(b, punt)
+		var d := weg.length()
+		if d >= BOTS_STRAAL:
+			continue
+		var n := weg / d if d > 0.001 else (punt - b.pos).normalized()
+		a.pos += n * (BOTS_STRAAL - d)
+		punt += n * (BOTS_STRAAL - d)
+		var v := a.vooruit() * a.snelheid + a.rechts() * a.zijslip if rijdt else a.glij
+		var vn := (v - b.glij).dot(n)
+		if vn >= 0.0:
+			continue
+		var stoot := -(1.0 + STUITER) * vn / (1.0 / a.massa + 1.0 / b.massa)
+		v += n * stoot / a.massa
+		if rijdt:
+			a.snelheid = v.dot(a.vooruit())
+			a.zijslip = v.dot(a.rechts())
+		else:
+			a.glij = v
+		b.glij -= n * stoot / b.massa
+		# Raak je hem naast het midden, dan draait hij rond.
+		b.glij_draai = clampf(b.glij_draai + (punt - b.pos).cross(-n) * stoot / b.massa * 0.12, -4.0, 4.0)
+		if not _glijders.has(b):
+			_glijders.append(b)
+		klap = maxf(klap, -vn)
+	return klap
 
 
 # ---------------------------------------------------------------- de auto
@@ -173,8 +314,8 @@ func _tik_auto(dt: float) -> void:
 		auto.tik_lucht(dt, sturen)
 	else:
 		# Bergop remt af, bergaf versnelt: de helling in de rijrichting.
-		var v := auto.vooruit() * (Auto.LENGTE * 0.5)
-		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / Auto.LENGTE
+		var v := auto.vooruit() * (auto.lengte * 0.5)
+		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
 		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
 		auto.tik(dt, gas, rem, sturen, not te_voet and Input.is_action_pressed("turbo"))
@@ -248,7 +389,10 @@ func _land(grond: float) -> void:
 ## Tegen een muur of een boom: de auto wordt eruit geduwd en kaatst een beetje terug.
 func _bots() -> void:
 	for kant in [0.5, -0.5]:
-		var punt: Vector2 = auto.pos + auto.vooruit() * (Auto.LENGTE * 0.5 - BOTS_STRAAL) * signf(kant)
+		var punt: Vector2 = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - BOTS_STRAAL) * signf(kant)
+		if _bots_autos(auto, punt, true) > 14.0:
+			melding.emit("Boem!")
+		punt = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - BOTS_STRAAL) * signf(kant)
 		var duw := gebouwen.botsing(punt, BOTS_STRAAL, auto.hoogte)
 		if duw == Vector2.ZERO:
 			duw = natuur.botsing(punt, BOTS_STRAAL * 0.8, auto.hoogte)
@@ -269,7 +413,7 @@ func _bots() -> void:
 
 ## Het water in rijden kan niet (boten komen later): de auto stopt aan de waterkant.
 func _blijf_op_land(oud: Vector2) -> void:
-	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * Auto.LENGTE * 0.5
+	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * auto.lengte * 0.5
 	if Terrein.is_water(terrein.hoogte(neus) + 0.3):
 		auto.pos = oud
 		auto.snelheid *= -0.2

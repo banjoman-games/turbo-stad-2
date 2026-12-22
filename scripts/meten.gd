@@ -52,6 +52,7 @@ func _maak_fotos(hoek_graden: float) -> void:
 	a.hoogte = main.spel.terrein.hoogte(a.pos)
 	if "--lopen" in OS.get_cmdline_user_args():
 		main.spel.wissel_in_uit()
+	main.spel.zoek_zichtbare()
 	main.wereld_3d.zet_actief(true)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cam="):

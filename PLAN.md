@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 4a zijn klaar (gepusht). Volgende: stap 4b (geparkeerde auto's).**
+**Stap 1 t/m 4b zijn klaar (gepusht). Eerst een eerlijke FPS-meting (Godot dicht), dan stap 4c (voetgangers).**
+- 4b: ~300 geparkeerde auto's langs de straat (en soms bij een huisje buiten): gewone auto, sportwagen (snel), bestelbus (traag, zwaar) en taxi, elk met eigen maten en rijgedrag. Met E steel je ze; je oude auto blijft staan. Aangereden auto's glijden weg en draaien, naar hun gewicht. Alleen auto's in de buurt worden getekend (100/150/230 m).
 - 4a: met E (controller: LB) stap je uit en in. Turbo Tim loopt, en rent met spatie/Shift (controller: X). In 3D draai je met links/rechts, in 2D loop je de kant op die je indrukt. Botsen tegen muren, bomen en de auto; van een dak vallen kan; het water in niet. De camera komt te voet dichterbij.
 - 3d: bossen buiten de stad (loofbomen laag, dennen hoger op de berg), parken in de stad met bomen, bloemperken en bankjes, losse bomen in tuinen en velden. Tegen een stam bots je. In een bosje kun je rijden: je gaat langzamer en er staat "Verstopt!" in beeld (de politie van stap 8 gebruikt dat straks). In 2D worden kruinen boven de auto doorzichtig.
 - Gemeten (met Turbo Stad 1 tegelijk open, dus te laag en met veel ruis), 3c -> 3d: 3D Laag 70 -> 57-61, Middel 56 -> 48-49, Hoog 31 -> 24-29 FPS; 2D 118 -> 89-109 FPS. Geheugen +1 tot 3 MB.
@@ -104,7 +105,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
    - 3d. ✅ **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
 4. Te voet, in deelstappen:
    - 4a. ✅ **Uitstappen, lopen, rennen en instappen**.
-   - 4b. **Geparkeerde auto's** langs de straat, die je kunt stelen.
+   - 4b. ✅ **Geparkeerde auto's** langs de straat, die je kunt stelen.
    - 4c. **Voetgangers** op de stoep, die wegspringen als je eraan komt.
 5. Verkeer: auto's, stoplichten, bussen bij haltes.
 6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.

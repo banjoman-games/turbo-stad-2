@@ -1,0 +1,102 @@
+class_name Wagenpark
+extends RefCounted
+## Alle auto's in het spel (vaste seed): geparkeerd langs de straat, en af en toe bij een huisje.
+## Een rooster van 16 m maakt opzoeken snel. Verplaatst een auto, roep dan verplaatst() aan.
+
+const CEL := 16.0
+const PLEK := 4                     ## om de zoveel weg-punten (van 2 m) een parkeerplek
+const KANS_STAD := 0.3
+const KANS_BUITEN := 0.015
+const KANS_BOERDERIJ := 0.7
+const KLEUREN: Array[Color] = [Color(0.85, 0.12, 0.1), Color(0.15, 0.3, 0.75), Color(0.92, 0.92, 0.92),
+	Color(0.13, 0.13, 0.15), Color(0.55, 0.58, 0.62), Color(0.15, 0.5, 0.3), Color(0.95, 0.5, 0.1), Color(0.45, 0.75, 0.9)]
+const TAXI_GEEL := Color(1.0, 0.78, 0.05)
+
+var autos: Array[Auto] = []
+var _rooster := {}                  ## Vector2i -> Array[Auto]
+var _cel_van := {}                  ## Auto -> Vector2i
+var _wegen: Wegen
+var _gebouwen: Gebouwen
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(wegen: Wegen, gebouwen: Gebouwen, seed_getal := 41) -> void:
+	_wegen = wegen
+	_gebouwen = gebouwen
+	_rng.seed = seed_getal
+	for weg in wegen.wegen:
+		if weg.soort != Wegen.Soort.BERGWEG:
+			_langs(weg)
+	for g in gebouwen.gebouwen:
+		if g.soort == Gebouwen.Soort.BOERDERIJ and _rng.randf() < KANS_BOERDERIJ:
+			var langs := Vector2.from_angle(g.hoek)
+			_parkeer(g.pos + langs * (g.lagen[0].maat.x * 0.5 + 2.5), g.hoek + PI * 0.5, false)
+
+
+func voeg_toe(a: Auto) -> void:
+	autos.append(a)
+	verplaatst(a)
+
+
+func verwijder(a: Auto) -> void:
+	autos.erase(a)
+	_rooster[_cel_van[a]].erase(a)
+	_cel_van.erase(a)
+
+
+func verplaatst(a: Auto) -> void:
+	var nieuw := Vector2i((a.pos / CEL).floor())
+	var oud: Variant = _cel_van.get(a)
+	if oud == nieuw:
+		return
+	if oud != null:
+		_rooster[oud].erase(a)
+	if not _rooster.has(nieuw):
+		_rooster[nieuw] = []
+	_rooster[nieuw].append(a)
+	_cel_van[a] = nieuw
+
+
+## Alle auto's waarvan het midden (ongeveer) binnen r meter van p ligt.
+func rond(p: Vector2, r: float) -> Array[Auto]:
+	var uit: Array[Auto] = []
+	for cy in range(floori((p.y - r) / CEL), floori((p.y + r) / CEL) + 1):
+		for cx in range(floori((p.x - r) / CEL), floori((p.x + r) / CEL) + 1):
+			for a: Auto in _rooster.get(Vector2i(cx, cy), []):
+				if a.pos.distance_squared_to(p) < r * r:
+					uit.append(a)
+	return uit
+
+
+func _langs(weg: Wegen.Weg) -> void:
+	for i in range(PLEK, weg.punten.size() - PLEK, PLEK):
+		var p := weg.punten[i]
+		var stad := p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL
+		var voor := weg.punten[i + 1] - weg.punten[i - 1]
+		for kant: float in [-1.0, 1.0]:
+			if _rng.randf() < (KANS_STAD if stad else KANS_BUITEN):
+				# Rechts rijden, dus rechts van de weg staat de neus vooruit.
+				_parkeer(p + voor.orthogonal().normalized() * -kant * (weg.breedte * 0.5 + 1.45),
+					voor.angle() + (0.0 if kant > 0.0 else PI), stad)
+
+
+func _parkeer(p: Vector2, hoek: float, stad: bool) -> void:
+	var r := _rng.randf()
+	var soort := Auto.Soort.GEWOON
+	if r < 0.15:
+		soort = Auto.Soort.SPORT
+	elif r < 0.35:
+		soort = Auto.Soort.BESTEL
+	elif r < 0.5 and stad:
+		soort = Auto.Soort.TAXI
+	var a := Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else KLEUREN[_rng.randi() % KLEUREN.size()])
+	a.pos = p
+	a.hoogte = NAN          # Spel zet hem op de grond zodra je in de buurt komt
+	a.hoek = wrapf(hoek + _rng.randf_range(-0.04, 0.04), -PI, PI)
+	# Vrij van gebouwen, andere auto's en (zij)wegen? Kijk op drie punten: neus, midden, kont.
+	for k: float in [-1.0, 0.0, 1.0]:
+		var q := p + a.vooruit() * k * a.lengte * 0.5
+		if _wegen.afstand_tot_weg(q) < 1.0 or not _gebouwen.vrij(q, a.breedte * 0.5 + 0.1):
+			return
+	if rond(p, 6.5).is_empty():
+		voeg_toe(a)

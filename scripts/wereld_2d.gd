@@ -6,8 +6,9 @@ extends Node2D
 const PX := 10.0   ## pixels per meter
 
 var spel: Spel
-var _auto_node: Node2D
+var _autos: Autos2D
 var _schaduw_node: Node2D
+var _schaduw_van: Auto
 var _speler_node: Node2D
 var _camera: Camera2D
 var _grond: Grond2D
@@ -37,15 +38,15 @@ func start(s: Spel) -> void:
 	_schaduw_node = Node2D.new()
 	_schaduw_node.name = "AutoSchaduw"
 	_schaduw_node.draw.connect(func():
-		var l := Auto.LENGTE * PX
-		var b := Auto.BREEDTE * PX
+		var l := spel.auto.lengte * PX
+		var b := spel.auto.breedte * PX
 		_schaduw_node.draw_rect(Rect2(-l / 2, -b / 2, l, b), Color(0, 0, 0, 0.28)))
 	add_child(_schaduw_node)
 
-	_auto_node = Node2D.new()
-	_auto_node.name = "Auto"
-	_auto_node.draw.connect(_teken_auto.bind(_auto_node))
-	add_child(_auto_node)
+	_autos = Autos2D.new()
+	_autos.name = "Autos"
+	add_child(_autos)
+	_autos.start(spel)
 
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"
@@ -83,11 +84,15 @@ func _process(dt: float) -> void:
 	var a := spel.auto
 	# Hoe hoger boven de grond, hoe groter de auto en hoe verder de schaduw weg schuift.
 	var lucht := maxf(0.0, a.hoogte - spel.terrein.hoogte(a.pos))   # op een dak: groter, want dichterbij
-	_auto_node.position = a.pos * PX
-	_auto_node.rotation = a.hoek
-	_auto_node.scale = Vector2.ONE * (1.0 + minf(lucht, 15.0) * 0.04)
+	var auto_node := _autos.node(a)
+	auto_node.position = a.pos * PX
+	auto_node.rotation = a.hoek
+	auto_node.scale = Vector2.ONE * (1.0 + minf(lucht, 15.0) * 0.04)
 	_schaduw_node.position = a.pos * PX + Vector2(3, 3) + Vector2(1, 1) * lucht * PX * 0.5
 	_schaduw_node.rotation = a.hoek
+	if a != _schaduw_van:
+		_schaduw_van = a
+		_schaduw_node.queue_redraw()
 	_speler_node.visible = spel.te_voet
 	if spel.te_voet:
 		_speler_node.position = spel.speler.pos * PX
@@ -101,29 +106,6 @@ func _process(dt: float) -> void:
 	_natuur.focus = _grond.focus
 	_natuur.bereik = _grond.bereik
 	_natuur.zet_auto(spel.speler_pos())
-
-
-## De auto van bovenaf, met de neus naar rechts (+x).
-func _teken_auto(n: Node2D) -> void:
-	var l := Auto.LENGTE * PX
-	var b := Auto.BREEDTE * PX
-	var kleur := spel.auto.kleur
-	# wielen
-	for x in [-l * 0.3, l * 0.3]:
-		for y in [-b / 2 - 1, b / 2 - 5]:
-			n.draw_rect(Rect2(x - 6, y, 12, 6), Color(0.08, 0.08, 0.08))
-	# carrosserie
-	n.draw_rect(Rect2(-l / 2, -b / 2, l, b), kleur)
-	n.draw_rect(Rect2(-l / 2, -b / 2, l, b), kleur.darkened(0.4), false, 1.5)
-	# dak en ramen
-	n.draw_rect(Rect2(-l * 0.22, -b * 0.4, l * 0.4, b * 0.8), kleur.darkened(0.15))
-	n.draw_rect(Rect2(l * 0.18, -b * 0.38, l * 0.1, b * 0.76), Color(0.55, 0.75, 0.9))    # voorruit
-	n.draw_rect(Rect2(-l * 0.3, -b * 0.36, l * 0.08, b * 0.72), Color(0.45, 0.6, 0.75))   # achterruit
-	# lampen
-	n.draw_rect(Rect2(l / 2 - 3, -b / 2 + 2, 3, 5), Color(1, 0.95, 0.6))
-	n.draw_rect(Rect2(l / 2 - 3, b / 2 - 7, 3, 5), Color(1, 0.95, 0.6))
-	n.draw_rect(Rect2(-l / 2, -b / 2 + 2, 2, 5), Color(0.8, 0.05, 0.05))
-	n.draw_rect(Rect2(-l / 2, b / 2 - 7, 2, 5), Color(0.8, 0.05, 0.05))
 
 
 ## Het poppetje van bovenaf, met de neus naar rechts (+x): schoenen, schouders, handen, hoofd.

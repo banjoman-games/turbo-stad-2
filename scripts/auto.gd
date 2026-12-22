@@ -4,9 +4,16 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-const LENGTE := 4.4
-const BREEDTE := 2.0
+enum Soort {GEWOON, SPORT, BESTEL, TAXI}
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi"]
 
+var soort := Soort.GEWOON
+var lengte := 4.4
+var breedte := 2.0
+var massa := 1.2         ## ton: een zware auto duwt een lichte makkelijk weg
+var van_speler := false  ## hierin heb je al gereden (anders is instappen stelen)
+var glij := Vector2.ZERO ## een aangereden auto glijdt weg (m/s), los van zijn rijrichting
+var glij_draai := 0.0    ## en draait daarbij (rad/s)
 var pos := Vector2.ZERO
 var hoogte := 0.0        ## hoogte van de auto (meters); op de grond = grondhoogte. Gezet door Spel
 var vz := 0.0            ## verticale snelheid (m/s, omhoog = positief)
@@ -21,7 +28,7 @@ var turbo_actief := false
 var op_weg := true       ## naast de weg (gras, zand) ga je langzamer en glijd je meer
 var kleur := Color(0.85, 0.12, 0.1)
 
-# Rij-eigenschappen. Later krijgt elk autotype zijn eigen waarden.
+# Rij-eigenschappen van de gewone auto; _init past ze aan per soort.
 var max_snelheid := 32.0     ## ~115 km/u
 var turbo_snelheid := 44.0   ## ~160 km/u
 var versnelling := 11.0
@@ -31,6 +38,37 @@ var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var grip := 7.0              ## hoe snel het driften weer stopt
 const NAAST_WEG_SNELHEID := 0.75
 const NAAST_WEG_GRIP := 0.55
+
+
+func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
+	soort = s
+	kleur = k
+	match soort:
+		Soort.SPORT:       # snel, plakt aan de weg
+			lengte = 4.3
+			massa = 1.1
+			max_snelheid = 42.0
+			turbo_snelheid = 54.0
+			versnelling = 16.0
+			remkracht = 30.0
+			grip = 9.0
+		Soort.BESTEL:      # traag en zwaar
+			lengte = 5.3
+			breedte = 2.1
+			massa = 2.4
+			max_snelheid = 25.0
+			turbo_snelheid = 33.0
+			versnelling = 7.0
+			remkracht = 18.0
+			stuurkracht = 1.8
+			grip = 5.0
+		Soort.TAXI:        # iets vlotter dan gewoon
+			max_snelheid = 34.0
+			versnelling = 12.5
+
+
+func naam() -> String:
+	return NAMEN[soort]
 
 
 func vooruit() -> Vector2:

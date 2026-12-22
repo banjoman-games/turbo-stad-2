@@ -3,14 +3,12 @@ extends Node3D
 ## De 3D-weergave. 1 meter in de simulatie = 1 meter in 3D.
 ## Simulatie (x, y) met hoogte h wordt in 3D (x, h, y). De auto-modellen kijken met hun neus naar +x.
 
-## Kenney-automodel. Bestaat het bestand niet, dan bouwen we een eenvoudige auto in code.
-const AUTO_MODEL := "res://assets/autos/auto.glb"
-const AUTO_MODEL_DRAAI := 0.0   ## extra draaiing als het model niet naar +x kijkt
 const ZON_KRACHT := 0.9
 const ZON_SCHADUW_CORRECTIE := 0.33
 
 var spel: Spel
-var _auto_model: Node3D
+var _autos: Autos3D
+var _auto_model: Node3D              ## het model van spel.auto
 var _speler_model: Poppetje3D
 var _camera: Camera3D
 var _cam_hoek := 0.0
@@ -45,14 +43,16 @@ func start(s: Spel) -> void:
 	_natuur.name = "Natuur"
 	add_child(_natuur)
 	_natuur.start(spel.natuur)
-	_auto_model = _maak_auto()
-	add_child(_auto_model)
+	_autos = Autos3D.new()
+	_autos.name = "Autos"
+	add_child(_autos)
+	_autos.start(spel)
 	_speler_model = Poppetje3D.new()
 	_speler_model.name = "Speler"
 	add_child(_speler_model)
 	_speler_model.start(spel.speler)
 	_schaduwvlek = _maak_schaduwvlek()
-	_auto_model.add_child(_schaduwvlek)
+	_autos.add_child(_schaduwvlek)
 	_camera = Camera3D.new()
 	_camera.fov = 70.0
 	add_child(_camera)
@@ -101,6 +101,11 @@ func _process(dt: float) -> void:
 	_natuur.focus = volg_pos
 	_speler_model.visible = spel.te_voet
 	_natuur.camera_pos = _camera.position
+
+	_auto_model = _autos.node(a)
+	if _schaduwvlek.get_parent() != _auto_model:     # van auto gewisseld
+		_schaduwvlek.reparent(_auto_model, false)
+		_auto_normaal = spel.terrein.normaal(a.pos)
 
 	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
 	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
@@ -182,17 +187,10 @@ func _maak_omgeving() -> void:
 	add_child(_zon)
 
 
-func _materiaal(kleur: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = kleur
-	mat.roughness = 0.9
-	return mat
-
-
 ## Een donkere, zachte vlek onder de auto. Kost bijna niets, ook op de zwakke laptop.
 func _maak_schaduwvlek() -> MeshInstance3D:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(Auto.LENGTE * 1.25, Auto.BREEDTE * 1.4)
+	plane.size = Vector2(5.5, 2.8)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -210,52 +208,3 @@ func _maak_schaduwvlek() -> MeshInstance3D:
 	m.position.y = 0.03
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
-
-
-func _maak_auto() -> Node3D:
-	if ResourceLoader.exists(AUTO_MODEL):
-		var houder := Node3D.new()
-		var model: Node3D = (load(AUTO_MODEL) as PackedScene).instantiate()
-		model.rotation.y = AUTO_MODEL_DRAAI
-		houder.add_child(model)
-		return houder
-	return _reserve_auto()
-
-
-## Eenvoudige auto van blokjes, zolang er geen Kenney-model is.
-func _reserve_auto() -> Node3D:
-	var auto := Node3D.new()
-	var l := Auto.LENGTE
-	var b := Auto.BREEDTE
-	var kleur := spel.auto.kleur
-	_blok(auto, Vector3(l, 0.7, b), Vector3(0, 0.6, 0), kleur)                          # onderkant
-	_blok(auto, Vector3(l * 0.5, 0.55, b * 0.85), Vector3(-l * 0.05, 1.2, 0), kleur.darkened(0.1))   # cabine
-	_blok(auto, Vector3(0.05, 0.45, b * 0.75), Vector3(l * 0.2 + 0.01, 1.2, 0), Color(0.5, 0.7, 0.9))  # voorruit
-	_blok(auto, Vector3(0.05, 0.45, b * 0.75), Vector3(-l * 0.3 - 0.01, 1.2, 0), Color(0.4, 0.55, 0.7)) # achterruit
-	for z in [-b * 0.35, b * 0.35]:
-		_blok(auto, Vector3(0.05, 0.15, 0.3), Vector3(l / 2, 0.7, z), Color(1, 0.95, 0.7))   # koplamp
-		_blok(auto, Vector3(0.05, 0.15, 0.3), Vector3(-l / 2, 0.7, z), Color(0.8, 0.05, 0.05)) # achterlicht
-	var wiel := CylinderMesh.new()
-	wiel.top_radius = 0.35
-	wiel.bottom_radius = 0.35
-	wiel.height = 0.28
-	wiel.radial_segments = 12
-	wiel.material = _materiaal(Color(0.08, 0.08, 0.08))
-	for x in [-l * 0.3, l * 0.3]:
-		for z in [-b / 2, b / 2]:
-			var m := MeshInstance3D.new()
-			m.mesh = wiel
-			m.position = Vector3(x, 0.35, z)
-			m.rotation.x = PI / 2
-			auto.add_child(m)
-	return auto
-
-
-func _blok(ouder: Node3D, maat: Vector3, pos: Vector3, kleur: Color) -> void:
-	var box := BoxMesh.new()
-	box.size = maat
-	box.material = _materiaal(kleur)
-	var m := MeshInstance3D.new()
-	m.mesh = box
-	m.position = pos
-	ouder.add_child(m)

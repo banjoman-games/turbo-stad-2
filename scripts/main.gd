@@ -10,6 +10,8 @@ var in_3d := true
 
 
 func _ready() -> void:
+	Instellingen.veranderd.connect(_pas_instellingen_toe)
+	_pas_instellingen_toe()
 	wereld_2d.start(spel)
 	wereld_3d.start(spel)
 	hud.start(spel)
@@ -21,6 +23,11 @@ func _ready() -> void:
 		var meter: Node = preload("res://scripts/meten.gd").new()
 		meter.main = self
 		add_child(meter)
+
+
+func _pas_instellingen_toe() -> void:
+	spel.auto_afstand = Instellingen.auto_afstand
+	spel.zoek_zichtbare()
 
 
 func _unhandled_input(event: InputEvent) -> void:

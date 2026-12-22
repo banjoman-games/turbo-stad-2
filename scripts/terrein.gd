@@ -128,6 +128,14 @@ func chunk_hoogtes(c: Vector2i) -> PackedFloat32Array:
 	return uit
 
 
+## Is het landschap rond p al uitgerekend? (Zo niet, dan duurt hoogte() de eerste keer even.)
+func is_klaar(p: Vector2) -> bool:
+	_slot.lock()
+	var klaar := _cache.has(Vector2i(p / CHUNK))
+	_slot.unlock()
+	return klaar
+
+
 ## Hoogte op een willekeurig punt (tussen de rasterpunten in wordt geïnterpoleerd).
 func hoogte(p: Vector2) -> float:
 	var x := clampf(p.x, 0.0, GROOTTE - 0.001)
