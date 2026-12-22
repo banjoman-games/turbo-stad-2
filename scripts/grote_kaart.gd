@@ -1,0 +1,68 @@
+class_name GroteKaart
+extends Control
+## De kaart van het hele eiland (toets M). Het spel staat zolang stil.
+
+var spel: Spel
+var _kaart: Kaart
+
+
+func start(s: Spel, kaart: Kaart) -> void:
+	spel = s
+	_kaart = kaart
+	process_mode = PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	visible = false
+
+
+func open(aan: bool) -> void:
+	visible = aan
+	get_tree().paused = aan
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("kaart") or (visible and event.is_action_pressed("ui_cancel")):
+		if visible or not get_tree().paused:
+			open(not visible)
+			get_viewport().set_input_as_handled()
+
+
+func _draw() -> void:
+	if spel == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.1, 0.18, 0.94))
+	var zij := minf(size.y - 30.0, size.x - 300.0)
+	var hoek := Vector2((size.x - zij) * 0.5 + 110.0, (size.y - zij) * 0.5)
+	var schaal := zij / Terrein.GROOTTE
+	draw_texture_rect(_kaart.get_texture(), Rect2(hoek, Vector2.ONE * zij), false)
+	draw_rect(Rect2(hoek, Vector2.ONE * zij), Color.WHITE, false, 2.0)
+	for h in spel.buslijn.haltes:
+		draw_circle(hoek + h.pos * schaal, 4.0, Color.WHITE)
+		draw_circle(hoek + h.pos * schaal, 3.0, Buslijn.KLEUR)
+	for g in Gebieden.LIJST:
+		_tekst(hoek + (g[1] as Vector2) * schaal, g[0], 19, true)
+	if spel.gebouwen.winkelcentrum:
+		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
+	if spel.te_voet:
+		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
+	Minikaart.teken_pijl(self, hoek + spel.speler_pos() * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
+	# Uitleg links
+	_tekst(Vector2(24, 60), "Turbo Stad", 34)
+	Minikaart.teken_pijl(self, Vector2(36, 110), 0.0, 10.0)
+	_tekst(Vector2(60, 116), "Hier ben jij", 17)
+	Minikaart.teken_letter(self, Vector2(36, 145), "P", Color(0.9, 0.2, 0.35))
+	_tekst(Vector2(60, 151), "City Platzak", 17)
+	Minikaart.teken_letter(self, Vector2(36, 180), "A", spel.auto.kleur.darkened(0.1))
+	_tekst(Vector2(60, 186), "Jouw auto", 17)
+	draw_circle(Vector2(36, 215), 5.0, Color.WHITE)
+	draw_circle(Vector2(36, 215), 3.8, Buslijn.KLEUR)
+	_tekst(Vector2(60, 221), "Bushalte", 17)
+	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
+
+
+func _tekst(p: Vector2, tekst: String, grootte: int, midden := false) -> void:
+	var font := ThemeDB.fallback_font
+	if midden:
+		p.x -= font.get_string_size(tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, grootte).x * 0.5
+	draw_string_outline(font, p, tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, grootte, 6, Color(0, 0, 0, 0.85))
+	draw_string(font, p, tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, grootte)

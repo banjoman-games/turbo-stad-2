@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Snelheidsmeter en een korte hint. Wordt later uitgebreid (minikaart, geld, sterren).
+## Snelheidsmeter, hint, minikaart, grote kaart en de naam van het gebied. Later ook geld en sterren.
 
 var spel: Spel
 var _snelheid: Label
@@ -9,6 +9,13 @@ var _meter: Label
 var _melding: Label
 var _meter_tijd := 0.0
 var _melding_tijd := 0.0
+var _hint_tijd := 15.0           ## de uitleg bovenaan verdwijnt na een tijdje
+var _gebied: Label
+var _gebied_naam := ""
+var _gebied_nieuw := ""
+var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam in beeld
+var _gebied_tijd := 0.0
+var grote_kaart: GroteKaart
 
 
 func start(s: Spel) -> void:
@@ -34,6 +41,29 @@ func start(s: Spel) -> void:
 	_melding.anchor_right = 0.5
 	_melding.grow_horizontal = Control.GROW_DIRECTION_BOTH
 
+	# Naam van het gebied, groot in beeld als je er binnenrijdt
+	_gebied = _label(46, Vector2(0, -190), HORIZONTAL_ALIGNMENT_CENTER)
+	_gebied.anchor_left = 0.5
+	_gebied.anchor_right = 0.5
+	_gebied.anchor_top = 1.0
+	_gebied.anchor_bottom = 1.0
+	_gebied.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_gebied.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
+	_gebied.modulate.a = 0.0
+
+	var kaart := Kaart.new()
+	kaart.name = "Kaart"
+	add_child(kaart)
+	kaart.start(spel)
+	var mini := Minikaart.new()
+	mini.name = "Minikaart"
+	add_child(mini)
+	mini.start(spel, kaart)
+	grote_kaart = GroteKaart.new()
+	grote_kaart.name = "GroteKaart"
+	add_child(grote_kaart)
+	grote_kaart.start(spel, kaart)
+
 	Instellingen.veranderd.connect(_werk_meter_bij.bind(true))
 	_werk_meter_bij(true)
 
@@ -46,12 +76,15 @@ func melding(tekst: String) -> void:
 
 
 func zet_weergave(naam: String) -> void:
-	_info.text = "Weergave: %s   (E = in/uitstappen,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
+	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
 
 
 func _process(dt: float) -> void:
 	if spel == null:
 		return
+	_toon_gebied(dt)
+	_hint_tijd -= dt
+	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
 	_meter_tijd -= dt
 	if _meter_tijd <= 0.0:
 		_werk_meter_bij(false)
@@ -70,6 +103,20 @@ func _process(dt: float) -> void:
 	if spel.in_bosje:
 		tekst = "Verstopt!   " + tekst
 	_snelheid.text = tekst
+
+
+func _toon_gebied(dt: float) -> void:
+	var naam := Gebieden.naam(spel.speler_pos())
+	if naam != _gebied_nieuw:
+		_gebied_nieuw = naam
+		_gebied_teller = 0.0
+	_gebied_teller += dt
+	if naam != _gebied_naam and _gebied_teller > 1.2:
+		_gebied_naam = naam
+		_gebied.text = naam
+		_gebied_tijd = 3.5
+	_gebied_tijd = maxf(0.0, _gebied_tijd - dt)
+	_gebied.modulate.a = clampf(minf(_gebied_tijd, (3.5 - _gebied_tijd) * 3.0), 0.0, 1.0)
 
 
 func _werk_meter_bij(_meteen: bool) -> void:

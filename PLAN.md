@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 5 zijn klaar (gepusht). Volgende: stap 6 (minikaart, grote kaart, gebiedsnamen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 6 zijn klaar (gepusht). Volgende: stap 7 (startmenu, opslaan, pauze, instellingen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 6: ronde minikaart (draait mee in 3D), grote kaart (M, controller Back; het spel staat dan stil) en gebiedsnamen in beeld: Hoogbouwhausen, Rijtjesdorp, Villa Vervelingen, Mount Puf, Meer van Minder, Boskop-Bibber, Verstopwoud, Niksveld. Gemeten: 3D 97 / 75 / 36, 2D 96 FPS.
 - 5c: buslijn 1 met 3 bussen, een ronde van 1,5 km en 9 haltes met bushokje en naam. Mensen wachten, stappen in en uit. Je kunt de bus ook stelen ("stadsbus"). Gemeten: 3D 105 / 80 / 37, 2D 102 FPS.
 - 5b: stoplichten bij 21 kruispunten in de stad (waar een hoofdweg langs komt), met stopstrepen. Verkeer en voetgangers wachten op groen; jij mag door rood (politie komt bij stap 8). Voetgangers lopen de hoek om zonder het plein op te gaan. Gemeten: 3D 105 / 78 / 36, 2D 109 FPS.
 - 5a: rijdend verkeer (Laag 10, Middel 17, Hoog 24; buiten de stad minder). Rijdt rechts, remt voor bochten, houdt afstand, stopt voor mensen en voor jou, wacht op zijn beurt bij kruispunten en rijdt om een lege auto heen. Te stelen als hij (bijna) stilstaat: de bestuurder stapt mopperend uit. Gemeten (Godot dicht): 3D 107 / 80 / 36, 2D 122 FPS.
@@ -116,7 +117,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
    - 5a. ✅ **Rijdende auto's** die elkaar, voetgangers en jou ontwijken.
    - 5b. ✅ **Stoplichten** bij de grote kruispunten.
    - 5c. ✅ **Bussen** met haltes.
-6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.
+6. ✅ HUD, minikaart, grote kaart en gebiedsnamen in beeld.
 7. Startmenu, 3 opslagvakken, pauzemenu, instellingen.
 
 **Deel B – Een levende stad**

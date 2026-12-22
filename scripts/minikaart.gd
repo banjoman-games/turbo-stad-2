@@ -1,0 +1,106 @@
+class_name Minikaart
+extends Control
+## Ronde minikaart linksonder. In 3D draait hij mee (jouw rijrichting is boven), in 2D is het noorden boven.
+
+const MAAT := 190.0
+const STRAAL := 130.0               ## zoveel meter zie je om je heen
+
+const SHADER := """
+shader_type canvas_item;
+uniform sampler2D kaart : filter_linear, repeat_disable;
+uniform vec2 midden;                // in meters
+uniform float draai;
+uniform float straal;
+uniform float grootte;
+
+void fragment() {
+	vec2 q = (UV - 0.5) * 2.0;
+	float r = length(q);
+	float c = cos(draai);
+	float s = sin(draai);
+	vec2 p = (midden + vec2(q.x * c - q.y * s, q.x * s + q.y * c) * straal) / grootte;
+	vec3 kleur = texture(kaart, p).rgb;
+	if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) kleur = vec3(0.1, 0.3, 0.55);
+	kleur = mix(kleur, vec3(0.08), smoothstep(0.93, 0.95, r));
+	COLOR = vec4(kleur, 0.95 * (1.0 - smoothstep(0.98, 1.0, r)));
+}
+"""
+
+var spel: Spel
+var _mat := ShaderMaterial.new()
+var _tekens := Control.new()
+var _draai := 0.0
+
+
+func start(s: Spel, kaart: Kaart) -> void:
+	spel = s
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	offset_left = 18.0
+	offset_right = 18.0 + MAAT
+	offset_top = -18.0 - MAAT
+	offset_bottom = -18.0
+	var vlak := ColorRect.new()
+	vlak.set_anchors_preset(PRESET_FULL_RECT)
+	vlak.mouse_filter = MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = SHADER
+	_mat.shader = sh
+	_mat.set_shader_parameter("kaart", kaart.get_texture())
+	_mat.set_shader_parameter("straal", STRAAL)
+	_mat.set_shader_parameter("grootte", Terrein.GROOTTE)
+	vlak.material = _mat
+	add_child(vlak)
+	_tekens.set_anchors_preset(PRESET_FULL_RECT)
+	_tekens.mouse_filter = MOUSE_FILTER_IGNORE
+	_tekens.draw.connect(_teken)
+	add_child(_tekens)
+
+
+func _process(_dt: float) -> void:
+	if spel == null or not is_visible_in_tree():
+		return
+	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek
+	_draai = 0.0 if spel.van_boven else kijk + PI * 0.5
+	_mat.set_shader_parameter("midden", spel.speler_pos())
+	_mat.set_shader_parameter("draai", _draai)
+	_tekens.queue_redraw()
+
+
+## Waar op de minikaart ligt p? Te ver weg: op de rand.
+func _plek(p: Vector2, op_de_rand := false) -> Vector2:
+	var q := (p - spel.speler_pos()).rotated(-_draai) / STRAAL
+	if op_de_rand and q.length() > 0.88:
+		q = q.normalized() * 0.88
+	return (q * 0.5 + Vector2(0.5, 0.5)) * MAAT
+
+
+func _teken() -> void:
+	for h in spel.buslijn.haltes:
+		var p := _plek(h.pos)
+		if p.distance_to(Vector2.ONE * MAAT * 0.5) < MAAT * 0.45:
+			_tekens.draw_circle(p, 4.0, Color.WHITE)
+			_tekens.draw_circle(p, 3.0, Buslijn.KLEUR)
+	if spel.gebouwen.winkelcentrum:
+		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
+	if spel.te_voet:
+		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
+	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek
+	teken_pijl(_tekens, Vector2.ONE * MAAT * 0.5, kijk - _draai, 9.0)
+	_tekens.draw_string_outline(ThemeDB.fallback_font, _plek(spel.speler_pos() + Vector2(0, -STRAAL * 0.86)) + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color.BLACK)
+	_tekens.draw_string(ThemeDB.fallback_font, _plek(spel.speler_pos() + Vector2(0, -STRAAL * 0.86)) + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+
+
+static func teken_pijl(op: CanvasItem, p: Vector2, hoek: float, maat: float) -> void:
+	var punten := PackedVector2Array([Vector2(1.2, 0), Vector2(-0.8, 0.8), Vector2(-0.4, 0), Vector2(-0.8, -0.8)])
+	for i in 4:
+		punten[i] = p + punten[i].rotated(hoek) * maat
+	op.draw_colored_polygon(punten, Color(1.0, 0.95, 0.2))
+	punten.append(punten[0])
+	op.draw_polyline(punten, Color.BLACK, 1.5, true)
+
+
+static func teken_letter(op: CanvasItem, p: Vector2, letter: String, kleur: Color) -> void:
+	op.draw_circle(p, 9.0, Color.WHITE)
+	op.draw_circle(p, 7.5, kleur)
+	op.draw_string(ThemeDB.fallback_font, p + Vector2(-4.5, 5), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)

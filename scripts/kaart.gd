@@ -1,0 +1,87 @@
+class_name Kaart
+extends SubViewport
+## Tekent het hele eiland één keer als plaatje (1 pixel = 1 meter), voor de minikaart en de grote kaart.
+## De hoogtes worden in de achtergrond uitgerekend; tot die tijd is de kaart alleen wegen op groen.
+
+const STAP := 4                     ## meters per hoogte-punt
+const N := int(Terrein.GROOTTE) / STAP
+
+var _spel: Spel
+var _taak := -1
+var _pixels := PackedByteArray()
+var _land: ImageTexture
+var _tekenaar := Node2D.new()
+
+
+func start(spel: Spel) -> void:
+	_spel = spel
+	size = Vector2i(int(Terrein.GROOTTE), int(Terrein.GROOTTE))
+	disable_3d = true
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+	_tekenaar.draw.connect(_teken)
+	add_child(_tekenaar)
+	_taak = WorkerThreadPool.add_task(_reken, false, "kaart")
+
+
+func _process(_dt: float) -> void:
+	if _taak >= 0 and WorkerThreadPool.is_task_completed(_taak):
+		WorkerThreadPool.wait_for_task_completion(_taak)
+		_taak = -1
+		_land = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGB8, _pixels))
+		_pixels = PackedByteArray()
+		_tekenaar.queue_redraw()
+		render_target_update_mode = SubViewport.UPDATE_ONCE
+		set_process(false)
+
+
+func _exit_tree() -> void:
+	if _taak >= 0:
+		WorkerThreadPool.wait_for_task_completion(_taak)
+
+
+## In een achtergrond-thread: kleuren net als in de 2D-weergave, met schaduw op de heuvels.
+func _reken() -> void:
+	var h := PackedFloat32Array()
+	h.resize((N + 1) * (N + 1))
+	for j in N + 1:
+		for i in N + 1:
+			h[j * (N + 1) + i] = _spel.terrein.ruw(Vector2(i, j) * STAP)
+	_pixels.resize(N * N * 3)
+	for j in N:
+		for i in N:
+			var k := j * (N + 1) + i
+			var hx := (h[k + 1] - h[k]) / STAP
+			var hy := (h[k + N + 1] - h[k]) / STAP
+			var c: Color
+			if h[k] < 0.0:
+				c = Color(0.3, 0.62, 0.75).lerp(Color(0.1, 0.3, 0.55), clampf(-h[k] / 6.0, 0.0, 1.0))
+			else:
+				c = Terrein.kleur(h[k], Vector2(hx, hy).length()) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
+			_pixels[(j * N + i) * 3] = clampi(int(c.r * 255.0), 0, 255)
+			_pixels[(j * N + i) * 3 + 1] = clampi(int(c.g * 255.0), 0, 255)
+			_pixels[(j * N + i) * 3 + 2] = clampi(int(c.b * 255.0), 0, 255)
+
+
+func _teken() -> void:
+	var alles := Rect2(Vector2.ZERO, Vector2.ONE * Terrein.GROOTTE)
+	if _land:
+		_tekenaar.draw_texture_rect(_land, alles, false)
+	else:
+		_tekenaar.draw_rect(alles, Color(0.33, 0.52, 0.25))
+	for keer in 2:                         # eerst alle randen, dan al het wegdek
+		for w in _spel.wegen.wegen:
+			var hoofd := w.soort == Wegen.Soort.HOOFDWEG
+			var kleur := Color(0.2, 0.2, 0.22) if keer == 0 else (Color(1.0, 0.9, 0.55) if hoofd else Color(0.95, 0.95, 0.93))
+			_tekenaar.draw_polyline(w.punten, kleur, w.breedte + (5.0 if keer == 0 else 1.0))
+		for k in _spel.wegen.kruispunten:
+			if keer == 1:
+				_tekenaar.draw_circle(k.pos, 5.5, Color(1.0, 0.9, 0.55))
+	for g in _spel.gebouwen.gebouwen:
+		var l := g.lagen[0]
+		var kleur := Color(0.9, 0.25, 0.4) if g.soort == Gebouwen.Soort.WINKELCENTRUM else Color(0.62, 0.58, 0.55)
+		if l.rond:
+			_tekenaar.draw_circle(l.pos, l.maat.x * 0.5, kleur)
+		else:
+			_tekenaar.draw_set_transform(l.pos, l.hoek)
+			_tekenaar.draw_rect(Rect2(-l.maat * 0.5, l.maat), kleur)
+			_tekenaar.draw_set_transform(Vector2.ZERO)
