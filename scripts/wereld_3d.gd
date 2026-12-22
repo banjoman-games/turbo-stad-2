@@ -209,11 +209,11 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.trein == null and (spel.te_voet or a.tweewieler)
+	_speler_model.visible = spel.trein == null and (spel.te_voet or a.open)
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
-	_speler_model.op = _auto_model if a.tweewieler and not spel.te_voet else null
+	_speler_model.op = _auto_model if a.open and not spel.te_voet else null
 	_speler_model.op_auto = a
 	if _schaduwvlek.get_parent() != _auto_model:     # van auto gewisseld
 		_schaduwvlek.reparent(_auto_model, false)

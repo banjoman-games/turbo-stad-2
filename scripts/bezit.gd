@@ -7,7 +7,7 @@ signal veranderd
 signal overgespoten(a: Auto)
 
 const PRIJZEN := {Auto.Soort.FIETS: 60, Auto.Soort.SCOOTER: 180, Auto.Soort.GEWOON: 400, Auto.Soort.TAXI: 450,
-	Auto.Soort.BESTEL: 500, Auto.Soort.SPORT: 1200, Auto.Soort.BUS: 1500, Auto.Soort.POLITIE: 1400,
+	Auto.Soort.BESTEL: 500, Auto.Soort.SPORT: 1200, Auto.Soort.BUS: 1500, Auto.Soort.BUGGY: 800, Auto.Soort.SNEEUWSCOOTER: 700, Auto.Soort.POLITIE: 1400,
 	Auto.Soort.BOOT: 900, Auto.Soort.HELI: 2500, Auto.Soort.VLIEGTUIG: 3000}
 const UPGRADE_PRIJS := 150          ## keer het nieuwe niveau
 const SPUIT_PRIJS := 60

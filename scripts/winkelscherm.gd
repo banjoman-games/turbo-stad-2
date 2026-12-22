@@ -223,7 +223,7 @@ func _vul_tickets() -> void:
 
 
 func _vul_autozaak() -> void:
-	var soorten := Bezit.PRIJZEN.keys().filter(func(s): return not s in [Auto.Soort.POLITIE, Auto.Soort.BOOT, Auto.Soort.HELI, Auto.Soort.VLIEGTUIG])
+	var soorten := Bezit.PRIJZEN.keys().filter(func(s): return not s in [Auto.Soort.POLITIE, Auto.Soort.BOOT, Auto.Soort.HELI, Auto.Soort.VLIEGTUIG, Auto.Soort.SNEEUWSCOOTER])
 	_vul_verkoop(soorten, true)
 
 

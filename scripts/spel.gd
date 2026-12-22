@@ -56,6 +56,7 @@ var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonde
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
 var fietsplekken: Array = []       ## [plek, hoek]: hier staan fietsen en scooters
+var leenplekken: Array[Vector2] = []   ## hier staan de sneeuwscooters en buggy's
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
 var _moet_naar_bureau := false
 var te_voet := false               ## false = de speler zit in de auto
@@ -86,6 +87,7 @@ func _init() -> void:
 	speler = team.maak("tim")
 	missies = Missies.new(self)
 	_zoek_fietsplekken()
+	_zoek_leenplekken()
 
 
 func _ready() -> void:
@@ -100,6 +102,7 @@ func _ready() -> void:
 	wagenpark.vul_vliegveld()
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
+	wagenpark.vul_verre_landen(leenplekken)
 	zoek_zichtbare()
 
 
@@ -122,6 +125,21 @@ func _zoek_fietsplekken() -> void:
 				for k: float in [-1.0, 0.0, 1.0]:
 					fietsplekken.append([p + opzij * k, hoek])
 				break
+
+
+## In de verre landen: bij het vliegveld (twee), het dorp, het meer en de berg.
+func _zoek_leenplekken() -> void:
+	for land in VerreLanden.LANDEN:
+		for q: Vector2 in [VerreLanden.TERMINAL + Vector2(15, -12), VerreLanden.TERMINAL + Vector2(15, -18), VerreLanden.DORP + Vector2(0, 28),
+				VerreLanden.MEER + Vector2(-72, -8), VerreLanden.BERG + Vector2(-88, 20)]:
+			var midden := VerreLanden.plek(land, q)
+			for i in 20 * 12:
+				var p := midden + Vector2.from_angle(i * TAU / 12.0) * (i / 12) * 1.5
+				var h := terrein.bereken(p.x, p.y)
+				if wegen.afstand_tot_weg(p) > 2.5 and h > 1.0 and gebouwen.vrij(p, 2.4) and natuur.botsing(p, 2.0, h) == Vector2.ZERO \
+						and wagenpark.rond(p, 5.0).is_empty() and leenplekken.all(func(l): return l.distance_to(p) > 5.0):
+					leenplekken.append(p)
+					break
 
 
 func _fiets_past(p: Vector2) -> bool:
@@ -236,6 +254,7 @@ func reis(land: int) -> void:
 		klimaat.uur -= 24.0
 		klimaat.dag += 1
 	klimaat.naar_land(land)
+	wagenpark.vul_verre_landen(leenplekken)      # weggehaald? Dan staat er weer een nieuwe
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	voetgangers.mensen.clear()
@@ -346,6 +365,7 @@ func begin(d: Dictionary) -> void:
 	wagenpark.vul_vliegveld()
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
+	wagenpark.vul_verre_landen(leenplekken)
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
@@ -741,7 +761,7 @@ func _tik_auto(dt: float) -> void:
 		var v := auto.vooruit() * (auto.lengte * 0.5)
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
-		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos)
+		auto.op_weg = auto.terrein or wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos)
 		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and not auto.vliegt and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:

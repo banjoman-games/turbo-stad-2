@@ -95,7 +95,7 @@ func _process(dt: float) -> void:
 ## Op de fiets (trappen) of scooter (benen naar voren), handen aan het stuur.
 func _zit(dt: float) -> void:
 	var fiets := op_auto.soort == Auto.Soort.FIETS
-	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.42, 0.0, 0)) * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
+	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.45, -0.18, 0) if op_auto.soort == Auto.Soort.BUGGY else Vector3(-0.42, 0.0, 0)) * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
 	_trap = wrapf(_trap + op_auto.snelheid * dt * 1.3, 0.0, TAU)
 	for i in 2:
 		var kant := 1.0 if i == 0 else -1.0

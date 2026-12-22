@@ -36,7 +36,7 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
-		var bezig := (a.vliegt or a.vaart or a.tweewieler) and a == spel.auto and not spel.te_voet
+		var bezig := (a.vliegt or a.vaart or a.open) and a == spel.auto and not spel.te_voet
 		if a.zwaailicht or bezig or a == _bezig:      # ook nog één keer als je net uitstapt
 			n.queue_redraw()
 			if bezig:
@@ -86,6 +86,33 @@ func _teken_tweewieler(n: Node2D, a: Auto) -> void:
 		Voetgangers2D.teken(n, spel.speler, Vector2(-2, 0), 0.0)
 
 
+func _teken_sneeuwscooter(n: Node2D, a: Auto) -> void:
+	for y: float in [-4.6, 4.6]:
+		n.draw_line(Vector2(3, y), Vector2(15, y), a.kleur.darkened(0.3), 1.8)            # ski's
+	n.draw_rect(Rect2(-13, -2.8, 16, 5.6), ZWART)                                             # rupsband
+	n.draw_rect(Rect2(-11, -2, 11, 4), a.kleur.darkened(0.25))
+	n.draw_colored_polygon(PackedVector2Array([Vector2(1, -4), Vector2(9, -3.4), Vector2(12, 0), Vector2(9, 3.4), Vector2(1, 4)]), a.kleur)
+	n.draw_line(Vector2(3, -3), Vector2(3, 3), Color(0.55, 0.75, 0.9), 1.6)
+	n.draw_line(Vector2(1.5, -4), Vector2(1.5, 4), Color(0.3, 0.3, 0.33), 1.2)
+	if a == spel.auto and not spel.te_voet:
+		Voetgangers2D.teken(n, spel.speler, Vector2(-4, 0), 0.0)
+
+
+func _teken_buggy(n: Node2D, a: Auto) -> void:
+	for x: float in [-11.0, 11.5]:
+		n.draw_line(Vector2(x, -8), Vector2(x, 8), Color(0.35, 0.36, 0.4), 1.4)
+		for y: float in [-10.0, 7.0]:
+			n.draw_rect(Rect2(x - 4.6, y, 9.2, 3.0), ZWART)
+	n.draw_rect(Rect2(-14.5, -6, 28, 12), Color(0.16, 0.16, 0.18))
+	n.draw_colored_polygon(PackedVector2Array([Vector2(5, -5.4), Vector2(12, -4.4), Vector2(16, -2.5), Vector2(16, 2.5), Vector2(12, 4.4), Vector2(5, 5.4)]), a.kleur)
+	n.draw_rect(Rect2(-15, -4, 7, 8), Color(0.4, 0.41, 0.45))
+	if a == spel.auto and not spel.te_voet:
+		Voetgangers2D.teken(n, spel.speler, Vector2(-3, 0), 0.0)
+	n.draw_rect(Rect2(-7, -6.8, 9.5, 13.6), a.kleur, false, 1.2)                              # rolkooi
+	for y: float in [-3.8, 3.8]:
+		n.draw_circle(Vector2(15, y), 1.2, Color(1, 0.95, 0.6))
+
+
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
 	var draait := a == spel.auto and not spel.te_voet
 	var t := Time.get_ticks_msec() * 0.023
@@ -115,6 +142,12 @@ func _teken_vlieger(n: Node2D, a: Auto) -> void:
 func _teken(n: Node2D, a: Auto) -> void:
 	if a.vliegt:
 		_teken_vlieger(n, a)
+		return
+	if a.soort == Auto.Soort.SNEEUWSCOOTER:
+		_teken_sneeuwscooter(n, a)
+		return
+	if a.soort == Auto.Soort.BUGGY:
+		_teken_buggy(n, a)
 		return
 	if a.tweewieler:
 		_teken_tweewieler(n, a)

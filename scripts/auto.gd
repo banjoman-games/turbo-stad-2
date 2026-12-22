@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy"]
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
@@ -23,6 +23,9 @@ var in_lucht := false
 var vliegt := false      ## vliegtuig of heli
 var vaart := false       ## boot: alleen op het water
 var tweewieler := false  ## fiets of scooter: je ziet wie erop zit, en je kunt eraf vallen
+var open := false        ## je ziet de bestuurder zitten (tweewielers en de buggy)
+var terrein := false     ## net zo snel naast de weg als erop
+var grip_hulp := 1.0     ## rupsband of noppen: zoveel beter in regen en sneeuw
 var klap := 0.0          ## hoe hard de laatste landing was (m/s), voor het naveren in 3D
 var klap_teller := 0     ## telt landingen, zodat de weergave een nieuwe landing herkent
 var hoek := 0.0
@@ -145,9 +148,37 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			stuurkracht = 2.7
 			draai_vanaf = 3.5
 			grip = 11.0
+		Soort.SNEEUWSCOOTER:   # ski's voor, rupsband achter: thuis in de sneeuw
+			tweewieler = true
+			terrein = true
+			grip_hulp = 1.9
+			lengte = 2.6
+			breedte = 1.1
+			massa = 0.5
+			max_snelheid = 25.0
+			turbo_snelheid = 34.0
+			versnelling = 11.0
+			remkracht = 20.0
+			max_achteruit = 3.0
+			stuurkracht = 2.5
+			draai_vanaf = 4.0
+			grip = 8.0
+		Soort.BUGGY:       # licht, met grote wielen
+			open = true
+			terrein = true
+			grip_hulp = 1.2
+			lengte = 3.5
+			massa = 0.9
+			max_snelheid = 29.0
+			turbo_snelheid = 40.0
+			versnelling = 13.0
+			remkracht = 22.0
+			stuurkracht = 2.5
+			grip = 5.5                 # lekker driften
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5
+	open = open or tweewieler
 	_fabriek = [max_snelheid, turbo_snelheid, versnelling, remkracht, grip]
 
 
@@ -226,6 +257,7 @@ func tik_lucht(dt: float, sturen: float) -> void:
 func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	stuur = move_toward(stuur, sturen, dt * 5.0)
 	turbo_actief = turbo and gas > 0.1
+	var houvast := minf(1.0, weg_grip * grip_hulp)
 	var top := turbo_snelheid if turbo_actief else max_snelheid
 	if vaart:
 		top *= vaar_talent
@@ -237,7 +269,7 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	elif gas > 0.0:
 		snelheid += remkracht * gas * dt            # achteruit rijden en gas geven = remmen
 	elif rem > 0.0 and snelheid > 0.5:
-		snelheid = move_toward(snelheid, 0.0, remkracht * lerpf(0.35, 1.0, weg_grip) * rem * dt)
+		snelheid = move_toward(snelheid, 0.0, remkracht * lerpf(0.35, 1.0, houvast) * rem * dt)
 	elif rem > 0.0:
 		snelheid = move_toward(snelheid, -max_achteruit, versnelling * 0.6 * rem * dt)
 	else:
@@ -253,6 +285,6 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 
 	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.
 	zijslip -= stuur * stuur_factor * snelheid * 0.3 * dt
-	zijslip -= zijslip * minf(1.0, grip * stuur_talent * weg_grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
+	zijslip -= zijslip * minf(1.0, grip * stuur_talent * houvast * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
 
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt

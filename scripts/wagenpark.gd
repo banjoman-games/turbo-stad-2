@@ -74,6 +74,22 @@ func vul_fietsen(plekken: Array) -> void:
 		voeg_toe(a)
 
 
+## Sneeuwscooters in Brrrland en buggy's in Zandbak. Ze zijn te leen, dus instappen is geen stelen.
+func vul_verre_landen(plekken: Array) -> void:
+	for i in plekken.size():
+		var p: Vector2 = plekken[i]
+		if not rond(p, 4.0).is_empty():
+			continue
+		var koud := VerreLanden.van(p) == VerreLanden.Land.BRRRLAND
+		var a := Auto.new(Auto.Soort.SNEEUWSCOOTER if koud else Auto.Soort.BUGGY,
+				[Color(0.9, 0.2, 0.15), Color(0.98, 0.72, 0.1), Color(0.15, 0.6, 0.85), Color(0.35, 0.75, 0.25)][i % 4])
+		a.pos = p
+		a.hoek = i * 1.3
+		a.hoogte = NAN
+		a.van_speler = true
+		voeg_toe(a)
+
+
 func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color) -> void:
 	if not rond(p, 8.0).is_empty():
 		return

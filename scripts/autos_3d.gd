@@ -170,11 +170,18 @@ func _bouw(a: Auto) -> Mesh:
 	if a.tweewieler:
 		if a.soort == Auto.Soort.FIETS:
 			_bouw_fiets(st, k)
+		elif a.soort == Auto.Soort.SNEEUWSCOOTER:
+			_bouw_sneeuwscooter(st, k)
 		else:
 			_bouw_scooter(st, k)
 		var twee := st.commit()
 		twee.surface_set_material(0, _materiaal)
 		return twee
+	if a.soort == Auto.Soort.BUGGY:
+		_bouw_buggy(st, k)
+		var buggy := st.commit()
+		buggy.surface_set_material(0, _materiaal)
+		return buggy
 	if a.vaart:
 		_bouw_boot(st, k)
 		var boot := st.commit()
@@ -299,6 +306,45 @@ func _bouw_scooter(st: SurfaceTool, k: Color) -> void:
 		_kist(st, 1.18, 1.27, Vector4(0.27, 0.29, 0.27, 0.29), 0.06, 0.06, ZWART, ZWART, zij * 0.24)
 
 
+func _bouw_sneeuwscooter(st: SurfaceTool, k: Color) -> void:
+	_kist(st, 0.0, 0.32, Vector4(-1.15, 0.25, -1.3, 0.35), 0.26, 0.26, ZWART, ZWART)                 # rupsband
+	_kist(st, 0.32, 0.66, Vector4(-1.25, 0.2, -1.2, 0.1), 0.3, 0.22, k.darkened(0.25), k)
+	_kist(st, 0.66, 0.8, Vector4(-1.15, 0.0, -1.1, -0.1), 0.2, 0.17, ZWART, ZWART)                   # zadel
+	_kist(st, 0.24, 0.72, Vector4(0.1, 1.2, 0.15, 0.85), 0.42, 0.3, k, k)                            # motorkap
+	_kist(st, 0.72, 1.12, Vector4(0.42, 0.62, 0.26, 0.34), 0.28, 0.22, GLAS, GLAS)                   # ruitje
+	_kist(st, 0.94, 0.99, Vector4(0.12, 0.18, 0.12, 0.18), 0.36, 0.36, ZWART, ZWART)                 # stuur
+	_kist(st, 0.48, 0.6, Vector4(1.02, 1.1, 0.94, 1.0), 0.16, 0.14, LAMP, LAMP)
+	_kist(st, 0.52, 0.62, Vector4(-1.28, -1.22, -1.26, -1.2), 0.14, 0.14, ACHTERLICHT, ACHTERLICHT)
+	for zij: float in [-1.0, 1.0]:
+		_kist(st, 0.0, 0.06, Vector4(0.25, 1.35, 0.25, 1.5), 0.09, 0.09, k, k, zij * 0.46)            # ski's
+		_kist(st, 0.06, 0.2, Vector4(1.36, 1.44, 1.44, 1.52), 0.08, 0.08, k, k, zij * 0.46)
+		_kist(st, 0.06, 0.42, Vector4(0.72, 0.8, 0.62, 0.7), 0.03, 0.03, ZWART, ZWART, zij * 0.42)
+
+
+## Open buggy: een lage bak met een rolkooi en dikke wielen.
+func _bouw_buggy(st: SurfaceTool, k: Color) -> void:
+	_kist(st, 0.38, 0.62, Vector4(-1.4, 1.3, -1.45, 1.35), 0.55, 0.62, ZWART, ZWART)
+	_kist(st, 0.62, 0.92, Vector4(0.55, 1.6, 0.5, 1.2), 0.52, 0.42, k, k)                            # neus
+	_kist(st, 0.62, 1.0, Vector4(-1.55, -0.75, -1.45, -0.8), 0.45, 0.38, Color(0.35, 0.36, 0.4), ZWART)   # motor
+	_kist(st, 0.62, 0.7, Vector4(-0.6, 0.0, -0.6, 0.0), 0.5, 0.5, ZWART, ZWART)                      # stoelen
+	_kist(st, 0.7, 1.25, Vector4(-0.72, -0.6, -0.86, -0.76), 0.5, 0.45, k.darkened(0.3), ZWART)
+	_kist(st, 0.92, 1.0, Vector4(0.28, 0.34, 0.24, 0.3), 0.2, 0.2, ZWART, ZWART)                     # stuur
+	for z: float in [-0.68, 0.68]:                                                                     # rolkooi
+		_kist(st, 0.55, 1.95, Vector4(-0.95, -0.86, -0.75, -0.66), 0.045, 0.045, k, k, z)
+		_kist(st, 0.55, 1.95, Vector4(0.78, 0.87, 0.18, 0.27), 0.045, 0.045, k, k, z)
+		_kist(st, 1.9, 1.98, Vector4(-0.75, 0.27, -0.75, 0.27), 0.045, 0.045, k, k, z)
+		_kist(st, 0.55, 0.63, Vector4(-0.95, 0.85, -0.95, 0.85), 0.045, 0.045, k, k, z)
+		_kist(st, 1.98, 2.12, Vector4(0.1, 0.22, 0.1, 0.22), 0.1, 0.1, LAMP, LAMP, z * 0.55)
+		_kist(st, 0.7, 0.82, Vector4(1.42, 1.52, 1.36, 1.42), 0.09, 0.09, LAMP, LAMP, z * 0.5)
+		_kist(st, 0.8, 0.9, Vector4(-1.56, -1.5, -1.54, -1.48), 0.09, 0.09, ACHTERLICHT, ACHTERLICHT, z * 0.5)
+	for x: float in [-0.71, 0.22]:
+		_kist(st, 1.9, 1.98, Vector4(x - 0.045, x + 0.045, x - 0.045, x + 0.045), 0.68, 0.68, k, k)
+	for x: float in [-1.12, 1.15]:
+		_kist(st, 0.42, 0.5, Vector4(x - 0.05, x + 0.05, x - 0.05, x + 0.05), 0.8, 0.8, Color(0.35, 0.36, 0.4), ZWART)
+		for zij: float in [-1.0, 1.0]:
+			_wiel(st, Vector3(x, 0.46, zij * 0.86), zij, 0.46)
+
+
 const LAMP := Color(1, 0.95, 0.7)
 const ACHTERLICHT := Color(0.75, 0.04, 0.04)
 
@@ -385,10 +431,10 @@ static func _kist(st: SurfaceTool, y0: float, y1: float, x: Vector4, z_onder: fl
 	_vlak(st, [p[4], p[5], p[6], p[7]], m, dak)
 
 
-func _wiel(st: SurfaceTool, m: Vector3, zij: float) -> void:
+func _wiel(st: SurfaceTool, m: Vector3, zij: float, straal := 0.35) -> void:
 	var rand: Array[Vector3] = []
 	for i in 8:
-		rand.append(Vector3(cos(i * TAU / 8.0), sin(i * TAU / 8.0), 0.0) * 0.35)
+		rand.append(Vector3(cos(i * TAU / 8.0), sin(i * TAU / 8.0), 0.0) * straal)
 	var buiten := m + Vector3(0, 0, zij * 0.14)
 	var binnen := m - Vector3(0, 0, zij * 0.14)
 	var velg: Array[Vector3] = []
