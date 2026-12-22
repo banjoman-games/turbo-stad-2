@@ -13,6 +13,7 @@ var _getekend := Vector2.INF        ## waar de camera was bij het tekenen
 
 func start(s: Spel) -> void:
 	spel = s
+	spel.bezit.veranderd.connect(queue_redraw)
 
 
 func _process(_dt: float) -> void:

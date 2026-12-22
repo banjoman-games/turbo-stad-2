@@ -47,10 +47,12 @@ func _draw() -> void:
 		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
 	var y := 285.0
 	for w in spel.winkels.winkels:
-		if w.soort == Winkels.Soort.SPORTSCHOOL:
+		if w.soort >= Winkels.Soort.SPORTSCHOOL:
 			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
+		if w.soort == Winkels.Soort.HUIS:
+			continue
 		Minikaart.teken_letter(self, Vector2(36, y), w.letter, w.kleur)
-		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort == Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
+		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort >= Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
 		y += 35.0
 	Minikaart.teken_letter(self, hoek + Vliegveld.TERMINAL * schaal, "V", Color(0.1, 0.45, 0.55))
 	Minikaart.teken_letter(self, Vector2(36, y), "V", Color(0.1, 0.45, 0.55))
@@ -63,6 +65,8 @@ func _draw() -> void:
 		Minikaart.teken_letter(self, hoek + spel.spoor.pos(s.s) * schaal, "T", Color(0.75, 0.5, 0.0))
 	Minikaart.teken_letter(self, Vector2(36, y + 70), "T", Color(0.75, 0.5, 0.0))
 	_tekst(Vector2(60, y + 76), "Treinstation", 17)
+	Minikaart.teken_letter(self, Vector2(36, y + 105), "W", Bezit.TE_KOOP_KLEUR)
+	_tekst(Vector2(60, y + 111), "Huis te koop (groen = van jou)", 17)
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))

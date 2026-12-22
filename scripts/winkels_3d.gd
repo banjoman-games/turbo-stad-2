@@ -23,13 +23,15 @@ void fragment() {
 var spel: Spel
 var _briefjes := MultiMeshInstance3D.new()
 var _stand := -1
+var _tekens := {}                   ## Winkel -> [bord, materiaal van de ring]
 
 
 func start(s: Spel) -> void:
 	spel = s
 	for w in spel.winkels.winkels:
 		var h := spel.terrein.bereken(w.pos.x, w.pos.y)
-		add_child(bord(w.naam, Vector3(w.pos.x, h + 3.4, w.pos.y), w.kleur, 0.006))
+		var naam := bord(w.naam, Vector3(w.pos.x, h + 3.4, w.pos.y), w.kleur, 0.006)
+		add_child(naam)
 		var ring := TorusMesh.new()
 		ring.inner_radius = 1.0
 		ring.outer_radius = 1.2
@@ -39,12 +41,15 @@ func start(s: Spel) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = w.kleur.lightened(0.3)
 		ring.material = mat
+		_tekens[w] = [naam, mat]
 		var mi := MeshInstance3D.new()
 		mi.mesh = ring
 		mi.position = Vector3(w.pos.x, h + 0.08, w.pos.y)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 90.0
 		add_child(mi)
+	spel.bezit.veranderd.connect(_kleur)
+	_kleur()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.8, 0.42)
 	var sh := Shader.new()
@@ -60,6 +65,16 @@ func start(s: Spel) -> void:
 	_briefjes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_briefjes.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.GROOTTE, 300, Terrein.GROOTTE))
 	add_child(_briefjes)
+
+
+## Een huis dat van jou is, krijgt een groen bord.
+func _kleur() -> void:
+	for w: Winkels.Winkel in _tekens:
+		if w.soort == Winkels.Soort.HUIS:
+			var mijn := spel.bezit.van_mij(w)
+			_tekens[w][0].text = w.naam if mijn else "Te koop: € %d\n%s" % [w.prijs, w.naam]
+			_tekens[w][0].outline_modulate = w.kleur.darkened(0.35)
+			_tekens[w][1].albedo_color = w.kleur.lightened(0.3)
 
 
 func _process(_dt: float) -> void:

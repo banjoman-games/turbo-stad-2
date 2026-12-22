@@ -11,6 +11,11 @@ const SHIRT := [["Geel", Color(0.95, 0.75, 0.1)], ["Rood", Color(0.8, 0.15, 0.12
 	["Oranje", Color(1.0, 0.45, 0.05)], ["Paars", Color(0.5, 0.2, 0.7)], ["Turquoise", Color(0.1, 0.75, 0.7)]]
 const BROEK := [["Spijkerbroek", Color(0.2, 0.3, 0.6)], ["Zwart", Color(0.1, 0.1, 0.12)], ["Beige", Color(0.72, 0.62, 0.45)],
 	["Grijs", Color(0.45, 0.45, 0.48)], ["Rood", Color(0.65, 0.12, 0.12)], ["Legergroen", Color(0.3, 0.36, 0.2)]]
+const LAK := [["Rood", Color(0.85, 0.12, 0.1)], ["Blauw", Color(0.15, 0.3, 0.75)], ["Wit", Color(0.92, 0.92, 0.92)],
+	["Zwart", Color(0.13, 0.13, 0.15)], ["Grijs", Color(0.55, 0.58, 0.62)], ["Groen", Color(0.15, 0.5, 0.3)],
+	["Oranje", Color(0.95, 0.5, 0.1)], ["Lichtblauw", Color(0.45, 0.75, 0.9)], ["Geel", Color(1.0, 0.78, 0.05)], ["Roze", Color(0.98, 0.45, 0.72)]]
+const SLAAP_TOT := 8.0              ## uur
+const DICHTBIJ := 40.0              ## zo dicht bij de deur moet je auto staan (m)
 const PRIJS := {"haar": 25, "kapsel": 40, "shirt": 30, "broek": 30}
 
 signal veranderd                    ## de speler ziet er anders uit
@@ -18,7 +23,8 @@ signal veranderd                    ## de speler ziet er anders uit
 var spel: Spel
 var _winkel: Winkels.Winkel
 var _pop := Poppetje.new()          ## het voorbeeld
-var _model: Poppetje3D
+var _model: Node3D                  ## het poppetje of een voertuig
+var _bouwer := Autos3D.new()        ## maakt de voorbeelden van voertuigen
 var _kijker := SubViewport.new()
 var _titel := Label.new()
 var _lijst := VBoxContainer.new()
@@ -28,6 +34,7 @@ var _beeld := TextureRect.new()
 
 func start(s: Spel) -> void:
 	spel = s
+	_bouwer.start(s)
 	layer = 15
 	process_mode = PROCESS_MODE_ALWAYS
 	visible = false
@@ -96,6 +103,8 @@ func sluit() -> void:
 func _process(dt: float) -> void:
 	if visible:
 		_pop.hoek += dt * 0.7
+		if _model is not Poppetje3D:
+			_model.rotation.y -= dt * 0.7
 		if _winkel.soort == Winkels.Soort.SPORTSCHOOL:       # op de loopband
 			_pop.snelheid = _pop.ren_snelheid
 			_pop.stap += dt * _pop.ren_snelheid
@@ -133,9 +142,128 @@ func _vul() -> void:
 			else:
 				_koop.text = "Trainen (€ %d)" % prijs
 				_koop.disabled = spel.geld < prijs
+		Winkels.Soort.HUIS:
+			_vul_huis()
+		Winkels.Soort.AUTOZAAK:
+			_vul_autozaak()
 	_tekst("Je hebt € %d" % spel.geld)
 	var weg := _knop("Naar buiten", sluit)
 	(func(): if weg.is_inside_tree(): (weg if _koop.disabled else _koop).grab_focus()).call_deferred()
+
+
+func _exit_tree() -> void:
+	_bouwer.free()
+
+
+# ---------------------------------------------------------------- huizen en voertuigen
+
+func _vul_huis() -> void:
+	var b := spel.bezit
+	if not b.van_mij(_winkel):
+		_tekst("Dit huis is te koop!")
+		_tekst("Garage voor %d auto's" % _winkel.garage if _winkel.garage != 1 else "Garage voor 1 auto")
+		_koop_voor(_winkel.prijs, func(): return b.koop_huis(_winkel))
+		return
+	_tekst("Welkom thuis!  Garage: %d van de %d plekken bezet" % [b.bezet(), b.plekken()])
+	_koop = _knop("Slapen tot %d uur" % SLAAP_TOT, func():
+		if spel.klimaat.uur >= SLAAP_TOT:
+			spel.klimaat.dag += 1
+		spel.klimaat.uur = SLAAP_TOT
+		spel.melding.emit("Goedemorgen!")
+		sluit())
+	var a := spel.auto
+	if not b.voertuigen.has(a) and Bezit.prijs(a) > 0 and a.pos.distance_to(_winkel.pos) < DICHTBIJ:
+		var kosten := roundi(Bezit.prijs(a) * Bezit.PAPIEREN)
+		var knop := _knop("Zet deze %s op mijn naam (€ %d)" % [a.naam(), kosten], func():
+			if b.past(a) and spel.betaal(kosten):
+				b.neem(a)
+			_vul())
+		if not b.past(a):
+			knop.text = "Je garage is vol"
+		knop.disabled = not b.past(a) or spel.geld < kosten
+	var lijst := b.voertuigen.filter(func(v): return not (v.vliegt or v.vaart))
+	if not lijst.is_empty() and not _winkel.parkeer.is_empty():
+		_kies_eigen(lijst, "Laat klaarzetten", _zet_klaar)
+
+
+func _vul_autozaak() -> void:
+	var soorten := Bezit.PRIJZEN.keys().filter(func(s): return s != Auto.Soort.POLITIE)
+	_vul_verkoop(soorten, true)
+
+
+## Nieuwe voertuigen: kies een model en een kleur. Daaronder: je eigen voertuigen inruilen.
+func _vul_verkoop(soorten: Array, inruilen: bool) -> void:
+	var keuze := [Auto.new(soorten[0], LAK[0][1])]      # een lijstje, want een lambda krijgt een kopie van een losse variabele
+	var b := spel.bezit
+	var toon := func():
+		var nieuw: Auto = keuze[0]
+		_nieuw_voertuig(nieuw)
+		var p := Bezit.prijs(nieuw)
+		_koop.disabled = p > spel.geld or not b.past(nieuw) or not b.plek_vrij(nieuw, _winkel)
+		_koop.text = "Kopen (€ %d)" % p
+		if not b.past(nieuw):
+			_koop.text = "Geen plek: koop een huis met garage"
+		elif p > spel.geld:
+			_koop.text = "Te duur (€ %d)" % p
+		elif not b.plek_vrij(nieuw, _winkel):
+			_koop.text = "Haal eerst je vorige aankoop weg"
+	_blader("Model", soorten.map(func(s): return (Auto.NAMEN[s] as String).capitalize()), 0, func(i):
+		keuze[0] = Auto.new(soorten[i], keuze[0].kleur)
+		toon.call())
+	_blader("Kleur", LAK.map(func(k): return k[0]), 0, func(i):
+		keuze[0] = Auto.new(keuze[0].soort, LAK[i][1])
+		toon.call())
+	_koop = _knop("", func():
+		if b.koop(keuze[0], _winkel):
+			spel.melding.emit("Van jou: %s! Hij staat buiten klaar" % keuze[0].naam())
+			sluit())
+	toon.call()
+	var lijst := b.voertuigen.filter(func(v): return v.soort in Bezit.PRIJZEN and not (v.vliegt or v.vaart))
+	if inruilen and not lijst.is_empty():
+		_kies_eigen(lijst, "Verkopen", func(a):
+			b.verkoop(a)
+			_vul())
+
+
+## Bladeren door je eigen voertuigen, met één knop eronder.
+func _kies_eigen(lijst: Array, tekst: String, actie: Callable) -> void:
+	var keuze := [lijst[0]]
+	_blader("Van jou", lijst.map(func(a): return _omschrijving(a)), 0, func(i):
+		keuze[0] = lijst[i]
+		_nieuw_voertuig(keuze[0]))
+	_knop(tekst, func(): actie.call(keuze[0]))
+
+
+func _omschrijving(a: Auto) -> String:
+	for k in LAK:
+		if _gelijk(k[1], a.kleur):
+			return "%s (%s)" % [a.naam(), (k[0] as String).to_lower()]
+	return a.naam()
+
+
+func _zet_klaar(a: Auto) -> void:
+	if spel.bezit.zet_klaar(a, _winkel):
+		spel.melding.emit("Je %s staat klaar" % a.naam())
+		sluit()
+	else:
+		spel.melding.emit("Er is geen plek vrij voor de deur")
+
+
+func _koop_voor(bedrag: int, actie: Callable) -> void:
+	_koop = _knop("Kopen (€ %d)" % bedrag if bedrag <= spel.geld else "Te duur (€ %d)" % bedrag, func():
+		if actie.call():
+			_vul())
+	_koop.disabled = bedrag > spel.geld
+
+
+func _nieuw_voertuig(a: Auto) -> void:
+	if _model:
+		_model.queue_free()
+	_model = _bouwer._maak(a)
+	_model.scale = Vector3.ONE * minf(1.0, 1.75 / a.lengte)
+	_model.position.y = 0.75
+	_model.rotation.y = 0.6
+	_kijker.add_child(_model)
 
 
 func _train() -> void:
@@ -145,11 +273,22 @@ func _train() -> void:
 	_vul()
 
 
-## Een rij met  <  waarde  >  om door de keuzes te bladeren.
 func _keuze(tekst: String, veld: String, keuzes: Array) -> void:
+	var nu := 0
+	for i in keuzes.size():
+		if _gelijk(keuzes[i][1], _pop.get(veld)):
+			nu = i
+	_blader("%s (€ %d)" % [tekst, PRIJS[veld]], keuzes.map(func(k): return k[0]), nu, func(i):
+		_pop.set(veld, keuzes[i][1])
+		_nieuw_model()
+		_werk_prijs_bij())
+
+
+## Een rij met  <  waarde  >  om door de keuzes te bladeren.
+func _blader(tekst: String, namen: Array, begin: int, gekozen: Callable) -> void:
 	var rij := HBoxContainer.new()
 	var l := Label.new()
-	l.text = "%s (€ %d)" % [tekst, PRIJS[veld]]
+	l.text = tekst
 	l.custom_minimum_size.x = 170.0
 	l.add_theme_font_size_override("font_size", 22)
 	rij.add_child(l)
@@ -157,17 +296,12 @@ func _keuze(tekst: String, veld: String, keuzes: Array) -> void:
 	waarde.custom_minimum_size.x = 150.0
 	waarde.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	waarde.add_theme_font_size_override("font_size", 22)
-	var nr := [0]
-	for i in keuzes.size():
-		if _gelijk(keuzes[i][1], _pop.get(veld)):
-			nr[0] = i
-	waarde.text = keuzes[nr[0]][0]
+	var nr := [begin]
+	waarde.text = namen[begin]
 	var blader := func(stap: int):
-		nr[0] = posmod(nr[0] + stap, keuzes.size())
-		waarde.text = keuzes[nr[0]][0]
-		_pop.set(veld, keuzes[nr[0]][1])
-		_nieuw_model()
-		_werk_prijs_bij()
+		nr[0] = posmod(nr[0] + stap, namen.size())
+		waarde.text = namen[nr[0]]
+		gekozen.call(nr[0])
 	for stap: int in [-1, 1]:
 		var b := Button.new()
 		b.text = " < " if stap < 0 else " > "
@@ -210,9 +344,10 @@ func _werk_prijs_bij() -> void:
 func _nieuw_model() -> void:
 	if _model:
 		_model.queue_free()
-	_model = Poppetje3D.new()
-	_kijker.add_child(_model)
-	_model.start(_pop)
+	var pop := Poppetje3D.new()
+	_model = pop
+	_kijker.add_child(pop)
+	pop.start(_pop)
 
 
 func _knop(tekst: String, actie: Callable) -> Button:

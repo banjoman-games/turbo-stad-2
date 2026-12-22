@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer
@@ -14,6 +14,10 @@ class Winkel:
 	var letter: String
 	var kleur: Color
 	var pos: Vector2                ## voor de deur
+	var id := ""                    ## alleen huizen: hieronder wordt je bezit bewaard
+	var prijs := 0
+	var garage := 0                 ## zoveel auto's passen er in de garage
+	var parkeer: Array = []         ## [plek, hoek]: hier komen je voertuigen klaar te staan
 
 class Briefje:
 	var pos: Vector2
@@ -43,6 +47,9 @@ func _init(spel: Spel) -> void:
 				beste = f
 	_nieuw(Soort.SPORTSCHOOL, "Bas Biceps Gym", "S", Color(0.9, 0.5, 0.1), spel.voordeur(beste))
 	_leg_briefjes()
+	_maak_huizen()
+	_nieuw(Soort.AUTOZAAK, "Blik op Wielen", "D", Color(0.8, 0.2, 0.15), spel.voordeur(_gebouw_bij(Vector2(745, 840), [Gebouwen.Soort.FLAT])))
+	winkels[-1].parkeer = _zoek_parkeer(winkels[-1].pos, 4)
 
 
 func _nieuw(soort: Soort, naam: String, letter: String, kleur: Color, pos: Vector2) -> void:
@@ -55,6 +62,62 @@ func _nieuw(soort: Soort, naam: String, letter: String, kleur: Color, pos: Vecto
 	winkels.append(w)
 	for a in _spel.wagenpark.rond(pos, 5.0):        # niet voor de deur parkeren
 		_spel.wagenpark.verwijder(a)
+
+
+## Het gebouw van zo'n soort dat het dichtst bij p staat. Elk gebouw krijgt hoogstens één winkel of huis.
+func _gebouw_bij(p: Vector2, soorten: Array) -> Gebouwen.Gebouw:
+	var beste: Gebouwen.Gebouw
+	for g in _spel.gebouwen.gebouwen:
+		if g.soort in soorten and g != _spel.politie.bureau and (beste == null or g.pos.distance_to(p) < beste.pos.distance_to(p)):
+			if winkels.all(func(w): return w.pos.distance_to(g.pos) > g.lagen[0].maat.length() * 0.5 + 4.0):
+				beste = g
+	return beste
+
+
+func _maak_huizen() -> void:
+	var s := Gebouwen.Soort
+	for h in [["flat", "Flatje Drie-hoog-achter", 250, 1, Vector2(680, 830), [s.FLAT]],
+			["rijtjeshuis", "Rijtjeshuis nummer 13", 500, 2, Vector2(400, 760), [s.HUIS]],
+			["villa", "Villa Vervelend", 1500, 4, Vector2(850, 890), [s.HUIS]],
+			["boerderij", "Boerderij De Lege Koe", 900, 3, Vector2(1180, 800), [s.BOERDERIJ, s.HUIS]],
+			["loods", "Loft in een loods", 800, 3, Vector2(1840, 960), [s.LOODS]],
+			["hut", "Strandhut Zand in je Broek", 400, 0, Eilanden.PALMPJE + Vector2(0, -118), [s.VLIEGVELD]]]:
+		_nieuw(Soort.HUIS, h[1], "W", Bezit.TE_KOOP_KLEUR, _spel.voordeur(_gebouw_bij(h[4], h[5])))
+		var w := winkels[-1]
+		w.id = h[0]
+		w.prijs = h[2]
+		w.garage = h[3]
+		w.parkeer = _zoek_parkeer(w.pos, maxi(1, w.garage))
+
+
+## Vrije plekken langs de weg, zo dicht mogelijk bij de deur.
+func _zoek_parkeer(deur: Vector2, aantal: int) -> Array:
+	var kan := []
+	for weg in _spel.wegen.wegen:
+		for i in range(4, weg.punten.size() - 4, 2):
+			if weg.punten[i].distance_squared_to(deur) > 6400.0:
+				continue
+			var voor := (weg.punten[i + 1] - weg.punten[i - 1]).normalized()
+			for kant: float in [-1.0, 1.0]:
+				var p := weg.punten[i] - voor.orthogonal() * kant * (weg.breedte * 0.5 + 1.5)
+				kan.append([p, wrapf(voor.angle() + (0.0 if kant > 0.0 else PI), -PI, PI), p.distance_to(deur)])
+	kan.sort_custom(func(a, b): return a[2] < b[2])
+	var uit := []
+	for k in kan:
+		if uit.size() >= aantal:
+			break
+		if k[2] < 5.0 or uit.any(func(u): return u[0].distance_to(k[0]) < 6.5) or winkels.any(func(w): return w.pos.distance_to(k[0]) < 4.0):
+			continue
+		var past := true
+		for d: float in [-2.4, 0.0, 2.4]:
+			var q: Vector2 = k[0] + Vector2.from_angle(k[1]) * d
+			past = past and _spel.wegen.afstand_tot_weg(q) > 0.9 and _spel.gebouwen.vrij(q, 1.2) \
+					and _spel.natuur.botsing(q, 1.2, _spel.terrein.bereken(q.x, q.y)) == Vector2.ZERO
+		if past:
+			for a in _spel.wagenpark.rond(k[0], 6.0):
+				_spel.wagenpark.verwijder(a)
+			uit.append([k[0], k[1]])
+	return uit
 
 
 ## De winkel waar p voor de deur staat, of null.

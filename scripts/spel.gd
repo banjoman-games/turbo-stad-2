@@ -48,6 +48,7 @@ var trein: Spoor.Trein = null      ## hier zit de speler in (te_voet blijft dan 
 var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
+var bezit: Bezit
 var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
@@ -78,6 +79,7 @@ func _init() -> void:
 	politie = Politie.new(self)
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
+	bezit = Bezit.new(self)
 	missies = Missies.new(self)
 	_zoek_fietsplekken()
 
@@ -103,7 +105,8 @@ func _zoek_fietsplekken() -> void:
 	for h in buslijn.haltes:
 		bij.append(h.pos)
 	for w in winkels.winkels:
-		bij.append(w.pos)
+		if w.soort != Winkels.Soort.HUIS:
+			bij.append(w.pos)
 	for st in spoor.stations:
 		bij.append(spoor.pos(st.s, 14.0))
 	for midden in bij:
@@ -121,7 +124,7 @@ func _fiets_past(p: Vector2) -> bool:
 	var d := wegen.afstand_tot_weg(p)
 	if d < 1.4 or d > 12.0 or not gebouwen.vrij(p, 1.0) or not wagenpark.rond(p, 3.4).is_empty():
 		return false
-	if winkels.winkels.any(func(w): return w.pos.distance_to(p) < 2.5) or fietsplekken.any(func(f): return f[0].distance_to(p) < 6.0):
+	if winkels.winkels.any(func(w): return w.pos.distance_to(p) < 2.5 or w.parkeer.any(func(q): return q[0].distance_to(p) < 5.0)) or fietsplekken.any(func(f): return f[0].distance_to(p) < 6.0):
 		return false
 	var h := terrein.bereken(p.x, p.y)
 	return h > 0.6 and natuur.botsing(p, 1.0, h) == Vector2.ZERO and not natuur.in_bosje(p)
@@ -235,7 +238,7 @@ func voordeur(g: Gebouwen.Gebouw) -> Vector2:
 	for i in 24:
 		var p := l.pos + Vector2.from_angle(i * TAU / 24.0) * (l.maat.length() * 0.5 + 1.0)
 		var d := wegen.afstand_tot_weg(p)
-		if d > 1.0 and d < kortst and gebouwen.vrij(p, 0.6) and natuur.botsing(p, 0.6, terrein.bereken(p.x, p.y)) == Vector2.ZERO:
+		if d > 1.0 and (d < kortst or beste == g.pos) and gebouwen.vrij(p, 0.6) and natuur.botsing(p, 0.6, terrein.bereken(p.x, p.y)) == Vector2.ZERO:
 			kortst = d
 			beste = p
 	return beste
@@ -265,7 +268,8 @@ func bewaar() -> Dictionary:
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
 		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
-		"auto": {"soort": auto.soort, "kleur": auto.kleur.to_html(false), "plek": [plek.x, plek.y, auto.hoogte, auto.hoek]},
+		"auto": Bezit.auto_bewaar(auto).merged({"plek": [plek.x, plek.y, auto.hoogte, auto.hoek]}, true),
+		"bezit": bezit.bewaar(),
 	}
 
 
@@ -289,8 +293,7 @@ func begin(d: Dictionary) -> void:
 	klimaat.dag = int(d.get("dag", 1))
 	klimaat.zet_weer(clampi(int(d.get("weer", 0)), 0, 4) as Klimaat.Weer)
 	var a_d: Dictionary = d.get("auto", {})
-	auto = Auto.new(clampi(int(a_d.get("soort", 0)), 0, Auto.Soort.size() - 1) as Auto.Soort,
-			Color.from_string("#" + str(a_d.get("kleur", "d91f1a")), Color(0.85, 0.12, 0.1)))
+	auto = Bezit.auto_laad(a_d)
 	var plek: Array = a_d.get("plek", [])
 	if plek.size() == 4:
 		auto.pos = Vector2(plek[0], plek[1])
@@ -304,6 +307,7 @@ func begin(d: Dictionary) -> void:
 	for a in wagenpark.rond(auto.pos, 5.0):
 		wagenpark.verwijder(a)
 	wagenpark.voeg_toe(auto)
+	bezit.begin(d.get("bezit", {}))
 	wagenpark.vul_vliegveld()
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
