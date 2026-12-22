@@ -533,7 +533,9 @@ func _tik_auto(dt: float) -> void:
 		rem = Input.get_action_strength("rem")
 		sturen = Input.get_axis("links", "rechts")
 		if auto.vliegt:
-			stijgen = Input.get_axis("dalen", "turbo")
+			# Shift is in de auto ook turbo. Daarom wint dalen, anders heffen ze elkaar op.
+			var omlaag := Input.get_action_strength("dalen")
+			stijgen = -omlaag if omlaag > 0.0 else Input.get_action_strength("turbo")
 	var oud := auto.pos
 
 	if auto.vliegt and not auto.in_lucht and stijgen > 0.0 and auto.kan_opstijgen():

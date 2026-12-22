@@ -65,7 +65,7 @@
 - `scripts/instellingen.gd`: **autoload `Instellingen`**: kwaliteit (LAAG/MIDDEL/HOOG) met de afgeleide waarden (schaduwen, kijkafstand, boom_afstand, auto_afstand, mensen_afstand, resolutie_schaal, msaa, drukte). Signaal `veranderd`. Bewaard in `user://instellingen.cfg`.
 - `scripts/meten.gd`: meetstand (`-- --meten [--foto] [--haven]`; `--haven` = rondje op het haveneiland): rijdt een rondje en meet elke stand (FPS, driehoeken, tekenopdrachten, tijd CPU/videokaart). `-- --meten --pos=x,y[,hoek] [--cam=x,y,hoogte] [--lopen]` (of `--pos=start`) maakt alleen een 3D- en 2D-foto op die plek (`user://foto_3d.png`, `foto_2d.png`).
 - **Let op, Compatibility-eigenaardigheid:** een DirectionalLight mét schaduw is ~2,6x feller. Daarom `ZON_SCHADUW_CORRECTIE` in wereld_3d. Controleer de kleuren met `--meten --foto` (Laag zonder schaduw en Middel met schaduw moeten even fel zijn).
-- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo (ook stijgen), dalen, loop_vooruit, loop_achteruit, in_uitstappen, kaart, radio, telefoon, pauze, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
+- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo (ook stijgen; spatie én Shift), dalen (Shift; wint in de lucht van turbo), loop_vooruit, loop_achteruit, in_uitstappen, kaart, radio, telefoon, pauze, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
 
 ## Testen
 - Testen zonder venster: `godot --headless --path . --quit-after 300` (start in 2D met `-- --start2d`)
