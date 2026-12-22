@@ -7,6 +7,7 @@ shader_type canvas_item;
 uniform float regen = 0.0;
 uniform float sneeuw = 0.0;
 uniform float mist = 0.0;
+uniform vec3 mist_kleur = vec3(0.8, 0.83, 0.86);
 uniform float licht = 1.0;
 uniform vec2 camera;            // in schermpixels, zodat de neerslag aan de grond vast lijkt te zitten
 
@@ -25,7 +26,7 @@ void fragment() {
 	vec4 uit = vec4(0.0);
 	if (mist > 0.01) {
 		float r = ruis(p / 260.0 + vec2(TIME * 0.05, 0.0)) * 0.6 + ruis(p / 90.0 - vec2(TIME * 0.08, 0.0)) * 0.4;
-		uit = vec4(vec3(0.8, 0.83, 0.86) * licht, mist * (0.35 + 0.4 * r));
+		uit = vec4(mist_kleur * licht, mist * (0.35 + 0.4 * r));
 	}
 	if (regen > 0.01) {
 		vec2 q = vec2(p.x + p.y * 0.18, p.y);
@@ -75,5 +76,6 @@ func werk_bij(camera: Vector2) -> void:
 		_mat.set_shader_parameter("regen", k.regen)
 		_mat.set_shader_parameter("sneeuw", k.sneeuw)
 		_mat.set_shader_parameter("mist", k.mist)
+		_mat.set_shader_parameter("mist_kleur", Vector3(0.85, 0.66, 0.4) if k.land == VerreLanden.Land.ZANDBAK else Vector3(0.8, 0.83, 0.86))
 		_mat.set_shader_parameter("licht", 1.0 - 0.6 * k.nacht())
 		_mat.set_shader_parameter("camera", camera.posmod(100000.0))

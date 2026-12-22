@@ -54,8 +54,8 @@ func start(n: Natuur) -> void:
 	sh.code = SHADER
 	_materiaal = ShaderMaterial.new()
 	_materiaal.shader = sh
-	_mooi = [_loofboom(true), _den(true), _struik(true), _bloemen(), _bank(), _palm(true)]
-	_simpel = [_loofboom(false), _den(false), _struik(false), null, null, _palm(false)]
+	_mooi = [_loofboom(true), _den(true), _struik(true), _bloemen(), _bank(), _palm(true), _cactus(true)]
+	_simpel = [_loofboom(false), _den(false), _struik(false), null, null, _palm(false), _cactus(false)]
 	Instellingen.veranderd.connect(_pas_instellingen_toe)
 	_pas_instellingen_toe()
 
@@ -205,6 +205,18 @@ func _palm(mooi: bool) -> Mesh:
 		for v in [[hart, knik - opzij, knik + opzij], [knik - opzij, punt, knik + opzij]]:
 			_driehoek(st, v[0], v[1], v[2], BLAD, BLAD, BLAD)
 			_driehoek(st, v[0], v[2], v[1], BLAD, BLAD, BLAD)
+	return st.commit()
+
+
+## Een cactus: een stam met twee armen omhoog.
+func _cactus(mooi: bool) -> Mesh:
+	var st := _begin()
+	var kanten := 7 if mooi else 4
+	_tol(st, [Vector2(0.32, 0.0), Vector2(0.36, 2.6), Vector2(0.22, 3.3), Vector2(0.0, 3.5)], kanten, BLAD)
+	for kant: float in [-1.0, 1.0]:
+		var y := 1.3 if kant > 0.0 else 0.9
+		_doos(st, Vector3(kant * 0.6, y, 0), Vector3(0.75, 0.32, 0.32), Color(0.85, 0.85, 0.85, 1.0))
+		_tol(st, [Vector2(0.0, y - 0.18), Vector2(0.21, y - 0.1), Vector2(0.22, y + 1.0), Vector2(0.0, y + 1.25)], kanten, BLAD, Vector3(kant * 0.95, 0, 0))
 	return st.commit()
 
 

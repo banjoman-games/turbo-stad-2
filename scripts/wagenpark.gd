@@ -25,12 +25,16 @@ func _init(wegen: Wegen, gebouwen: Gebouwen, seed_getal := 41) -> void:
 	_gebouwen = gebouwen
 	_rng.seed = seed_getal
 	for weg in wegen.wegen:
-		if weg.soort != Wegen.Soort.BERGWEG:
+		if weg.soort != Wegen.Soort.BERGWEG and VerreLanden.van(weg.punten[0]) == VerreLanden.Land.THUIS:
 			_langs(weg)
 	for g in gebouwen.gebouwen:
 		if g.soort == Gebouwen.Soort.BOERDERIJ and _rng.randf() < KANS_BOERDERIJ:
 			var langs := Vector2.from_angle(g.hoek)
 			_parkeer(g.pos + langs * (g.lagen[0].maat.x * 0.5 + 2.5), g.hoek + PI * 0.5, false)
+	_rng.seed = 1900                    # vanaf hier eigen toeval voor de verre landen
+	for weg in wegen.wegen:
+		if VerreLanden.van(weg.punten[0]) != VerreLanden.Land.THUIS:
+			_langs(weg)
 
 
 ## Zet op elke lege plek van het vliegveld weer een vliegtuig of heli klaar.
@@ -39,6 +43,9 @@ func vul_vliegveld() -> void:
 		_vlieger(Auto.Soort.VLIEGTUIG, Vliegveld.VLIEGTUIG_PLEKKEN[i], [Color(0.85, 0.16, 0.14), Color(0.15, 0.4, 0.75), Color(0.95, 0.68, 0.12)][i])
 	for i in Vliegveld.HELI_PLEKKEN.size():
 		_vlieger(Auto.Soort.HELI, Vliegveld.HELI_PLEKKEN[i], [Color(0.92, 0.5, 0.1), Color(0.12, 0.5, 0.42)][i])
+	for land in VerreLanden.LANDEN:
+		_vlieger(Auto.Soort.VLIEGTUIG, VerreLanden.plek(land, VerreLanden.VLIEGTUIG_PLEK), Color(0.2, 0.6, 0.55))
+		_vlieger(Auto.Soort.HELI, VerreLanden.plek(land, VerreLanden.HELI_PLEK), Color(0.8, 0.2, 0.3))
 
 
 ## Bij elke steiger twee speedboten.

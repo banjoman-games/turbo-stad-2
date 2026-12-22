@@ -12,6 +12,7 @@ signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const START_GELD := 50
+const REISTIJD := 2.0              ## zo lang duurt een vlucht op de klok (uur)
 const STUNT_TIJD := 0.9            ## zo lang moet je in de lucht zijn voor een stuntbonus (s)
 const BOETE := 0.1                 ## dit deel van je geld ben je kwijt als je gepakt wordt
 const ZWAARTEKRACHT := 9.8
@@ -108,7 +109,7 @@ func _zoek_fietsplekken() -> void:
 	for h in buslijn.haltes:
 		bij.append(h.pos)
 	for w in winkels.winkels:
-		if w.soort != Winkels.Soort.HUIS:
+		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS]:
 			bij.append(w.pos)
 	for st in spoor.stations:
 		bij.append(spoor.pos(st.s, 14.0))
@@ -153,9 +154,11 @@ func _physics_process(dt: float) -> void:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
+	if VerreLanden.van(speler_pos()) != klimaat.land:
+		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)
 	winkels.tik(dt)
-	Auto.weg_grip = klimaat.grip()
+	Auto.weg_grip = klimaat.grip() * (0.35 if VerreLanden.op_ijs(auto.pos) else 1.0)
 	verkeer.tik(dt)
 	buslijn.tik(dt)
 	if gepakt_tijd <= 0.0:
@@ -214,6 +217,32 @@ func _naar_bureau() -> void:
 	speler.snelheid = 0.0
 	speler.vz = 0.0
 	speler.in_lucht = false
+	zoek_zichtbare()
+	verplaatst.emit()
+
+
+## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
+func reis(land: int) -> void:
+	auto.snelheid = 0.0
+	te_voet = true
+	speler.pos = VerreLanden.aankomst(land)
+	speler.hoogte = terrein.hoogte(speler.pos)
+	speler.hoek = PI if land == VerreLanden.Land.THUIS else 0.0
+	speler.snelheid = 0.0
+	speler.vz = 0.0
+	speler.in_lucht = false
+	klimaat.uur += REISTIJD
+	if klimaat.uur >= 24.0:
+		klimaat.uur -= 24.0
+		klimaat.dag += 1
+	klimaat.naar_land(land)
+	for b in verkeer.bestuurders.duplicate():
+		verkeer.weg_ermee(b)
+	voetgangers.mensen.clear()
+	politie.laatst_gezien = speler.pos
+	zoek_zichtbare()
+	voetgangers.vul()
+	verkeer.vul()
 	zoek_zichtbare()
 	verplaatst.emit()
 
@@ -334,6 +363,8 @@ func begin(d: Dictionary) -> void:
 		speler.pos = Vector2(s[0], s[1])
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
+	klimaat.land = VerreLanden.van(speler_pos())
+	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
 	voetgangers.vul()
 	verkeer.vul()
@@ -495,7 +526,8 @@ func _tik_speler(dt: float) -> void:
 	if team.is_sterk() and s.snelheid > 3.0:
 		_duw_auto_weg(s)
 	s.pos += _duw_speler(s.pos, s.hoogte)
-	s.pos = s.pos.clamp(Vector2.ONE * 5.0, Vector2.ONE * (Terrein.GROOTTE - 5.0))
+	var grens := VerreLanden.GEBIED[VerreLanden.van(oud)].grow(-5.0)
+	s.pos = s.pos.clamp(grens.position, grens.end)
 
 	var g := grond_onder(s.pos, s.hoogte)
 	# Zwemmen kan (nog) niet, en in een hoek geklemd kom je nooit door een muur.
@@ -709,7 +741,7 @@ func _tik_auto(dt: float) -> void:
 		var v := auto.vooruit() * (auto.lengte * 0.5)
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
-		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos)
+		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos)
 		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and not auto.vliegt and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
@@ -718,7 +750,7 @@ func _tik_auto(dt: float) -> void:
 		auto.snelheid -= (auto.snelheid - clampf(auto.snelheid, -BOSJE_SNELHEID, BOSJE_SNELHEID)) * minf(1.0, 4.0 * dt)
 
 	_verticaal(dt)
-	if not auto.pos.x > 5.0 or not auto.pos.y > 5.0 or auto.pos.x > Terrein.GROOTTE - 5.0 or auto.pos.y > Terrein.GROOTTE - 5.0:
+	if not VerreLanden.GEBIED[VerreLanden.van(oud)].grow(-5.0).has_point(auto.pos):
 		auto.pos = oud
 
 

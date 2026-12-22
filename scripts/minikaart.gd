@@ -12,13 +12,14 @@ uniform vec2 midden;                // in meters
 uniform float draai;
 uniform float straal;
 uniform float grootte;
+uniform vec2 oorsprong;
 
 void fragment() {
 	vec2 q = (UV - 0.5) * 2.0;
 	float r = length(q);
 	float c = cos(draai);
 	float s = sin(draai);
-	vec2 p = (midden + vec2(q.x * c - q.y * s, q.x * s + q.y * c) * straal) / grootte;
+	vec2 p = (midden + vec2(q.x * c - q.y * s, q.x * s + q.y * c) * straal - oorsprong) / grootte;
 	vec3 kleur = texture(kaart, p).rgb;
 	if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) kleur = vec3(0.1, 0.3, 0.55);
 	kleur = mix(kleur, vec3(0.08), smoothstep(0.93, 0.95, r));
@@ -30,10 +31,13 @@ var spel: Spel
 var _mat := ShaderMaterial.new()
 var _tekens := Control.new()
 var _draai := 0.0
+var _hud: Hud
+var _land := -1
 
 
-func start(s: Spel, kaart: Kaart) -> void:
+func start(s: Spel, hud: Hud) -> void:
 	spel = s
+	_hud = hud
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	offset_left = 18.0
@@ -46,9 +50,7 @@ func start(s: Spel, kaart: Kaart) -> void:
 	var sh := Shader.new()
 	sh.code = SHADER
 	_mat.shader = sh
-	_mat.set_shader_parameter("kaart", kaart.get_texture())
 	_mat.set_shader_parameter("straal", STRAAL)
-	_mat.set_shader_parameter("grootte", Terrein.GROOTTE)
 	vlak.material = _mat
 	add_child(vlak)
 	_tekens.set_anchors_preset(PRESET_FULL_RECT)
@@ -60,6 +62,12 @@ func start(s: Spel, kaart: Kaart) -> void:
 func _process(_dt: float) -> void:
 	if spel == null or not is_visible_in_tree():
 		return
+	if _land != VerreLanden.van(spel.speler_pos()):
+		_land = VerreLanden.van(spel.speler_pos())
+		var kaart := _hud.kaart(_land)
+		_mat.set_shader_parameter("kaart", kaart.get_texture())
+		_mat.set_shader_parameter("grootte", kaart.gebied.size.x)
+		_mat.set_shader_parameter("oorsprong", kaart.gebied.position)
 	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek
 	_draai = 0.0 if spel.van_boven else kijk + PI * 0.5
 	_mat.set_shader_parameter("midden", spel.speler_pos())
@@ -94,7 +102,7 @@ func _teken() -> void:
 		if p.distance_to(Vector2.ONE * MAAT * 0.5) < MAAT * 0.45:
 			_tekens.draw_circle(p, 4.0, Color.WHITE)
 			_tekens.draw_circle(p, 3.0, Buslijn.KLEUR)
-	if spel.gebouwen.winkelcentrum:
+	if _land == VerreLanden.Land.THUIS:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
 	for s in spel.gebouwen.steigers:
 		if s.eind.distance_to(spel.speler_pos()) < 400.0:
@@ -104,13 +112,15 @@ func _teken() -> void:
 			teken_letter(_tekens, _plek(spel.spoor.pos(s.s), true), "T", Color(0.75, 0.5, 0.0))
 	if Vliegveld.TERMINAL.distance_to(spel.speler_pos()) < 700.0:
 		teken_letter(_tekens, _plek(Vliegveld.TERMINAL, true), "V", Color(0.1, 0.45, 0.55))
+	elif _land != VerreLanden.Land.THUIS:
+		teken_letter(_tekens, _plek(VerreLanden.balie(_land), true), "V", Color(0.1, 0.45, 0.55))
 	for w in spel.winkels.winkels:
 		if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:
 			teken_letter(_tekens, _plek(w.pos), w.letter, w.kleur)
 	for w in spel.politie.wagens:
 		_tekens.draw_circle(_plek(w.auto.pos, true), 5.0, Color.WHITE)
 		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))
-	if spel.te_voet:
+	if spel.te_voet and VerreLanden.van(spel.auto.pos) == _land:
 		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
 	if spel.missies.stap().has("doel"):
 		teken_letter(_tekens, _plek(spel.missies.stap().doel, true), "!", Color(0.85, 0.6, 0.0))

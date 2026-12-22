@@ -18,6 +18,7 @@ const SLAAP_TOT := 8.0              ## uur
 const DICHTBIJ := 40.0              ## zo dicht bij de deur moet je auto staan (m)
 const PRIJS := {"haar": 25, "kapsel": 40, "shirt": 30, "broek": 30}
 
+signal op_reis(land: int)            ## er is een ticket gekocht
 signal veranderd                    ## de speler ziet er anders uit
 
 var spel: Spel
@@ -154,6 +155,8 @@ func _vul() -> void:
 			_vul_speciaal([Auto.Soort.HELI, Auto.Soort.VLIEGTUIG], func(v): return v.vliegt)
 		Winkels.Soort.BOTENZAAK:
 			_vul_speciaal([Auto.Soort.BOOT], func(v): return v.vaart)
+		Winkels.Soort.TICKETS:
+			_vul_tickets()
 	_tekst("Je hebt € %d" % spel.geld)
 	var weg := _knop("Naar buiten", sluit)
 	(func(): if weg.is_inside_tree(): (weg if _koop.disabled else _koop).grab_focus()).call_deferred()
@@ -193,6 +196,30 @@ func _vul_huis() -> void:
 	var lijst := b.voertuigen.filter(func(v): return not (v.vliegt or v.vaart))
 	if not lijst.is_empty() and not _winkel.parkeer.is_empty():
 		_kies_eigen(lijst, {"Laat klaarzetten": _zet_klaar})
+
+
+const FOLDER := ["Weer lekker naar huis.", "Sneeuw, iglo's en een spekglad meer.", "Zand, zon, piramides en nog meer zand."]
+
+## Tickets naar de verre landen. De terugreis is gratis.
+func _vul_tickets() -> void:
+	_koop = _leeg
+	var hier := spel.klimaat.land
+	if spel.missies.actief:
+		_tekst("Je bent nog met een missie bezig.\nMaak die eerst af, of stop ermee (T).")
+		return
+	_tekst("\"Welkom! Beenruimte kost extra.\"")
+	for land in VerreLanden.NAMEN.size():
+		if land == hier:
+			continue
+		var prijs := 0 if land == VerreLanden.Land.THUIS else VerreLanden.TICKET
+		_tekst(FOLDER[land])
+		var knop := _knop("%s  (%s)" % [VerreLanden.NAMEN[land], "gratis terugreis" if prijs == 0 else "€ %d" % prijs], func():
+			if prijs == 0 or spel.betaal(prijs):
+				sluit()
+				op_reis.emit(land))
+		knop.disabled = spel.geld < prijs
+		if _koop == _leeg and not knop.disabled:
+			_koop = knop
 
 
 func _vul_autozaak() -> void:

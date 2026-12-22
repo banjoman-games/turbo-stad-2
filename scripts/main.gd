@@ -13,6 +13,7 @@ var menu := Menu.new()
 var geluid := Geluid.new()
 var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
+var reisscherm := Reisscherm.new()
 
 
 func _ready() -> void:
@@ -33,11 +34,15 @@ func _ready() -> void:
 	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
 	spel.team.gewisseld.connect(wereld_3d.nieuwe_speler)
 	telefoon.name = "Telefoon"
+	reisscherm.name = "Reisscherm"
+	winkelscherm.op_reis.connect(reisscherm.vertrek)
 	add_child(telefoon)
 	menu.name = "Menu"
 	add_child(menu)
 	menu.start(self)
 	telefoon.start(self)
+	add_child(reisscherm)                # als laatste: dan krijgt hij de toetsen als eerste
+	reisscherm.start(spel)
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()

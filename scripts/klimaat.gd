@@ -8,9 +8,11 @@ const START_UUR := 10.0
 enum Weer {ZON, BEWOLKT, REGEN, MIST, SNEEUW}
 const WEER_NAMEN := ["zonnig", "bewolkt", "regen", "mist", "sneeuw"]
 const KANS := [0.38, 0.2, 0.22, 0.1, 0.1]
+const KANS_VER := [[], [0.35, 0.2, 0.0, 0.1, 0.35], [0.7, 0.12, 0.0, 0.18, 0.0]]   ## in de VerreLanden
 const OVERGANG := 14.0              ## zo lang duurt het omslaan van het weer (s)
 
 var weer := Weer.ZON
+var land := 0                       ## waar de speler is (VerreLanden.Land); in Brrrland ligt altijd sneeuw
 var bewolking := 0.0                ## deze vijf lopen vloeiend van 0 naar 1
 var regen := 0.0
 var mist := 0.0
@@ -45,7 +47,7 @@ func _tik_weer(dt: float) -> void:
 		if _weer_tijd <= 0.0:
 			var oud := weer
 			while weer == oud:
-				weer = _rng.rand_weighted(PackedFloat32Array(KANS)) as Weer
+				weer = _rng.rand_weighted(PackedFloat32Array(KANS_VER[land] if land > 0 else KANS)) as Weer
 			_weer_tijd = _rng.randf_range(100.0, 260.0) * (2.2 if weer == Weer.ZON else 1.0)
 	var stap := dt / OVERGANG
 	bewolking = move_toward(bewolking, 0.0 if weer == Weer.ZON else (0.75 if weer == Weer.BEWOLKT else 1.0), stap)
@@ -53,8 +55,9 @@ func _tik_weer(dt: float) -> void:
 	regen = move_toward(regen, 1.0 if weer == Weer.REGEN and sneeuw <= 0.0 else 0.0, stap)
 	sneeuw = move_toward(sneeuw, 1.0 if weer == Weer.SNEEUW and regen <= 0.0 else 0.0, stap)
 	mist = move_toward(mist, 1.0 if weer == Weer.MIST else (0.25 if weer in [Weer.REGEN, Weer.SNEEUW] else 0.0), stap)
-	nat = move_toward(nat, 1.0 if regen > 0.2 or (sneeuw_dek > 0.05 and sneeuw <= 0.0) else 0.0, dt / (15.0 if regen > 0.2 else 60.0))
-	sneeuw_dek = move_toward(sneeuw_dek, 1.0 if sneeuw > 0.2 else 0.0, dt / 45.0)
+	var altijd_wit := land == VerreLanden.Land.BRRRLAND
+	nat = move_toward(nat, 1.0 if regen > 0.2 or (not altijd_wit and sneeuw_dek > 0.05 and sneeuw <= 0.0) else 0.0, dt / (15.0 if regen > 0.2 else 60.0))
+	sneeuw_dek = move_toward(sneeuw_dek, 1.0 if sneeuw > 0.2 or altijd_wit else 0.0, dt / 45.0)
 
 
 ## Meteen dit weer, zonder overgang (laden, testen).
@@ -63,9 +66,20 @@ func zet_weer(w: Weer) -> void:
 	regen = 0.0
 	sneeuw = 0.0
 	nat = 0.0
-	sneeuw_dek = 1.0 if w == Weer.SNEEUW else 0.0
+	sneeuw_dek = 1.0 if w == Weer.SNEEUW or land == VerreLanden.Land.BRRRLAND else 0.0
 	_tik_weer(OVERGANG)
 	_weer_tijd = 150.0
+
+
+## De speler is in een ander land: daar is het ander weer.
+func naar_land(l: int) -> void:
+	land = l
+	var kan: Array = KANS_VER[l] if l > 0 else KANS
+	zet_weer(weer if kan[weer] > 0.0 and l == 0 else Weer.ZON)
+
+
+func weer_naam() -> String:
+	return "zandstorm" if land == VerreLanden.Land.ZANDBAK and weer == Weer.MIST else WEER_NAMEN[weer]
 
 
 ## Hoe goed houden de banden de weg? 1 = droog.

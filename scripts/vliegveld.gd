@@ -23,24 +23,36 @@ static func vlakken() -> Array:
 	var uit := []
 	for y: float in [880.0, 1000.0, 1140.0]:                      # taxibanen naar het platform
 		uit.append([Rect2(BAAN.end.x - 1.0, y - 6.0, PLATFORM.position.x - BAAN.end.x + 3.0, 12.0), ASFALT, 0])
-	uit.append([BAAN, ASFALT, 1])
-	var midden := BAAN.get_center().x
-	var y := BAAN.position.y + 40.0
-	while y < BAAN.end.y - 45.0:                                  # middenstreep
+	uit.append_array(baan_vlakken(BAAN))
+	for p in HELI_PLEKKEN:
+		uit.append_array(heli_vlakken(p))
+	return uit
+
+
+## Een startbaan van noord naar zuid, met alle strepen.
+static func baan_vlakken(baan: Rect2) -> Array:
+	var uit := [[baan, ASFALT, 1]]
+	var midden := baan.get_center().x
+	var y := baan.position.y + 40.0
+	while y < baan.end.y - 45.0:                                  # middenstreep
 		uit.append([Rect2(midden - 0.4, y, 0.8, 12.0), WIT, 2])
 		y += 22.0
-	for x: float in [BAAN.position.x + 0.8, BAAN.end.x - 1.3]:    # randen
-		uit.append([Rect2(x, BAAN.position.y, 0.5, BAAN.size.y), WIT, 2])
+	for x: float in [baan.position.x + 0.8, baan.end.x - 1.3]:    # randen
+		uit.append([Rect2(x, baan.position.y, 0.5, baan.size.y), WIT, 2])
 	for i in 8:                                                   # de "zebra" aan beide uiteinden
-		var x := BAAN.position.x + 3.0 + i * 2.4
-		for y0: float in [BAAN.position.y + 5.0, BAAN.end.y - 21.0]:
+		var x := baan.position.x + 3.0 + i * 2.4
+		for y0: float in [baan.position.y + 5.0, baan.end.y - 21.0]:
 			uit.append([Rect2(x, y0, 1.2, 16.0), WIT, 2])
-	for p in HELI_PLEKKEN:
-		uit.append([Rect2(p - Vector2(7, 7), Vector2(14, 14)), GEEL, 1])
-		uit.append([Rect2(p - Vector2(6.4, 6.4), Vector2(12.8, 12.8)), ASFALT, 2])
-		for r in [Rect2(p + Vector2(-2.6, -3.5), Vector2(1.2, 7.0)), Rect2(p + Vector2(1.4, -3.5), Vector2(1.2, 7.0)),
-				Rect2(p + Vector2(-1.6, -0.6), Vector2(3.2, 1.2))]:
-			uit.append([r, WIT, 3])
+	return uit
+
+
+## Een landingsplek met een gele rand en een H.
+static func heli_vlakken(p: Vector2) -> Array:
+	var uit := [[Rect2(p - Vector2(7, 7), Vector2(14, 14)), GEEL, 1]]
+	uit.append([Rect2(p - Vector2(6.4, 6.4), Vector2(12.8, 12.8)), ASFALT, 2])
+	for r in [Rect2(p + Vector2(-2.6, -3.5), Vector2(1.2, 7.0)), Rect2(p + Vector2(1.4, -3.5), Vector2(1.2, 7.0)),
+			Rect2(p + Vector2(-1.6, -0.6), Vector2(3.2, 1.2))]:
+		uit.append([r, WIT, 3])
 	return uit
 
 

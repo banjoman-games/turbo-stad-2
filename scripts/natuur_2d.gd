@@ -49,7 +49,8 @@ func start(n: Natuur) -> void:
 		_kruin([Vector2(2.0, 0.6), Vector2(1.4, 0.85), Vector2(0.7, 1.2)], 8, 0.35),   # ster = den
 		_kruin([Vector2(1.5, 0.65), Vector2(1.1, 0.95)], 7, 0.1),
 		_bloemen(), _bank(),
-		_kruin([Vector2(3.0, 0.7), Vector2(2.3, 0.95), Vector2(0.8, 0.6)], 8, 0.62)]        # palm
+		_kruin([Vector2(3.0, 0.7), Vector2(2.3, 0.95), Vector2(0.8, 0.6)], 8, 0.62),        # palm
+		_cactus()]
 	_schaduw_model = _vlakken([[_ster(Vector2.ZERO, 1.0, 10, 0.0), Color(0, 0, 0, 0.25)]])
 
 
@@ -98,7 +99,7 @@ func _reken(c: Vector2i) -> Array:
 		var si := sin(s.draai[i]) * m
 		var t := s.tint[i]
 		uit[soort].append_array(PackedFloat32Array([co, -si, 0.0, p.x, si, co, 0.0, p.y, t.r, t.g, t.b, 1.0]))
-		var straal: float = [2.3, 1.7, 1.5, 0.0, 0.0, 1.9][soort] * m
+		var straal: float = [2.3, 1.7, 1.5, 0.0, 0.0, 1.9, 0.6][soort] * m
 		if straal > 0.0:
 			var q := p + Grond2D.ZON * px * m * (1.0 if soort == Natuur.Soort.STRUIK else 2.6)
 			uit[-1].append_array(PackedFloat32Array([straal, 0.0, 0.0, q.x, 0.0, straal, 0.0, q.y, 0.0, 0.0, 0.0, 0.0]))
@@ -147,6 +148,12 @@ func _bloemen() -> Mesh:
 	for i in 9:
 		vlakken.append([_ster(Vector2.from_angle(i * 2.4) * (0.33 * sqrt(float(i))), 0.17, 5, 0.0), BLAD])
 	return _vlakken(vlakken)
+
+
+func _cactus() -> Mesh:
+	var arm := PackedVector2Array([Vector2(-1.1, -0.18), Vector2(1.1, -0.18), Vector2(1.1, 0.18), Vector2(-1.1, 0.18)])
+	return _vlakken([[arm, Color(0.7, 0.7, 0.7, 1.0)], [_ster(Vector2.ZERO, 0.45, 8, 0.15), BLAD],
+			[_ster(Vector2(0.95, 0), 0.27, 6, 0.1), BLAD], [_ster(Vector2(-0.95, 0), 0.27, 6, 0.1), BLAD]])
 
 
 func _bank() -> Mesh:

@@ -74,7 +74,7 @@ func _nieuw_blad(titel: String, terug: Callable) -> void:
 		k.queue_free()
 	_terug = terug
 	_ouder = _lijst
-	_tekst("%s   %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]], 15, Color(0.65, 0.72, 0.85))
+	_tekst("%s   %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()], 15, Color(0.65, 0.72, 0.85))
 	_tekst(titel, 30, Color(1.0, 0.85, 0.2))
 
 
@@ -119,8 +119,9 @@ func _blad_missie(m: Missies.Missie) -> void:
 	if m.poppetje and not af:
 		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
 	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
-	var sterren := spel.politie.sterren() > 0
-	var b := _knop("Eerst de politie kwijtraken" if sterren else "Doen!", func():
+	var ver := spel.klimaat.land != VerreLanden.Land.THUIS
+	var sterren := spel.politie.sterren() > 0 or ver
+	var b := _knop("Vlieg eerst terug naar Turbo Stad" if ver else "Eerst de politie kwijtraken" if sterren else "Doen!", func():
 		sluit()
 		spel.missies.begin(m), true)
 	b.disabled = sterren

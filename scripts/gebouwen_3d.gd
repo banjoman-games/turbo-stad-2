@@ -73,7 +73,7 @@ func start(gebouwen: Gebouwen) -> void:
 	_materiaal = ShaderMaterial.new()
 	_materiaal.shader = sh
 	for cy in Terrein.CHUNKS:
-		for cx in Terrein.CHUNKS:
+		for cx in Terrein.CHUNKS_X:
 			var lijst := gebouwen.in_chunk(Vector2i(cx, cy))
 			if lijst.is_empty():
 				continue

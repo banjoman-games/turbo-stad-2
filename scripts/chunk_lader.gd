@@ -54,7 +54,7 @@ static func rond(p: Vector2, straal: float) -> Array[Vector2i]:
 	var r := ceili(straal / Terrein.CHUNK)
 	var c0 := Vector2i(floori(p.x / Terrein.CHUNK), floori(p.y / Terrein.CHUNK))
 	for cy in range(maxi(0, c0.y - r), mini(Terrein.CHUNKS, c0.y + r + 1)):
-		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS, c0.x + r + 1)):
+		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS_X, c0.x + r + 1)):
 			if afstand(Vector2i(cx, cy), p) < straal:
 				uit.append(Vector2i(cx, cy))
 	uit.sort_custom(func(a, b): return afstand(a, p) < afstand(b, p))

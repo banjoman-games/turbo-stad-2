@@ -65,7 +65,7 @@ func vul() -> void:
 
 ## In de stad is het druk, daarbuiten rustig.
 func _doel() -> int:
-	return roundi(maximaal * _spel.klimaat.verkeer_factor() * (1.0 if Terrein.in_stad(_spel.speler_pos()) else 0.4))
+	return roundi(maximaal * _spel.klimaat.verkeer_factor() * (1.0 if Terrein.in_stad(_spel.speler_pos()) and _spel.klimaat.land == VerreLanden.Land.THUIS else 0.4))
 
 
 func tik(dt: float) -> void:

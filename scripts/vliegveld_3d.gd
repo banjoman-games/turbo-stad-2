@@ -22,12 +22,24 @@ void fragment() {
 
 
 func start(spel: Spel) -> void:
+	add_child(maak_baan(Vliegveld.vlakken()))
+	for land in VerreLanden.LANDEN:
+		var baan := maak_baan(VerreLanden.vlakken(land))
+		baan.name = "Baan" + VerreLanden.NAMEN[land]
+		add_child(baan)
+		var toren := VerreLanden.plek(land, VerreLanden.TERMINAL)
+		add_child(_bord(VerreLanden.naam(toren), Vector3(toren.x, VerreLanden.HOOGTE + 9.0, toren.y)))
+	add_child(_bord("Vliegveld Havermouth", Vector3(Vliegveld.TERMINAL.x, spel.gebouwen.terminal.lagen[0].top + 2.0, Vliegveld.TERMINAL.y)))
+
+
+## Platte vlakken [Rect2, kleur, laag] als één mesh.
+static func maak_baan(vlakken: Array) -> MeshInstance3D:
 	var punten := PackedVector3Array()
 	var normalen := PackedVector3Array()
 	var kleuren := PackedColorArray()
 	var uv2 := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for v in Vliegveld.vlakken():
+	for v in vlakken:
 		var r: Rect2 = v[0]
 		var i := punten.size()
 		for p: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
@@ -54,17 +66,18 @@ func start(spel: Spel) -> void:
 	baan.name = "Baan"
 	baan.mesh = mesh
 	baan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(baan)
+	return baan
 
+
+static func _bord(tekst: String, plek: Vector3) -> Label3D:
 	var bord := Label3D.new()
-	bord.name = "BordVliegveld"
-	bord.text = "Vliegveld Havermouth"
+	bord.text = tekst
 	bord.font_size = 130
 	bord.outline_size = 24
 	bord.pixel_size = 0.018
 	bord.modulate = Color(1.0, 0.95, 0.75)
 	bord.outline_modulate = Color(0.1, 0.25, 0.45)
 	bord.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	bord.position = Vector3(Vliegveld.TERMINAL.x, spel.gebouwen.terminal.lagen[0].top + 2.0, Vliegveld.TERMINAL.y)
+	bord.position = plek
 	bord.visibility_range_end = 220.0
-	add_child(bord)
+	return bord

@@ -16,6 +16,7 @@ var _gebied_nieuw := ""
 var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam in beeld
 var _gebied_tijd := 0.0
 var grote_kaart: GroteKaart
+var _kaarten := {}                 ## land -> Kaart
 var _klok: Label
 var _opdracht: Label              ## wat je voor de missie moet doen, met de klok
 var _sms_tijd := 12.0             ## daarna een berichtje dat er een missie is
@@ -76,18 +77,14 @@ func start(s: Spel) -> void:
 	_klok.offset_top = -244.0
 	_klok.offset_bottom = -212.0
 
-	var kaart := Kaart.new()
-	kaart.name = "Kaart"
-	add_child(kaart)
-	kaart.start(spel)
 	var mini := Minikaart.new()
 	mini.name = "Minikaart"
 	add_child(mini)
-	mini.start(spel, kaart)
+	mini.start(spel, self)
 	grote_kaart = GroteKaart.new()
 	grote_kaart.name = "GroteKaart"
 	add_child(grote_kaart)
-	grote_kaart.start(spel, kaart)
+	grote_kaart.start(spel, self)
 
 	_zwart = ColorRect.new()
 	_zwart.color = Color(0.02, 0.03, 0.08)
@@ -136,10 +133,10 @@ func _process(dt: float) -> void:
 		if _sms_tijd <= 0.0:
 			_sms_tijd = 180.0
 			var m := spel.missies.volgende()
-			if m:
+			if m and spel.klimaat.land == VerreLanden.Land.THUIS:
 				melding("Bericht van %s: %s?  (T = telefoon)" % [m.van, m.naam])
 				spel.geluid.emit("klik", spel.speler_pos(), 0.8)
-	_klok.text = "%s  %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]]
+	_klok.text = "%s  %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()]
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_hint_tijd -= dt
@@ -217,3 +214,14 @@ func _label(grootte: int, pos: Vector2, uitlijning: HorizontalAlignment) -> Labe
 	l.add_theme_constant_override("outline_size", 6)
 	add_child(l)
 	return l
+
+
+## De kaart van een land; wordt pas gemaakt als je er voor het eerst bent.
+func kaart(land: int) -> Kaart:
+	if not _kaarten.has(land):
+		var k := Kaart.new()
+		k.name = "Kaart%d" % land
+		add_child(k)
+		k.start(spel, land)
+		_kaarten[land] = k
+	return _kaarten[land]

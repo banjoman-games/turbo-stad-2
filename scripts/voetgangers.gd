@@ -40,6 +40,8 @@ func _init(spel: Spel) -> void:
 
 ## Hoe druk is het hier? 1 = centrum.
 static func drukte(p: Vector2) -> float:
+	if VerreLanden.in_dorp(p, 10.0):
+		return 0.45
 	var r := p.distance_to(Terrein.STAD_MIDDEN)
 	if r < Gebouwen.CENTRUM:
 		return 1.0

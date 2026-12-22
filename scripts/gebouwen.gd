@@ -9,7 +9,7 @@ extends RefCounted
 ## dan de auto, en kan landen op een plat dak.
 
 enum Vorm {BLOK, ROND, TRAP, HUIS}
-enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD, HAVEN}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD, HAVEN, VER}
 enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
 
 const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
@@ -73,6 +73,8 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	_maak_vliegveld()
 	_maak_hutjes()
 	_maak_haven()
+	for land in VerreLanden.LANDEN:
+		_maak_ver_land(land)
 	for g in gebouwen:
 		var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
 		if not _per_chunk.has(c):
@@ -181,6 +183,8 @@ static func _duw_uit(l: Laag, p: Vector2, straal: float) -> Vector2:
 
 func _markeer_wegen() -> void:
 	for weg in _wegen.wegen:
+		if VerreLanden.van(weg.punten[0]) != VerreLanden.Land.THUIS:
+			continue
 		# De tussenruimte gaat er hier af: die telt _vrij_snel straks er weer bij.
 		var r := weg.breedte * 0.5 + STOEP - TUSSENRUIMTE
 		for p in weg.punten:
@@ -298,7 +302,7 @@ func _zone(p: Vector2) -> int:
 
 func _langs_wegen() -> void:
 	for weg in _wegen.wegen:
-		if weg.soort == Wegen.Soort.BERGWEG:
+		if weg.soort == Wegen.Soort.BERGWEG or VerreLanden.van(weg.punten[0]) != VerreLanden.Land.THUIS:
 			continue
 		var n := weg.punten.size()
 		var lengte := (n - 1) * Wegen.STAP
@@ -560,6 +564,162 @@ func _maak_haven() -> void:
 	var luifel := _laag(kiosk.pos, 0.0, Vector2(5.0, 5.4), false, y0 + 2.6, y0 + 2.9)
 	luifel.kleur = Color(0.12, 0.35, 0.65)
 	kiosk.lagen.append(luifel)
+
+
+# ---------------------------------------------------------------- de verre landen
+
+func _ver(p: Vector2, hoek: float, ramen: int, kleur: Color, dak_kleur: Color) -> Gebouw:
+	var g := _vast(p, ramen, kleur, dak_kleur)
+	g.soort = Soort.VER
+	g.hoek = hoek
+	g.basis = _terrein.bereken(p.x, p.y) - 0.3
+	return g
+
+
+func _gekleurd(l: Laag, kleur: Color) -> Laag:
+	l.kleur = kleur
+	return l
+
+
+## Vliegveld, dorp en bezienswaardigheden van Brrrland of Zandbak.
+func _maak_ver_land(land: int) -> void:
+	var koud := land == VerreLanden.Land.BRRRLAND
+	var h := VerreLanden.HOOGTE - 0.3
+	var t := _ver(VerreLanden.plek(land, VerreLanden.TERMINAL), 0.0, Ramen.WINKEL,
+			Color(0.6, 0.72, 0.82) if koud else Color(0.9, 0.8, 0.62), Color(0.45, 0.5, 0.56) if koud else Color(0.7, 0.52, 0.35))
+	t.lagen.append(_laag(t.pos, 0.0, VerreLanden.TERMINAL_MAAT, false, h, h + 7.0))
+	var toren := _ver(VerreLanden.plek(land, VerreLanden.TOREN), 0.0, Ramen.GEEN, Color(0.88, 0.88, 0.86), Color(0.75, 0.25, 0.2))
+	toren.lagen.append(_laag(toren.pos, 0.0, Vector2(4, 4), true, h, h + 13.0))
+	toren.lagen.append(_gekleurd(_laag(toren.pos, 0.0, Vector2(7, 7), true, h + 13.0, h + 16.0), Color(0.25, 0.4, 0.52)))
+	toren.lagen.append(_laag(toren.pos, 0.0, Vector2(8, 8), true, h + 16.0, h + 16.7))
+	_maak_dorp(land, koud)
+	if koud:
+		_maak_sneeuwpop(VerreLanden.plek(land, VerreLanden.DORP))
+	else:
+		_maak_piramides(land)
+
+
+## Huizen langs de straten van het dorp: chalets en iglo's, of lemen huizen met een plat dak.
+func _maak_dorp(land: int, koud: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 290 + land
+	var staat: Array[Laag] = []
+	for weg in _wegen.wegen:
+		if VerreLanden.van(weg.punten[0]) != land:
+			continue
+		for kant: float in [-1.0, 1.0]:
+			var i := rng.randi_range(5, 8)
+			while i < weg.punten.size() - 5:
+				var p := weg.punten[i]
+				i += 2
+				if not VerreLanden.in_dorp(p, 12.0):
+					continue
+				var iglo := koud and rng.randf() < 0.35
+				var maat := Vector2(6.4, 6.4) if iglo else Vector2(rng.randf_range(7.5, 10.5), rng.randf_range(7.0, 9.0))
+				var voor := (weg.punten[i - 1] - weg.punten[i - 3]).normalized()
+				var naar_weg := -voor.orthogonal() * kant
+				var plek := p - naar_weg * (weg.breedte * 0.5 + STOEP + 1.0 + maat.y * 0.5)
+				var l := _laag(plek, voor.angle(), maat, false, 0.0, 0.0)
+				if not _past_ver(l, staat):
+					continue
+				staat.append(l)
+				i += int(maat.x / Wegen.STAP)
+				if iglo:
+					_maak_iglo(plek, naar_weg)
+				elif koud:
+					_maak_chalet(l, rng)
+				else:
+					_maak_lemen_huis(l, rng)
+
+
+func _past_ver(l: Laag, staat: Array[Laag]) -> bool:
+	for x: float in [-0.5, 0.0, 0.5]:
+		for y: float in [-0.5, 0.0, 0.5]:
+			if _wegen.afstand_tot_weg(l.pos + (l.maat * Vector2(x, y)).rotated(l.hoek)) < STOEP:
+				return false
+	return staat.all(func(b): return b.pos.distance_to(l.pos) > (b.maat.length() + l.maat.length()) * 0.45 + 0.8)
+
+
+func _maak_iglo(p: Vector2, naar_weg: Vector2) -> void:
+	var g := _ver(p, naar_weg.angle(), Ramen.GEEN, Color(0.86, 0.91, 0.97), Color(0.9, 0.95, 1.0))
+	var b := g.basis
+	for k: Vector3 in [Vector3(6.4, 0.0, 1.5), Vector3(5.4, 1.5, 2.4), Vector3(3.8, 2.4, 3.1), Vector3(1.9, 3.1, 3.5)]:
+		g.lagen.append(_laag(p, 0.0, Vector2(k.x, k.x), true, b + k.y, b + k.z))
+	g.lagen.append(_laag(p + naar_weg * 3.3, g.hoek, Vector2(2.2, 2.2), false, b, b + 1.9))
+	g.lagen.append(_gekleurd(_laag(p + naar_weg * 4.42, g.hoek, Vector2(0.08, 1.3), false, b, b + 1.6), Color(0.15, 0.22, 0.32)))
+
+
+func _maak_chalet(l: Laag, rng: RandomNumberGenerator) -> void:
+	var hout := [Color(0.5, 0.32, 0.2), Color(0.62, 0.4, 0.24), Color(0.72, 0.26, 0.2), Color(0.3, 0.42, 0.5)]
+	var g := _ver(l.pos, l.hoek, Ramen.HUIS, hout[rng.randi() % hout.size()], Color(0.86, 0.9, 0.96))   # een dik pak sneeuw op het dak
+	g.vorm = Vorm.HUIS
+	g.nok = rng.randf_range(3.6, 4.6)            # steile daken: daar glijdt de sneeuw af
+	g.lagen.append(_laag(l.pos, l.hoek, l.maat, false, g.basis, g.basis + rng.randf_range(3.4, 4.4) + g.nok))
+
+
+func _maak_lemen_huis(l: Laag, rng: RandomNumberGenerator) -> void:
+	var leem := [Color(0.86, 0.68, 0.46), Color(0.92, 0.8, 0.6), Color(0.8, 0.58, 0.4), Color(0.95, 0.9, 0.8)]
+	var kleur: Color = leem[rng.randi() % leem.size()]
+	var g := _ver(l.pos, l.hoek, Ramen.HUIS, kleur, kleur.lightened(0.15))
+	g.vorm = Vorm.TRAP
+	var top := g.basis + rng.randf_range(3.6, 6.8)
+	g.lagen.append(_laag(l.pos, l.hoek, l.maat, false, g.basis, top))
+	if rng.randf() < 0.55:                       # een kamertje op het dak
+		var hoekje := (l.maat * Vector2(0.2, -0.2)).rotated(l.hoek)
+		g.lagen.append(_laag(l.pos + hoekje, l.hoek, l.maat * 0.5, false, top, top + 2.6))
+	elif rng.randf() < 0.4:                      # of een koepeltje
+		g.lagen.append(_gekleurd(_laag(l.pos, 0.0, Vector2(4.4, 4.4), true, top, top + 1.4), Color(0.2, 0.55, 0.65)))
+		g.lagen.append(_gekleurd(_laag(l.pos, 0.0, Vector2(2.8, 2.8), true, top + 1.4, top + 2.3), Color(0.2, 0.55, 0.65)))
+
+
+## Een sneeuwpop zo groot als een flat, midden in Iglodorp.
+func _maak_sneeuwpop(p: Vector2) -> void:
+	var g := _ver(p, 0.0, Ramen.GEEN, Color(0.93, 0.95, 1.0), Color(0.93, 0.95, 1.0))
+	var b := g.basis
+	var zwart := Color(0.1, 0.1, 0.12)
+	for k: Vector3 in [Vector3(8, 0, 1.2), Vector3(10, 1.2, 6), Vector3(8, 6, 7.2), Vector3(6.4, 7.2, 8), Vector3(7.8, 8, 11.6), Vector3(6, 11.6, 12.6),
+			Vector3(4.6, 12.6, 13.2), Vector3(5.8, 13.2, 16.2), Vector3(4.4, 16.2, 17)]:
+		g.lagen.append(_laag(p, 0.0, Vector2(k.x, k.x), true, b + k.y, b + k.z))
+	g.lagen.append(_gekleurd(_laag(p, 0.0, Vector2(6.6, 6.6), true, b + 12.5, b + 13.2), Color(0.85, 0.15, 0.15)))     # sjaal
+	g.lagen.append(_gekleurd(_laag(p, 0.0, Vector2(6.4, 6.4), true, b + 17.0, b + 17.4), zwart))                         # hoed
+	g.lagen.append(_gekleurd(_laag(p, 0.0, Vector2(4.2, 4.2), true, b + 17.4, b + 20.4), zwart))
+	g.lagen.append(_gekleurd(_laag(p + Vector2(-3.7, 0), 0.0, Vector2(2.6, 0.7), false, b + 14.3, b + 15.0), Color(0.95, 0.5, 0.1)))   # wortel
+	for y: float in [-1.0, 1.0]:
+		g.lagen.append(_gekleurd(_laag(p + Vector2(-2.75, y), 0.0, Vector2(0.5, 0.6), false, b + 15.2, b + 15.8), zwart))
+	for z: float in [3.2, 5.0]:
+		g.lagen.append(_gekleurd(_laag(p + Vector2(-5.0, 0), 0.0, Vector2(0.4, 0.7), false, b + z, b + z + 0.7), zwart))
+
+
+## Drie piramides en een sfinks bij de woestijn, en een markt in het dorp.
+func _maak_piramides(land: int) -> void:
+	var steen := Color(0.87, 0.72, 0.46)
+	for q: Vector3 in [Vector3(20, -14, 58), Vector3(-34, 24, 34), Vector3(34, 46, 26)]:
+		var p := VerreLanden.plek(land, VerreLanden.BERG + Vector2(q.x, q.y))
+		var g := _ver(p, 0.0, Ramen.GEEN, steen, steen.lightened(0.08))
+		g.vorm = Vorm.TRAP
+		var lagen := int(q.z / 4.4)
+		for i in lagen:
+			var maat := q.z * (1.0 - float(i) / lagen)
+			g.lagen.append(_laag(p, 0.0, Vector2(maat, maat), false, g.basis + i * 2.7, g.basis + (i + 1) * 2.7))
+		g.lagen.append(_gekleurd(_laag(p, 0.0, Vector2(2, 2), false, g.basis + lagen * 2.7, g.basis + lagen * 2.7 + 1.5), Color(1.0, 0.82, 0.25)))
+	var s := VerreLanden.plek(land, VerreLanden.BERG + Vector2(-52, -24))
+	var sfinks := _ver(s, 0.0, Ramen.GEEN, Color(0.83, 0.66, 0.42), Color(0.85, 0.69, 0.46))
+	var b := sfinks.basis
+	for d in [[Vector2(3, 0), Vector2(16, 7), 0.0, 5.0], [Vector2(-9, 2.4), Vector2(9, 2), 0.0, 1.8], [Vector2(-9, -2.4), Vector2(9, 2), 0.0, 1.8],
+			[Vector2(-4, 0), Vector2(3.6, 4), 5.0, 10.0]]:
+		sfinks.lagen.append(_laag(s + d[0], 0.0, d[1], false, b + d[2], b + d[3]))
+	sfinks.lagen.append(_gekleurd(_laag(s + Vector2(-3.4, 0), 0.0, Vector2(4.0, 5.6), false, b + 5.0, b + 9.0), Color(0.2, 0.45, 0.6)))
+	var doeken := [Color(0.85, 0.2, 0.2), Color(0.15, 0.5, 0.7), Color(0.95, 0.75, 0.2), Color(0.3, 0.6, 0.35), Color(0.6, 0.3, 0.65), Color(0.95, 0.5, 0.2)]
+	for i in doeken.size():
+		var r := Vector2.from_angle(i * TAU / doeken.size())
+		var p := VerreLanden.plek(land, VerreLanden.DORP) + r * 11.0
+		var kraam := _ver(p, r.angle(), Ramen.GEEN, Color(0.55, 0.38, 0.24), doeken[i])
+		kraam.lagen.append(_laag(p, r.angle(), Vector2(1.6, 3.4), false, kraam.basis, kraam.basis + 1.3))
+		for y: float in [-1.7, 1.7]:
+			kraam.lagen.append(_laag(p + Vector2(0.9, y).rotated(r.angle()), 0.0, Vector2(0.2, 0.2), false, kraam.basis, kraam.basis + 2.7))
+		kraam.lagen.append(_gekleurd(_laag(p, r.angle(), Vector2(3.0, 4.2), false, kraam.basis + 2.7, kraam.basis + 3.0), doeken[i]))
+	var put := _ver(VerreLanden.plek(land, VerreLanden.DORP), 0.0, Ramen.GEEN, Color(0.7, 0.6, 0.48), Color(0.25, 0.5, 0.65))
+	put.lagen.append(_laag(put.pos, 0.0, Vector2(3, 3), true, put.basis, put.basis + 1.2))
 
 
 func _havending(p: Vector2, basis: float, kleur: Color) -> Gebouw:

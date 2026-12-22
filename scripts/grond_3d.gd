@@ -19,7 +19,8 @@ var _bezig := {}                ## Vector2i -> taak-id van chunks die nu in de a
 var _klaar := []                ## [Vector2i, stap, arrays] die klaar zijn om een mesh van te maken
 var _slot := Mutex.new()
 var _materiaal: ShaderMaterial
-var _verre_grond: MeshInstance3D
+var _verre_grond: Array[MeshInstance3D] = []    ## per land (zie VerreLanden)
+var _ver_materiaal := ShaderMaterial.new()
 var _geladen_straal := 0.0      ## tot deze afstand zijn alle chunks er; daarbuiten de verre grond tonen
 
 const VER_STAP := 32.0
@@ -31,7 +32,7 @@ global uniform float nat;
 varying float wit;
 void vertex() {
 	// Sneeuw blijft liggen waar het vlak genoeg is, en niet op het water.
-	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y) * COLOR.a;   // alpha 0 = ijs
 }
 void fragment() {
 	ALBEDO = mix(COLOR.rgb * (1.0 - 0.22 * nat), vec3(0.82, 0.87, 0.94), wit * sneeuw_dek * 0.92);
@@ -48,7 +49,7 @@ global uniform float nat;
 varying vec2 wereld;
 varying float wit;
 void vertex() {
-	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y) * COLOR.a;
 	wereld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 void fragment() {
@@ -68,7 +69,11 @@ func start(t: Terrein) -> void:
 	_materiaal = ShaderMaterial.new()
 	_materiaal.shader = sh
 	_maak_water()
-	_maak_verre_grond()
+	var sh_ver := Shader.new()
+	sh_ver.code = VER_SHADER
+	_ver_materiaal.shader = sh_ver
+	for gebied in VerreLanden.GEBIED:
+		_maak_verre_grond(gebied)
 	Instellingen.veranderd.connect(_pas_schaduw_toe)
 
 
@@ -83,9 +88,10 @@ func laad_alles() -> void:
 
 func _process(_dt: float) -> void:
 	_werk_bij()
-	var mat := _verre_grond.material_override as ShaderMaterial
-	mat.set_shader_parameter("focus", focus)
-	mat.set_shader_parameter("straal", _geladen_straal)
+	_ver_materiaal.set_shader_parameter("focus", focus)
+	_ver_materiaal.set_shader_parameter("straal", _geladen_straal)
+	for land in _verre_grond.size():
+		_verre_grond[land].visible = land == VerreLanden.van(focus)
 
 
 func _exit_tree() -> void:
@@ -120,7 +126,7 @@ func _nodig() -> Dictionary:
 	var c0 := Vector2i(int(focus.x) / Terrein.CHUNK, int(focus.y) / Terrein.CHUNK)
 	var r := int(ceil(bereik / Terrein.CHUNK))
 	for cy in range(maxi(0, c0.y - r), mini(Terrein.CHUNKS, c0.y + r + 1)):
-		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS, c0.x + r + 1)):
+		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS_X, c0.x + r + 1)):
 			var midden := Vector2((cx + 0.5) * Terrein.CHUNK, (cy + 0.5) * Terrein.CHUNK)
 			var afstand := maxf(0.0, focus.distance_to(midden) - Terrein.CHUNK * 0.7)
 			if afstand <= bereik:
@@ -236,7 +242,7 @@ func _bouw_arrays(c: Vector2i, stap: int) -> Array:
 			var dy := ho - hb
 			punten.append(Vector3(x0 + i, y, y0 + j))
 			normalen.append(Vector3(-dx, 2.0 * stap, -dy).normalized())
-			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * stap), Terrein.grondsoort(Vector2(x0 + i, y0 + j))))
+			kleuren.append(Terrein.kleur_op(Vector2(x0 + i, y0 + j), y, Vector2(dx, dy).length() / (2.0 * stap)))
 
 	for jj in k - 1:
 		for ii in k - 1:
@@ -268,10 +274,10 @@ func _bouw_arrays(c: Vector2i, stap: int) -> Array:
 	return arrays
 
 
-## Eén grof model van het hele eiland (een punt per 32 m), iets lager dan de echte grond.
+## Eén grof model van een heel land (een punt per 32 m), iets lager dan de echte grond.
 ## Daardoor is het eiland altijd heel tot aan de horizon, ook buiten de geladen chunks.
-func _maak_verre_grond() -> void:
-	var k := int(Terrein.GROOTTE / VER_STAP) + 1
+func _maak_verre_grond(gebied: Rect2) -> void:
+	var k := int(gebied.size.x / VER_STAP) + 1
 	var punten := PackedVector3Array()
 	var normalen := PackedVector3Array()
 	var kleuren := PackedColorArray()
@@ -280,19 +286,29 @@ func _maak_verre_grond() -> void:
 	h.resize(k * k)
 	for j in k:
 		for i in k:
-			h[j * k + i] = terrein.ruw(Vector2(i, j) * VER_STAP)
+			h[j * k + i] = terrein.ruw(gebied.position + Vector2(i, j) * VER_STAP)
 	for j in k:
 		for i in k:
 			var y := h[j * k + i]
 			var dx := h[j * k + mini(i + 1, k - 1)] - h[j * k + maxi(i - 1, 0)]
 			var dy := h[mini(j + 1, k - 1) * k + i] - h[maxi(j - 1, 0) * k + i]
-			punten.append(Vector3(i * VER_STAP, y - 1.0, j * VER_STAP))
+			punten.append(Vector3(gebied.position.x + i * VER_STAP, y - 1.0, gebied.position.y + j * VER_STAP))
 			normalen.append(Vector3(-dx, 2.0 * VER_STAP, -dy).normalized())
-			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * VER_STAP), Terrein.grondsoort(Vector2(i, j) * VER_STAP)))
+			kleuren.append(Terrein.kleur_op(gebied.position + Vector2(i, j) * VER_STAP, y, Vector2(dx, dy).length() / (2.0 * VER_STAP)))
 	for j in k - 1:
 		for i in k - 1:
 			var a := j * k + i
 			indices.append_array([a, a + 1, a + k, a + 1, a + k + 1, a + k])
+	# Rondom nog een brede rand zeebodem, anders zie je vanuit de lucht waar de kaart ophoudt.
+	var begin := punten.size()
+	for r in [gebied, gebied.grow(1600.0)]:
+		for p: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+			punten.append(Vector3(p.x, Terrein.ZEEBODEM - 1.0, p.y))
+			normalen.append(Vector3.UP)
+			kleuren.append(Terrein.kleur(Terrein.ZEEBODEM, 0.0))
+	for i in 4:
+		var j := (i + 1) % 4
+		indices.append_array([begin + i, begin + 4 + i, begin + 4 + j, begin + i, begin + 4 + j, begin + j])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = punten
@@ -301,22 +317,19 @@ func _maak_verre_grond() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var sh := Shader.new()
-	sh.code = VER_SHADER
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	_verre_grond = MeshInstance3D.new()
-	_verre_grond.name = "VerreGrond"
-	_verre_grond.mesh = mesh
-	_verre_grond.material_override = mat
-	_verre_grond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_verre_grond)
+	var node := MeshInstance3D.new()
+	node.name = "VerreGrond%d" % _verre_grond.size()
+	node.mesh = mesh
+	node.material_override = _ver_materiaal
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_verre_grond.append(node)
 
 
 ## Eén groot watervlak op hoogte 0 (zee en meer), een beetje doorzichtig.
 func _maak_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(Terrein.GROOTTE * 3.0, Terrein.GROOTTE * 3.0)
+	plane.size = Vector2(Terrein.GROOTTE * 4.0, Terrein.GROOTTE * 3.0)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.15, 0.4, 0.6, 0.82)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -326,6 +339,6 @@ func _maak_water() -> void:
 	var water := MeshInstance3D.new()
 	water.mesh = plane
 	water.name = "Water"
-	water.position = Vector3(Terrein.GROOTTE * 0.5, Terrein.WATER, Terrein.GROOTTE * 0.5)
+	water.position = Vector3(Terrein.BREED * 0.5, Terrein.WATER, Terrein.GROOTTE * 0.5)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)

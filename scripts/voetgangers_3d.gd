@@ -56,7 +56,7 @@ func start(s: Spel) -> void:
 	multimesh.instance_count = 64
 	multimesh.visible_instance_count = 0
 	# Ze staan overal om je heen: niet per beeldje de omtrek laten uitrekenen.
-	custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.GROOTTE, 300, Terrein.GROOTTE))
+	custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
 	_maak_paraplus()
 
 

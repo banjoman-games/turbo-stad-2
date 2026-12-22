@@ -5,8 +5,10 @@ extends SubViewport
 
 const STAP := 5                     ## meters per hoogte-punt
 const PIXELS := 1536                ## zo groot is het plaatje: 0,6 pixel per meter
-const N := int(Terrein.GROOTTE) / STAP
+const PIXELS_VER := 768             ## voor een ver land
 
+var gebied := Rect2(0, 0, Terrein.GROOTTE, Terrein.GROOTTE)    ## dit stuk van de wereld staat erop
+var _n := 0                         ## hoogte-punten per rij
 var _spel: Spel
 var _taak := -1
 var _pixels := PackedByteArray()
@@ -14,10 +16,14 @@ var _land: ImageTexture
 var _tekenaar := Node2D.new()
 
 
-func start(spel: Spel) -> void:
+func start(spel: Spel, land := 0) -> void:
 	_spel = spel
-	size = Vector2i(PIXELS, PIXELS)
-	_tekenaar.scale = Vector2.ONE * PIXELS / Terrein.GROOTTE
+	gebied = VerreLanden.GEBIED[land]
+	_n = int(gebied.size.x) / STAP
+	var zij := PIXELS if land == VerreLanden.Land.THUIS else PIXELS_VER
+	size = Vector2i(zij, zij)
+	_tekenaar.scale = Vector2.ONE * zij / gebied.size.x
+	_tekenaar.position = -gebied.position * _tekenaar.scale
 	disable_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_tekenaar.draw.connect(_teken)
@@ -30,7 +36,7 @@ func _process(_dt: float) -> void:
 	if _taak >= 0 and WorkerThreadPool.is_task_completed(_taak):
 		WorkerThreadPool.wait_for_task_completion(_taak)
 		_taak = -1
-		_land = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGB8, _pixels))
+		_land = ImageTexture.create_from_image(Image.create_from_data(_n, _n, false, Image.FORMAT_RGB8, _pixels))
 		_pixels = PackedByteArray()
 		_tekenaar.queue_redraw()
 		render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -49,11 +55,12 @@ func _exit_tree() -> void:
 
 ## In een achtergrond-thread: kleuren net als in de 2D-weergave, met schaduw op de heuvels.
 func _reken() -> void:
+	var N := _n
 	var h := PackedFloat32Array()
 	h.resize((N + 1) * (N + 1))
 	for j in N + 1:
 		for i in N + 1:
-			h[j * (N + 1) + i] = _spel.terrein.ruw(Vector2(i, j) * STAP)
+			h[j * (N + 1) + i] = _spel.terrein.ruw(gebied.position + Vector2(i, j) * STAP)
 	_pixels.resize(N * N * 3)
 	for j in N:
 		for i in N:
@@ -64,14 +71,14 @@ func _reken() -> void:
 			if h[k] < 0.0:
 				c = Color(0.3, 0.62, 0.75).lerp(Color(0.1, 0.3, 0.55), clampf(-h[k] / 6.0, 0.0, 1.0))
 			else:
-				c = Terrein.kleur(h[k], Vector2(hx, hy).length(), Terrein.grondsoort(Vector2(i, j) * STAP)) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
+				c = Terrein.kleur_op(gebied.position + Vector2(i, j) * STAP, h[k], Vector2(hx, hy).length()) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
 			_pixels[(j * N + i) * 3] = clampi(int(c.r * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 1] = clampi(int(c.g * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 2] = clampi(int(c.b * 255.0), 0, 255)
 
 
 func _teken() -> void:
-	var alles := Rect2(Vector2.ZERO, Vector2.ONE * Terrein.GROOTTE)
+	var alles := gebied
 	if _land:
 		_tekenaar.draw_texture_rect(_land, alles, false)
 	else:
@@ -92,6 +99,8 @@ func _teken() -> void:
 		_tekenaar.draw_line(_spel.spoor.punten[i], _spel.spoor.punten[i + 5], Color.WHITE, 5.5)
 	_tekenaar.draw_rect(Vliegveld.BAAN.grow(2.0), Color(0.2, 0.2, 0.22))
 	_tekenaar.draw_dashed_line(Vliegveld.BAAN.get_center() - Vector2(0, 160), Vliegveld.BAAN.get_center() + Vector2(0, 160), Color.WHITE, 3.0, 16.0)
+	for land in VerreLanden.LANDEN:
+		_tekenaar.draw_rect(VerreLanden.vlak(land, VerreLanden.BAAN), Color(0.2, 0.2, 0.22))
 	for g in _spel.gebouwen.gebouwen:
 		var kleur := Color(0.9, 0.25, 0.4) if g.soort == Gebouwen.Soort.WINKELCENTRUM else Color(0.62, 0.58, 0.55)
 		for l in g.lagen:

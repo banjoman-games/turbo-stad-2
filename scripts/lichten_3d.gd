@@ -53,7 +53,7 @@ func start(s: Spel, autos: Autos3D) -> void:
 	bundel.center_offset = Vector3(8, 0, 0)
 	bundel.material = _bundel_mat
 	_bundels = _multi(bundel, MAX_BUNDELS)
-	_bundels.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.GROOTTE, 300, Terrein.GROOTTE))
+	_bundels.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
 
 
 func _process(_dt: float) -> void:

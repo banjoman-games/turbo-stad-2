@@ -14,6 +14,8 @@ const HAVENSTAD_STRAAL := 260.0
 const HAVEN_HOOGTE := 3.2
 const CHUNK := 64               ## meters per chunk
 const CHUNKS := int(GROOTTE) / CHUNK   ## 40 x 40 chunks
+const BREED := 4224.0           ## tot hier lopen de coördinaten naar het oosten: daar liggen de VerreLanden
+const CHUNKS_X := int(BREED) / CHUNK   ## chunks van west naar oost (van noord naar zuid: CHUNKS)
 const WATER := 0.0              ## waterhoogte
 const ZEEBODEM := -10.0
 
@@ -65,6 +67,8 @@ func ruw(p: Vector2) -> float:
 
 
 func _formule(x: float, y: float) -> float:
+	if x > GROOTTE + 320.0:
+		return VerreLanden.hoogte(Vector2(x, y), _kust.get_noise_2d(x, y), _heuvels.get_noise_2d(x * 1.8, y * 1.8), _detail.get_noise_2d(x, y))
 	var h := ZEEBODEM
 	if x < EILAND and y < EILAND:
 		h = _hoofdeiland(x, y)
@@ -91,7 +95,7 @@ func _haveneiland(x: float, y: float) -> float:
 
 ## Stad of havenstad? (Verkeer, mensen, lantaarns.)
 static func in_stad(p: Vector2, marge := 0.0) -> bool:
-	return p.distance_to(STAD_MIDDEN) < STAD_STRAAL + marge or p.distance_to(HAVENSTAD) < HAVENSTAD_STRAAL + marge
+	return p.distance_to(STAD_MIDDEN) < STAD_STRAAL + marge or p.distance_to(HAVENSTAD) < HAVENSTAD_STRAAL + marge or VerreLanden.in_dorp(p, marge)
 
 
 func _hoofdeiland(x: float, y: float) -> float:
@@ -175,7 +179,7 @@ func is_klaar(p: Vector2) -> bool:
 
 ## Hoogte op een willekeurig punt (tussen de rasterpunten in wordt geïnterpoleerd).
 func hoogte(p: Vector2) -> float:
-	var x := clampf(p.x, 0.0, GROOTTE - 0.001)
+	var x := clampf(p.x, 0.0, BREED - 0.001)
 	var y := clampf(p.y, 0.0, GROOTTE - 0.001)
 	var c := Vector2i(int(x) / CHUNK, int(y) / CHUNK)
 	var h := chunk_hoogtes(c)
@@ -210,6 +214,13 @@ const GESTEENTE := Color(0.23, 0.2, 0.2)
 ## Bijzondere grond op p: x = beton, y = vulkaangesteente (0..1). Voor kleur().
 static func grondsoort(p: Vector2) -> Vector2:
 	return Vector2(beton(p), Eilanden.gesteente(p))
+
+
+## De kleur van de grond op p, in welk land dan ook.
+static func kleur_op(p: Vector2, h: float, steilheid: float) -> Color:
+	if VerreLanden.van(p) != VerreLanden.Land.THUIS:
+		return VerreLanden.kleur(p, h, steilheid)
+	return kleur(h, steilheid, grondsoort(p))
 
 
 static func is_water(h: float) -> bool:

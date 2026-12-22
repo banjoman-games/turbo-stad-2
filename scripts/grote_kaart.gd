@@ -3,12 +3,12 @@ extends Control
 ## De kaart van het hele eiland (toets M). Het spel staat zolang stil.
 
 var spel: Spel
-var _kaart: Kaart
+var _hud: Hud
 
 
-func start(s: Spel, kaart: Kaart) -> void:
+func start(s: Spel, hud: Hud) -> void:
 	spel = s
-	_kaart = kaart
+	_hud = hud
 	process_mode = PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	visible = false
@@ -33,9 +33,13 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.1, 0.18, 0.94))
 	var zij := minf(size.y - 30.0, size.x - 300.0)
 	var hoek := Vector2((size.x - zij) * 0.5 + 110.0, (size.y - zij) * 0.5)
-	var schaal := zij / Terrein.GROOTTE
-	draw_texture_rect(_kaart.get_texture(), Rect2(hoek, Vector2.ONE * zij), false)
+	var land := VerreLanden.van(spel.speler_pos())
+	var schaal := zij / VerreLanden.GEBIED[land].size.x
+	draw_texture_rect(_hud.kaart(land).get_texture(), Rect2(hoek, Vector2.ONE * zij), false)
 	draw_rect(Rect2(hoek, Vector2.ONE * zij), Color.WHITE, false, 2.0)
+	if land != VerreLanden.Land.THUIS:
+		_teken_ver(land, hoek, schaal)
+		return
 	for h in spel.buslijn.haltes:
 		draw_circle(hoek + h.pos * schaal, 4.0, Color.WHITE)
 		draw_circle(hoek + h.pos * schaal, 3.0, Buslijn.KLEUR)
@@ -72,7 +76,7 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(36, y + 105), "W", Bezit.TE_KOOP_KLEUR)
 	_tekst(Vector2(60, y + 111), "Huis te koop (groen = van jou)", 17)
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
-	if spel.te_voet:
+	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
 	var lijn := PackedVector2Array()
 	for p in spel.missies.route:
@@ -95,6 +99,23 @@ func _draw() -> void:
 	_tekst(Vector2(60, 221), "Bushalte", 17)
 	Minikaart.teken_letter(self, Vector2(36, 250), "B", Color(0.15, 0.3, 0.8))
 	_tekst(Vector2(60, 256), "Politiebureau", 17)
+	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
+
+
+func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
+	var o := VerreLanden.GEBIED[land].position
+	for q in [[VerreLanden.DORP, 85.0], [VerreLanden.BERG, 0.0], [VerreLanden.MEER, -45.0], [VerreLanden.TERMINAL, -135.0]]:
+		var p := VerreLanden.plek(land, q[0])
+		_tekst(hoek + (p + Vector2(0, q[1]) - o) * schaal, VerreLanden.naam(p), 19, true)
+	Minikaart.teken_letter(self, hoek + (VerreLanden.balie(land) - o) * schaal, "V", Color(0.1, 0.45, 0.55))
+	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
+		Minikaart.teken_letter(self, hoek + (spel.auto.pos - o) * schaal, "A", spel.auto.kleur.darkened(0.1))
+	Minikaart.teken_pijl(self, hoek + (spel.speler_pos() - o) * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
+	_tekst(Vector2(24, 60), VerreLanden.NAMEN[land], 34)
+	Minikaart.teken_pijl(self, Vector2(36, 110), 0.0, 10.0)
+	_tekst(Vector2(60, 116), "Hier ben jij", 17)
+	Minikaart.teken_letter(self, Vector2(36, 145), "V", Color(0.1, 0.45, 0.55))
+	_tekst(Vector2(60, 151), "Vliegveld (terug naar huis)", 17)
 	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
 
 

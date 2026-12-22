@@ -21,6 +21,8 @@ const LIJST := [
 
 ## In welk gebied ligt p?
 static func naam(p: Vector2) -> String:
+	if VerreLanden.van(p) != VerreLanden.Land.THUIS:
+		return VerreLanden.naam(p)
 	var stad := p.distance_to(Terrein.STAD_MIDDEN)
 	if stad < Gebouwen.FLATS:
 		return "Hoogbouwhausen"

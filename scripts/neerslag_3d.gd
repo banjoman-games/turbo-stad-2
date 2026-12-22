@@ -48,7 +48,7 @@ func start(s: Spel) -> void:
 	_mat.shader = sh
 	material_override = _mat
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
-	custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.GROOTTE, 400, Terrein.GROOTTE))
+	custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 400, Terrein.GROOTTE))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var p := PackedVector3Array()

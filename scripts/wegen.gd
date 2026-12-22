@@ -56,6 +56,7 @@ func _init(terrein: Terrein, seed_getal := 7) -> void:
 	_maak_verbindingen(stad)
 	_maak_bergweg()
 	_maak_havenstad()          # nieuwe wegen altijd achteraan: dan blijft al het oude op zijn plek
+	_maak_verre_landen()
 	_maak_rooster()
 
 
@@ -408,6 +409,42 @@ func _maak_havenstad() -> void:
 	var kade := _kruispunt(Vector2(1845, 1350), 12.0)
 	_voeg_weg_toe(PackedVector2Array([bij_kade.pos, bij_kade.pos.lerp(kade.pos, 0.5) + Vector2(5, 0), kade.pos]),
 			Soort.HOOFDWEG, false, bij_kade.hoogte, kade.hoogte)
+
+
+## Brrrland en Zandbak: een rondweg met zes kruispunten, en binnenin een dorp met vier straten.
+func _maak_verre_landen() -> void:
+	for land in VerreLanden.LANDEN:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 190 + land
+		var k: Array[Kruispunt] = []
+		for q: Vector2 in [Vector2(-212, 15), Vector2(-150, -170), Vector2(-20, -250), Vector2(290, 0), Vector2(210, 210), Vector2(-150, 200),
+				Vector2(-75, 20), Vector2(25, 15), Vector2(30, 112), Vector2(-75, 118)]:
+			if q.x > -200.0:
+				q += Vector2(rng.randf_range(-7, 7), rng.randf_range(-7, 7))
+			k.append(_kruispunt(VerreLanden.plek(land, q), 9.0, VerreLanden.HOOGTE if q.x < -200.0 else NAN))
+		var m := VerreLanden.midden(land)
+		for i in 6:
+			var a := k[i]
+			var b := k[(i + 1) % 6]
+			var half := (a.pos + b.pos) * 0.5
+			var buiten := (half - m).normalized() * a.pos.distance_to(b.pos) * 0.16      # de rondweg bolt naar buiten
+			_sluit_aan(_voeg_weg_toe(PackedVector2Array([a.pos, a.pos.lerp(b.pos, 0.28) + buiten * 0.8, half + buiten, a.pos.lerp(b.pos, 0.72) + buiten * 0.8, b.pos]),
+					Soort.HOOFDWEG, false, a.hoogte, b.hoogte), a.hoogte, b.hoogte)
+		for paar in [[6, 7], [7, 8], [8, 9], [9, 6], [6, 0], [6, 1], [8, 4], [9, 5]]:
+			var a := k[paar[0]]
+			var b := k[paar[1]]
+			var opzij := (b.pos - a.pos).orthogonal().normalized()
+			_sluit_aan(_voeg_weg_toe(PackedVector2Array([a.pos, a.pos.lerp(b.pos, 0.33) + opzij * rng.randf_range(-7, 7),
+					a.pos.lerp(b.pos, 0.66) + opzij * rng.randf_range(-7, 7), b.pos]), Soort.STRAAT, false, a.hoogte, b.hoogte), a.hoogte, b.hoogte)
+
+
+## In steile duinen kan het gladstrijken de uiteinden van een weg optillen. Hier liggen ze weer precies
+## op de hoogte van het kruispunt, zonder dat de weg ergens te steil wordt.
+func _sluit_aan(weg: Weg, begin: float, eind: float) -> void:
+	var stap: float = MAX_HELLING[weg.soort] * STAP
+	var n := weg.hoogtes.size() - 1
+	for i in n + 1:
+		weg.hoogtes[i] = clampf(weg.hoogtes[i], maxf(begin - i * stap, eind - (n - i) * stap), minf(begin + i * stap, eind + (n - i) * stap))
 
 
 static func _dichtste_kruispunt(p: Vector2, uit: Array[Kruispunt]) -> Kruispunt:

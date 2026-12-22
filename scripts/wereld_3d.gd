@@ -168,6 +168,8 @@ func _werk_licht_bij() -> void:
 	_env.ambient_light_energy = lerpf(0.45 + 0.17 * grijs, 0.3, n)
 	var horizon := Color(0.7, 0.8, 0.9).lerp(Color(0.98, 0.6, 0.38), rood * 0.75).lerp(Color(0.05, 0.07, 0.16), n * (1.0 - rood * 0.4))
 	horizon = horizon.lerp(Color(0.62, 0.66, 0.7).lerp(Color(0.06, 0.07, 0.11), n), grijs)
+	if k.land == VerreLanden.Land.ZANDBAK:       # daar is mist een zandstorm
+		horizon = horizon.lerp(Color(0.8, 0.62, 0.38).lerp(Color(0.08, 0.06, 0.05), n), k.mist * 0.85)
 	var boven := Color(0.35, 0.55, 0.85).lerp(Color(0.5, 0.55, 0.61), grijs).lerp(Color(0.015, 0.025, 0.08), n)
 	_env.fog_light_color = horizon
 	_env.fog_sky_affect = k.mist

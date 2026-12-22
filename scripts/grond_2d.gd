@@ -19,10 +19,34 @@ uniform float px;             // pixels per meter
 uniform vec4 kade;            // van de haven (m)
 uniform vec3 vulkaan;         // midden en straal van Hete Hoed (m)
 uniform vec4 platform;        // van het vliegveld: links, boven, rechts, onder (m)
+uniform vec2 brrr;             // midden van Brrrland en Zandbak (m); zie VerreLanden.kleur()
+uniform vec2 zand;
+uniform vec4 ver_platform;     // lokaal
+uniform vec2 meer;             // lokaal
+uniform float ijs_straal;
 varying vec2 plek;
 
 void vertex() {
 	plek = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy / px;
+}
+
+vec3 ver_kleur(float h, float steil, out float ijs) {
+	bool koud = plek.y < 1280.0;
+	vec2 q = plek - (koud ? brrr : zand);
+	if (!koud) q.y = -q.y;
+	vec3 c;
+	ijs = 0.0;
+	if (koud) {
+		c = mix(vec3(0.8, 0.85, 0.92), vec3(0.42, 0.45, 0.52), clamp((steil - 0.65) * 2.5, 0.0, 1.0));
+		ijs = 1.0 - smoothstep(ijs_straal, ijs_straal + 1.5, distance(q, meer));
+		c = mix(c, vec3(0.58, 0.79, 0.9) + 0.05 * step(0.93, fract((q.x + sin(q.y * 0.35) * 2.0) * 0.11)), ijs);
+	} else {
+		c = mix(vec3(0.88, 0.75, 0.49), vec3(0.8, 0.61, 0.36), clamp((h - 4.0) / 14.0, 0.0, 1.0));
+		c = mix(c, vec3(0.4, 0.6, 0.27), (1.0 - smoothstep(75.0, 105.0, distance(q, meer))) * smoothstep(0.6, 1.4, h));
+		c = mix(c, vec3(0.68, 0.48, 0.3), clamp((steil - 0.65) * 2.5, 0.0, 1.0));
+	}
+	vec2 buiten = max(max(ver_platform.xy - q, q - ver_platform.zw), vec2(0.0));
+	return mix(c, vec3(0.55, 0.55, 0.53), 1.0 - clamp(length(buiten) / 3.0, 0.0, 1.0));
 }
 
 vec3 grond_kleur(float h, float steil) {
@@ -55,8 +79,14 @@ void fragment() {
 		c = mix(vec3(0.3, 0.62, 0.75), vec3(0.1, 0.3, 0.55), clamp(-h / 6.0, 0.0, 1.0));
 	} else {
 		float steil = length(vec2(hx, hy)) * 0.5;
-		c = grond_kleur(h, steil) * (1.0 - 0.22 * nat);
-		c = mix(c, vec3(0.9, 0.93, 0.98), sneeuw_dek * 0.92 * (1.0 - smoothstep(0.7, 1.3, steil)) * smoothstep(0.0, 0.8, h));
+		float ijs = 0.0;
+		if (plek.x > 2880.0) {
+			c = ver_kleur(h, steil, ijs);
+		} else {
+			c = grond_kleur(h, steil);
+		}
+		c *= 1.0 - 0.22 * nat;
+		c = mix(c, vec3(0.9, 0.93, 0.98), (1.0 - ijs) * sneeuw_dek * 0.92 * (1.0 - smoothstep(0.7, 1.3, steil)) * smoothstep(0.0, 0.8, h));
 		vec3 n = normalize(vec3(-hx, -hy, 2.0));
 		float licht = dot(n, normalize(vec3(-0.55, -0.6, 0.75)));   // zon linksboven
 		c *= 0.45 + 0.65 * licht;
@@ -105,6 +135,12 @@ func start(t: Terrein, g: Gebouwen) -> void:
 	_materiaal.set_shader_parameter("haven_straal", Terrein.HAVENSTAD_STRAAL)
 	_materiaal.set_shader_parameter("vulkaan", Vector3(Eilanden.HOED.x, Eilanden.HOED.y, Eilanden.HOED_STRAAL))
 	_materiaal.set_shader_parameter("kade", Vector4(Haven.KADE.position.x, Haven.KADE.position.y, Haven.KADE.end.x, Haven.KADE.end.y))
+	_materiaal.set_shader_parameter("brrr", VerreLanden.midden(VerreLanden.Land.BRRRLAND))
+	_materiaal.set_shader_parameter("zand", VerreLanden.midden(VerreLanden.Land.ZANDBAK))
+	_materiaal.set_shader_parameter("meer", VerreLanden.MEER)
+	_materiaal.set_shader_parameter("ijs_straal", VerreLanden.IJS_STRAAL)
+	var vp := VerreLanden.PLATFORM
+	_materiaal.set_shader_parameter("ver_platform", Vector4(vp.position.x, vp.position.y, vp.end.x, vp.end.y))
 	var pl := Vliegveld.PLATFORM
 	_materiaal.set_shader_parameter("platform", Vector4(pl.position.x, pl.position.y, pl.end.x, pl.end.y))
 	_materiaal.set_shader_parameter("px", float(Wereld2D.PX))
@@ -142,7 +178,7 @@ func _nodig() -> Dictionary:
 	var c0 := Vector2i(int(focus.x) / Terrein.CHUNK, int(focus.y) / Terrein.CHUNK)
 	var r := int(ceil(bereik / Terrein.CHUNK)) + 1
 	for cy in range(maxi(0, c0.y - r), mini(Terrein.CHUNKS, c0.y + r + 1)):
-		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS, c0.x + r + 1)):
+		for cx in range(maxi(0, c0.x - r), mini(Terrein.CHUNKS_X, c0.x + r + 1)):
 			nodig[Vector2i(cx, cy)] = true
 	return nodig
 

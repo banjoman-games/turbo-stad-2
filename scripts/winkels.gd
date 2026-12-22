@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer
@@ -58,8 +58,15 @@ func _init(spel: Spel) -> void:
 	_nieuw(Soort.VLIEGZAAK, "Vleugels van Wim", "V", Color(0.1, 0.45, 0.55), Vliegveld.TERMINAL + Vector2(-10.6, 12))
 	winkels[-1].parkeer = [[Vector2(2226, 1052), PI, 0.0, [a.VLIEGTUIG]], [Vector2(2222, 945), PI, 0.0, [a.HELI]], [Vector2(2250, 1110), PI, 0.0, [a.HELI]]]
 	_nieuw(Soort.BOTENZAAK, "Boten van Bonnie", "H", Color(0.1, 0.25, 0.5), Vector2(1821, 1398))
+	var boten := winkels[-1]
 	var s: Haven.Steiger = g.steigers[0]
-	winkels[-1].parkeer = [[s.begin + Vector2(4.2, 14), PI * 0.5 - 0.35, 0.0, [a.BOOT]], [s.begin + Vector2(-4.2, 14), PI * 0.5 + 0.35, 0.0, [a.BOOT]]]
+	boten.parkeer = [[s.begin + Vector2(4.2, 14), PI * 0.5 - 0.35, 0.0, [a.BOOT]], [s.begin + Vector2(-4.2, 14), PI * 0.5 + 0.35, 0.0, [a.BOOT]]]
+	_maak_balies()
+
+
+func _maak_balies() -> void:
+	for land in VerreLanden.NAMEN.size():
+		_nieuw(Soort.TICKETS, "Krappe Stoel Airlines", "V", Color(0.1, 0.45, 0.55), VerreLanden.balie(land))
 
 
 func _nieuw(soort: Soort, naam: String, letter: String, kleur: Color, pos: Vector2) -> void:
