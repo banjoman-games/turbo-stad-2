@@ -20,6 +20,7 @@ const HELLING_INVLOED := 0.75      ## hoe sterk een helling de auto afremt of ve
 const LOSKOMEN := 0.08             ## zoveel meter moet de grond onder de auto wegvallen om te gaan vliegen
 const HARDE_KLAP := 9.0            ## landen sneller dan dit (m/s omlaag) kost snelheid
 const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en achter) met deze straal
+const VAL_KLAP := 8.0              ## harder botsen met een fiets of scooter = eraf vallen (m/s)
 const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
 const INSTAP_AFSTAND := 2.0        ## zo dicht moet je bij de auto staan (m vanaf de carrosserie)
 const UITSTAP_SNELHEID := 3.0      ## alleen uitstappen als de auto (bijna) stilstaat (m/s)
@@ -49,6 +50,7 @@ var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
+var fietsplekken: Array = []       ## [plek, hoek]: hier staan fietsen en scooters
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
 var _moet_naar_bureau := false
 var te_voet := false               ## false = de speler zit in de auto
@@ -74,6 +76,7 @@ func _init() -> void:
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
 	missies = Missies.new(self)
+	_zoek_fietsplekken()
 
 
 func _ready() -> void:
@@ -87,7 +90,36 @@ func _ready() -> void:
 	wagenpark.voeg_toe(auto)
 	wagenpark.vul_vliegveld()
 	wagenpark.vul_steigers()
+	wagenpark.vul_fietsen(fietsplekken)
 	zoek_zichtbare()
+
+
+## Bij de haltes, de winkels, het vliegveld en de haven: steeds drie plekken naast elkaar.
+func _zoek_fietsplekken() -> void:
+	var bij: Array[Vector2] = [wegen.start_pos, Vliegveld.TERMINAL, Terrein.HAVENSTAD, Haven.KADE.position]
+	for h in buslijn.haltes:
+		bij.append(h.pos)
+	for w in winkels.winkels:
+		bij.append(w.pos)
+	for midden in bij:
+		for i in 24 * 16:                          # steeds grotere kringen
+			var hoek := i * TAU / 16.0
+			var p := midden + Vector2.from_angle(hoek) * (4.0 + i / 16)
+			var opzij := Vector2.from_angle(hoek).orthogonal() * 0.95
+			if [-1.0, 0.0, 1.0].all(func(k: float) -> bool: return _fiets_past(p + opzij * k)):
+				for k: float in [-1.0, 0.0, 1.0]:
+					fietsplekken.append([p + opzij * k, hoek])
+				break
+
+
+func _fiets_past(p: Vector2) -> bool:
+	var d := wegen.afstand_tot_weg(p)
+	if d < 1.4 or d > 12.0 or not gebouwen.vrij(p, 1.0) or not wagenpark.rond(p, 3.4).is_empty():
+		return false
+	if winkels.winkels.any(func(w): return w.pos.distance_to(p) < 2.5) or fietsplekken.any(func(f): return f[0].distance_to(p) < 6.0):
+		return false
+	var h := terrein.bereken(p.x, p.y)
+	return h > 0.6 and natuur.botsing(p, 1.0, h) == Vector2.ZERO and not natuur.in_bosje(p)
 
 
 func _physics_process(dt: float) -> void:
@@ -261,6 +293,7 @@ func begin(d: Dictionary) -> void:
 	wagenpark.voeg_toe(auto)
 	wagenpark.vul_vliegveld()
 	wagenpark.vul_steigers()
+	wagenpark.vul_fietsen(fietsplekken)
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	speler = Poppetje.new()
@@ -323,12 +356,12 @@ func _stap_in(a: Auto) -> void:
 	if not a.van_speler:
 		a.van_speler = true
 		politie.gestolen(a)
-		var ernst := 1.0 if bestuurder else 0.6
+		var ernst := 1.0 if bestuurder else 0.3 if a.tweewieler else 0.6
 		politie.misdaad(ernst + (0.5 if a.soort == Auto.Soort.POLITIE else 0.0), bestuurder != null)
 		melding.emit("Gestolen: %s!" % a.naam())
 	te_voet = false
 	speler.snelheid = 0.0
-	geluid.emit("deur", a.pos, 0.6)
+	geluid.emit("klik" if a.tweewieler else "deur", a.pos, 0.6)
 	if a.soort == Auto.Soort.VLIEGTUIG:
 		melding.emit("Eerst vaart maken op de baan, dan spatie = omhoog, Shift = omlaag")
 	elif a.vliegt:
@@ -353,7 +386,7 @@ func wissel_in_uit() -> void:
 
 
 ## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.
-func _stap_uit() -> void:
+func _stap_uit(netjes := true) -> void:
 	var opzij := auto.rechts() * (auto.breedte * 0.5 + 0.7)
 	var langs := auto.vooruit() * (auto.lengte * 0.5 + 0.7)
 	var plekken: Array[Vector2] = [-opzij, opzij, -langs, langs]
@@ -373,7 +406,8 @@ func _stap_uit() -> void:
 		speler.vz = 0.0
 		speler.in_lucht = false
 		te_voet = true
-		geluid.emit("deur", p, 0.6)
+		if netjes:
+			geluid.emit("klik" if auto.tweewieler else "deur", p, 0.6)
 		return
 	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
@@ -457,14 +491,14 @@ func zoek_zichtbare() -> void:
 func _muur_bij(a: Auto) -> Vector2:
 	var duw := _boom_bij(a)
 	for kant: float in [1.0, -1.0]:
-		duw += gebouwen.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), a.breedte * 0.5, a.hoogte)
+		duw += gebouwen.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - a.bots_straal()), a.breedte * 0.5, a.hoogte)
 	return duw
 
 
 func _boom_bij(a: Auto) -> Vector2:
 	var duw := Vector2.ZERO
 	for kant: float in [1.0, 0.0, -1.0]:
-		duw += natuur.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), a.breedte * 0.5, a.hoogte)
+		duw += natuur.botsing(a.pos + duw + a.vooruit() * kant * (a.lengte * 0.5 - a.bots_straal()), a.breedte * 0.5, a.hoogte)
 	return duw
 
 
@@ -481,7 +515,7 @@ func _tik_glijders(dt: float) -> void:
 			a.pos += duw
 			a.glij = a.glij.bounce(duw.normalized()) * 0.3 if a.glij.dot(duw) < 0.0 else a.glij
 		for kant: float in [1.0, -1.0]:
-			_bots_autos(a, a.pos + a.vooruit() * kant * (a.lengte * 0.5 - BOTS_STRAAL), false)
+			_bots_autos(a, a.pos + a.vooruit() * kant * (a.lengte * 0.5 - a.bots_straal()), false)
 		var g := Terrein.WATER if a.vaart else grond_onder(a.pos, a.hoogte)
 		if a.vaart:
 			if terrein.hoogte(a.pos) > -0.5:       # tegen het strand geduwd
@@ -506,16 +540,17 @@ func _tik_glijders(dt: float) -> void:
 ## Geeft de botssnelheid (m/s), 0 = niets geraakt.
 func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 	var klap := 0.0
+	var straal := a.bots_straal()
 	for b in wagenpark.rond(punt, 5.0):
 		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5:
 			continue
 		var weg := _van_auto_af(b, punt)
 		var d := weg.length()
-		if d >= BOTS_STRAAL:
+		if d >= straal:
 			continue
 		var n := weg / d if d > 0.001 else (punt - b.pos).normalized()
-		a.pos += n * (BOTS_STRAAL - d)
-		punt += n * (BOTS_STRAAL - d)
+		a.pos += n * (straal - d)
+		punt += n * (straal - d)
 		var v := a.vooruit() * a.snelheid + a.rechts() * a.zijslip if rijdt else a.glij
 		var vb := b.glij + b.vooruit() * b.snelheid      # rijdend verkeer telt ook mee
 		var eigen := -v.dot(n)                           # hoe hard rijd jij er zelf tegenaan?
@@ -685,20 +720,25 @@ func _land(grond: float) -> void:
 
 ## Tegen een muur of een boom: de auto wordt eruit geduwd en kaatst een beetje terug.
 func _bots() -> void:
+	var straal := auto.bots_straal()
+	var hardste := 0.0
 	for kant in [0.5, -0.5]:
-		var punt: Vector2 = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - BOTS_STRAAL) * signf(kant)
-		if _bots_autos(auto, punt, true) > 14.0:
+		var punt: Vector2 = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - straal) * signf(kant)
+		var klap := _bots_autos(auto, punt, true)
+		hardste = maxf(hardste, klap)
+		if klap > 14.0:
 			melding.emit("Boem!")
-		punt = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - BOTS_STRAAL) * signf(kant)
-		var duw := gebouwen.botsing(punt, BOTS_STRAAL, auto.hoogte)
+		punt = auto.pos + auto.vooruit() * (auto.lengte * 0.5 - straal) * signf(kant)
+		var duw := gebouwen.botsing(punt, straal, auto.hoogte)
 		if duw == Vector2.ZERO:
-			duw = natuur.botsing(punt, BOTS_STRAAL * 0.8, auto.hoogte)
+			duw = natuur.botsing(punt, straal * 0.8, auto.hoogte)
 		if duw == Vector2.ZERO:
 			continue
 		auto.pos += duw
 		var n := duw.normalized()
 		var v := auto.vooruit() * auto.snelheid + auto.rechts() * auto.zijslip
 		var vn := v.dot(n)
+		hardste = maxf(hardste, -vn)
 		if vn < 0.0:
 			if vn < -2.5:
 				geluid.emit("klap", punt, -vn / 16.0)
@@ -709,6 +749,18 @@ func _bots() -> void:
 			auto.zijslip = v.dot(auto.rechts())
 			if vn < -14.0:
 				melding.emit("Boem!")
+	if auto.tweewieler and hardste > VAL_KLAP and not te_voet:
+		_val_eraf()
+
+
+## Te hard gebotst met de fiets of scooter: je ligt ernaast.
+func _val_eraf() -> void:
+	auto.snelheid = 0.0
+	auto.zijslip = 0.0
+	_stap_uit(false)
+	if te_voet:
+		geluid.emit("oef", speler.pos, 0.8)
+		melding.emit("Au! Van de %s gevallen" % auto.naam())
 
 
 ## Het water in rijden kan niet (boten komen later): de auto stopt aan de waterkant.

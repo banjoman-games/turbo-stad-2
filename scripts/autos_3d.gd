@@ -158,6 +158,14 @@ func _bouw(a: Auto) -> Mesh:
 	var b := a.breedte * 0.5
 	var k := a.kleur
 	var licht_y := 0.72
+	if a.tweewieler:
+		if a.soort == Auto.Soort.FIETS:
+			_bouw_fiets(st, k)
+		else:
+			_bouw_scooter(st, k)
+		var twee := st.commit()
+		twee.surface_set_material(0, _materiaal)
+		return twee
 	if a.vaart:
 		_bouw_boot(st, k)
 		var boot := st.commit()
@@ -245,6 +253,78 @@ func _bouw_boot(st: SurfaceTool, k: Color) -> void:
 	_vlak(st, [Vector3(1.0, 0.75, -1.15), Vector3(3.45, 0.95, 0.0), Vector3(1.0, 0.75, 1.15)], m, WIT)
 	_kist(st, 0.75, 1.35, Vector4(0.35, 0.95, 0.2, 0.35), 1.0, 0.85, GLAS, GLAS)                         # voorruit
 	_kist(st, 0.1, 1.15, Vector4(-3.6, -3.1, -3.6, -3.15), 0.28, 0.24, ZWART, ZWART)                     # motor
+
+
+func _bouw_fiets(st: SurfaceTool, k: Color) -> void:
+	var trap := Vector2(-0.05, 0.3)
+	for x: float in [-0.55, 0.55]:
+		_dun_wiel(st, Vector2(x, 0.34), 0.34, 0.27, 0.022)
+	_buis(st, trap, Vector2(-0.22, 0.88), 0.022, k)
+	_buis(st, trap, Vector2(0.36, 0.78), 0.025, k)
+	_buis(st, Vector2(-0.19, 0.76), Vector2(0.35, 0.82), 0.022, k)
+	_buis(st, Vector2(-0.55, 0.34), trap, 0.018, k)
+	_buis(st, Vector2(-0.55, 0.34), Vector2(-0.19, 0.76), 0.016, k)
+	_buis(st, Vector2(0.55, 0.34), Vector2(0.33, 1.02), 0.022, WIT)
+	_kist(st, 1.0, 1.04, Vector4(0.28, 0.33, 0.28, 0.33), 0.27, 0.27, ZWART, ZWART)          # stuur
+	_kist(st, 0.88, 0.94, Vector4(-0.36, -0.1, -0.36, -0.08), 0.09, 0.08, ZWART, ZWART)      # zadel
+	_kist(st, 0.28, 0.32, Vector4(-0.11, 0.01, -0.11, 0.01), 0.16, 0.16, ZWART, ZWART)       # trappers
+	_kist(st, 0.7, 0.73, Vector4(-0.8, -0.3, -0.8, -0.3), 0.07, 0.07, ZWART, ZWART)          # bagagedrager
+	_kist(st, 0.84, 0.92, Vector4(0.42, 0.48, 0.42, 0.48), 0.04, 0.04, LAMP, LAMP)
+	_kist(st, 0.6, 0.66, Vector4(-0.84, -0.8, -0.84, -0.8), 0.03, 0.03, ACHTERLICHT, ACHTERLICHT)
+
+
+func _bouw_scooter(st: SurfaceTool, k: Color) -> void:
+	for x: float in [-0.58, 0.6]:
+		_dun_wiel(st, Vector2(x, 0.24), 0.24, 0.0, 0.06)
+	_kist(st, 0.24, 0.34, Vector4(-0.4, 0.42, -0.4, 0.42), 0.17, 0.17, k.darkened(0.3), ZWART)     # treeplank
+	_kist(st, 0.34, 0.74, Vector4(-0.82, -0.12, -0.86, -0.2), 0.19, 0.16, k, k)                     # kont
+	_kist(st, 0.74, 0.82, Vector4(-0.8, -0.16, -0.76, -0.2), 0.15, 0.13, ZWART, ZWART)              # zadel
+	_kist(st, 0.3, 0.95, Vector4(0.38, 0.52, 0.28, 0.36), 0.24, 0.17, k, k)                         # beenschild
+	_kist(st, 0.42, 0.5, Vector4(0.42, 0.8, 0.44, 0.76), 0.09, 0.08, k, k)                          # spatbord
+	_kist(st, 0.95, 1.08, Vector4(0.24, 0.42, 0.24, 0.38), 0.11, 0.09, k, k)
+	_kist(st, 1.0, 1.04, Vector4(0.24, 0.29, 0.24, 0.29), 0.3, 0.3, ZWART, ZWART)                   # stuur
+	_kist(st, 0.97, 1.05, Vector4(0.4, 0.43, 0.4, 0.41), 0.06, 0.06, LAMP, LAMP)
+	_kist(st, 0.56, 0.64, Vector4(-0.87, -0.84, -0.88, -0.85), 0.08, 0.08, ACHTERLICHT, ACHTERLICHT)
+	for zij: float in [-1.0, 1.0]:                                                                    # spiegels
+		_kist(st, 1.04, 1.2, Vector4(0.27, 0.29, 0.27, 0.29), 0.01, 0.01, ZWART, ZWART, zij * 0.22)
+		_kist(st, 1.18, 1.27, Vector4(0.27, 0.29, 0.27, 0.29), 0.06, 0.06, ZWART, ZWART, zij * 0.24)
+
+
+const LAMP := Color(1, 0.95, 0.7)
+const ACHTERLICHT := Color(0.75, 0.04, 0.04)
+
+## Een vierkante buis van a naar b (x = vooruit, y = omhoog), in het midden van de fiets.
+func _buis(st: SurfaceTool, a: Vector2, b: Vector2, dik: float, kleur: Color) -> void:
+	var n := (b - a).normalized().orthogonal() * dik
+	var hoeken: Array[Vector2] = [a - n, b - n, b + n, a + n]
+	var m := Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.0)
+	for z: float in [-dik, dik]:
+		_vlak(st, [_in3(hoeken[0], z), _in3(hoeken[1], z), _in3(hoeken[2], z), _in3(hoeken[3], z)], m, kleur)
+	for i in [0, 2]:
+		_vlak(st, [_in3(hoeken[i], -dik), _in3(hoeken[i + 1], -dik), _in3(hoeken[i + 1], dik), _in3(hoeken[i], dik)], m, kleur)
+
+
+func _in3(p: Vector2, z: float) -> Vector3:
+	return Vector3(p.x, p.y, z)
+
+
+## Een smalle band; binnen > 0 laat het midden open (spaken zie je toch niet).
+func _dun_wiel(st: SurfaceTool, m: Vector2, straal: float, binnen: float, half: float) -> void:
+	for i in 12:
+		var a := Vector2.from_angle(i * TAU / 12.0)
+		var b := Vector2.from_angle((i + 1) * TAU / 12.0)
+		var c := (a + b) * 0.5
+		var kern := _in3(m + c * (straal + binnen) * 0.5, 0.0)
+		for z: float in [-half, half]:
+			var kant: Array[Vector3] = [_in3(m + a * straal, z), _in3(m + b * straal, z), _in3(m + b * binnen, z)]
+			if binnen > 0.0:
+				kant.append(_in3(m + a * binnen, z))
+			_vlak(st, kant, kern, ZWART)
+			if binnen == 0.0:
+				_vlak(st, [_in3(m + a * straal * 0.55, z * 1.05), _in3(m + b * straal * 0.55, z * 1.05), _in3(m, z * 1.05)], kern, Color(0.7, 0.7, 0.72))
+		_vlak(st, [_in3(m + a * straal, -half), _in3(m + b * straal, -half), _in3(m + b * straal, half), _in3(m + a * straal, half)], kern, ZWART)
+		if binnen > 0.0:
+			_vlak(st, [_in3(m + a * binnen, -half), _in3(m + b * binnen, -half), _in3(m + b * binnen, half), _in3(m + a * binnen, half)], kern, ZWART)
 
 
 func _bouw_heli(st: SurfaceTool, k: Color) -> void:

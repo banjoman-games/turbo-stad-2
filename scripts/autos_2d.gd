@@ -5,6 +5,7 @@ extends Node2D
 const PX := Wereld2D.PX
 
 var spel: Spel
+var _bezig: Auto            ## werd net nog steeds opnieuw getekend
 var _nodes := {}            ## Auto -> Node2D
 
 
@@ -32,8 +33,13 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
-		if a.zwaailicht or ((a.vliegt or a.vaart) and a == spel.auto and not spel.te_voet):
+		var bezig := (a.vliegt or a.vaart or a.tweewieler) and a == spel.auto and not spel.te_voet
+		if a.zwaailicht or bezig or a == _bezig:      # ook nog één keer als je net uitstapt
 			n.queue_redraw()
+			if bezig:
+				_bezig = a
+			elif a == _bezig:
+				_bezig = null
 		if a != spel.auto:          # die van de speler zet Wereld2D neer
 			n.position = a.pos * PX
 			n.rotation = a.hoek
@@ -67,6 +73,16 @@ func _teken_boot(n: Node2D, a: Auto) -> void:
 	n.draw_polyline(romp, a.kleur.darkened(0.4), 1.5)
 
 
+func _teken_tweewieler(n: Node2D, a: Auto) -> void:
+	var stuur := 1.0 if a.soort == Auto.Soort.SCOOTER else 0.7
+	n.draw_line(Vector2(-9, 0), Vector2(9, 0), ZWART, 2.0 * stuur)
+	n.draw_line(Vector2(-6, 0), Vector2(5, 0), a.kleur, 4.5 if a.soort == Auto.Soort.SCOOTER else 1.6)
+	n.draw_line(Vector2(-5, 0), Vector2(-1.5, 0), ZWART, 3.0)                       # zadel
+	n.draw_line(Vector2(4, -3.2), Vector2(4, 3.2), Color(0.3, 0.3, 0.33), 1.3)      # stuur
+	if a == spel.auto and not spel.te_voet:
+		Voetgangers2D.teken(n, spel.speler, Vector2(-2, 0), 0.0)
+
+
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
 	var draait := a == spel.auto and not spel.te_voet
 	var t := Time.get_ticks_msec() * 0.023
@@ -96,6 +112,9 @@ func _teken_vlieger(n: Node2D, a: Auto) -> void:
 func _teken(n: Node2D, a: Auto) -> void:
 	if a.vliegt:
 		_teken_vlieger(n, a)
+		return
+	if a.tweewieler:
+		_teken_tweewieler(n, a)
 		return
 	if a.vaart:
 		_teken_boot(n, a)

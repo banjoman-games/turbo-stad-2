@@ -75,7 +75,7 @@ func _process(_dt: float) -> void:
 		if not spel.zichtbaar.has(a) and a != spel.auto:
 			continue
 		var t := _autos.node(a).transform
-		_bundels.multimesh.set_instance_transform(k, t.translated_local(Vector3(a.lengte * 0.5 - 0.3, 0.16, 0)))
+		_bundels.multimesh.set_instance_transform(k, t * Transform3D(Basis.from_scale(Vector3(0.7, 1, 0.5) if a.tweewieler else Vector3.ONE), Vector3(a.lengte * 0.5 - 0.3, 0.16, 0)))
 		k += 1
 	_bundels.multimesh.visible_instance_count = k
 

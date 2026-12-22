@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter"]
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
@@ -22,6 +22,7 @@ var vz := 0.0            ## verticale snelheid (m/s, omhoog = positief)
 var in_lucht := false
 var vliegt := false      ## vliegtuig of heli
 var vaart := false       ## boot: alleen op het water
+var tweewieler := false  ## fiets of scooter: je ziet wie erop zit, en je kunt eraf vallen
 var klap := 0.0          ## hoe hard de laatste landing was (m/s), voor het naveren in 3D
 var klap_teller := 0     ## telt landingen, zodat de weergave een nieuwe landing herkent
 var hoek := 0.0
@@ -40,6 +41,7 @@ var versnelling := 11.0
 var remkracht := 24.0
 var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
+var draai_vanaf := 6.0       ## vanaf deze snelheid (m/s) stuurt hij volledig
 var grip := 7.0              ## hoe snel het driften weer stopt
 const NAAST_WEG_SNELHEID := 0.75
 const NAAST_WEG_GRIP := 0.55
@@ -111,6 +113,32 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			lengte = 7.5
 			breedte = 2.2
 			massa = 1.8
+		Soort.FIETS:       # turbo = hard trappen
+			tweewieler = true
+			lengte = 1.8
+			breedte = 0.6
+			massa = 0.25
+			max_snelheid = 7.5
+			turbo_snelheid = 11.5
+			versnelling = 4.0
+			remkracht = 11.0
+			max_achteruit = 1.5
+			stuurkracht = 2.6
+			draai_vanaf = 2.5
+			grip = 14.0
+		Soort.SCOOTER:     # klein en wendbaar
+			tweewieler = true
+			lengte = 1.8
+			breedte = 0.7
+			massa = 0.35
+			max_snelheid = 15.0
+			turbo_snelheid = 20.0
+			versnelling = 7.0
+			remkracht = 16.0
+			max_achteruit = 1.5
+			stuurkracht = 2.7
+			draai_vanaf = 3.5
+			grip = 11.0
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5
@@ -118,6 +146,11 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 
 func naam() -> String:
 	return NAMEN[soort]
+
+
+## Voor en achter botst een auto als een cirkel met deze straal.
+func bots_straal() -> float:
+	return 0.5 if tweewieler else Spel.BOTS_STRAAL
 
 
 func vooruit() -> Vector2:
@@ -195,7 +228,7 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 
 	# Sturen werkt pas als je rijdt, en iets minder bij hoge snelheid.
 	var v := absf(snelheid)
-	var stuur_factor := clampf(v / 6.0, 0.0, 1.0) * (1.0 - 0.35 * clampf(v / turbo_snelheid, 0.0, 1.0))
+	var stuur_factor := clampf(v / draai_vanaf, 0.0, 1.0) * (1.0 - 0.35 * clampf(v / turbo_snelheid, 0.0, 1.0))
 	hoek = wrapf(hoek + stuur * stuurkracht * stuur_factor * signf(snelheid) * dt, -PI, PI)
 
 	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.

@@ -54,6 +54,19 @@ func vul_steigers() -> void:
 				voeg_toe(a)
 
 
+## Twee fietsen en een scooter per plek; wat er nog staat, blijft staan.
+func vul_fietsen(plekken: Array) -> void:
+	for i in plekken.size():
+		var p: Vector2 = plekken[i][0]
+		if rond(p, 3.0).any(func(b): return not b.tweewieler or b.pos.distance_to(p) < 0.7):
+			continue
+		var a := Auto.new(Auto.Soort.SCOOTER if i % 3 == 1 else Auto.Soort.FIETS, KLEUREN[(i * 3 + i / 3) % KLEUREN.size()])
+		a.pos = p
+		a.hoek = plekken[i][1]
+		a.hoogte = NAN
+		voeg_toe(a)
+
+
 func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color) -> void:
 	if not rond(p, 8.0).is_empty():
 		return

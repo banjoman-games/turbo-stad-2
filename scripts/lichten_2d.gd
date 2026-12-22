@@ -42,7 +42,7 @@ func _process(_dt: float) -> void:
 	var k := 0
 	for a in Lichten3D.rijdende_autos(spel):
 		if k < Lichten3D.MAX_BUNDELS:
-			_bundels.multimesh.set_instance_transform_2d(k, Transform2D(a.hoek, (a.pos + a.vooruit() * (a.lengte * 0.5 - 0.3)) * PX))
+			_bundels.multimesh.set_instance_transform_2d(k, Transform2D(a.hoek, Vector2(0.7, 0.5) if a.tweewieler else Vector2.ONE, 0.0, (a.pos + a.vooruit() * (a.lengte * 0.5 - 0.3)) * PX))
 			k += 1
 	_bundels.multimesh.visible_instance_count = k
 

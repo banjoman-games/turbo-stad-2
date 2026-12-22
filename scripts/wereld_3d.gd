@@ -203,10 +203,12 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.te_voet
+	_speler_model.visible = spel.te_voet or a.tweewieler
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
+	_speler_model.op = _auto_model if a.tweewieler and not spel.te_voet else null
+	_speler_model.op_auto = a
 	if _schaduwvlek.get_parent() != _auto_model:     # van auto gewisseld
 		_schaduwvlek.reparent(_auto_model, false)
 		_auto_normaal = spel.terrein.normaal(a.pos)
@@ -222,10 +224,11 @@ func _process(dt: float) -> void:
 	var x := (vooruit - _auto_normaal * vooruit.dot(_auto_normaal)).normalized()
 	_auto_model.basis = Basis(x, _auto_normaal, x.cross(_auto_normaal))
 	var vliegt := a.vliegt and a.in_lucht
-	_kantel = lerpf(_kantel, a.stuur * (0.3 if a.soort == Auto.Soort.HELI else 0.65) if vliegt else 0.0, minf(1.0, dt * 5.0))
+	_kantel = lerpf(_kantel, a.stuur * (0.3 if a.soort == Auto.Soort.HELI else 0.65) if vliegt
+			else a.stuur * clampf(a.snelheid / 12.0, 0.0, 1.0) * 0.45 if a.tweewieler and not a.in_lucht else 0.0, minf(1.0, dt * 5.0))
 	if not a.vaart:
 		_duik = lerpf(_duik, a.snelheid * 0.007 if vliegt and a.soort == Auto.Soort.HELI else 0.0, minf(1.0, dt * 4.0))
-	if a.vliegt:
+	if a.vliegt or a.tweewieler:
 		_auto_model.basis = _auto_model.basis * Basis(Vector3.RIGHT, _kantel) * Basis(Vector3.BACK, -_duik)
 
 	# Naveren: bij een landing zakt de auto even in en veert terug (een gedempte veer).
@@ -246,7 +249,7 @@ func _process(dt: float) -> void:
 	if a.vliegt:
 		_schaduwvlek.global_transform = Transform3D(Basis(Vector3.UP, -a.hoek).scaled(Vector3.ONE * 1.6), Vector3(a.pos.x, spel.grond(a.pos) + 0.12, a.pos.y))
 	else:
-		_schaduwvlek.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 0))
+		_schaduwvlek.transform = Transform3D(Basis.from_scale(Vector3(0.45, 1, 0.4)) if a.tweewieler else Basis.IDENTITY, Vector3(0, 0.03, 0))
 
 	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
 	_cam_hoek = lerp_angle(_cam_hoek, spel.speler.hoek if spel.te_voet else a.hoek, minf(1.0, dt * 4.0))

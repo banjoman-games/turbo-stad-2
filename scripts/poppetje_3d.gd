@@ -5,6 +5,9 @@ extends Node3D
 const PAS := 2.6              ## hoe snel de benen gaan per gelopen meter
 
 var pop: Poppetje
+var op: Node3D                ## de fiets of scooter waar hij op zit (of null)
+var op_auto: Auto
+var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
 
@@ -50,11 +53,14 @@ func _maak_haar(p: Poppetje) -> void:
 			_blok(self, Vector3(0.06, 0.16, 0.29), Vector3(-0.13, 1.63, 0), p.haar)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if pop == null or not visible:
 		return
+	if op:
+		_zit(dt)
+		return
 	position = Vector3(pop.pos.x, pop.hoogte, pop.pos.y)
-	rotation.y = -pop.hoek
+	rotation = Vector3(0.0, -pop.hoek, 0.0)
 	var v := absf(pop.snelheid)
 	var uitslag := clampf(v / pop.ren_snelheid, 0.0, 1.0) * 0.6 + (0.35 if v > 0.3 else 0.0)
 	var zwaai := sin(pop.stap * PAS) * uitslag
@@ -64,6 +70,17 @@ func _process(_dt: float) -> void:
 		var kant := 1.0 if i == 0 else -1.0
 		_benen[i].rotation.z = zwaai * kant
 		_armen[i].rotation.z = -zwaai * kant
+
+
+## Op de fiets (trappen) of scooter (benen naar voren), handen aan het stuur.
+func _zit(dt: float) -> void:
+	var fiets := op_auto.soort == Auto.Soort.FIETS
+	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.42, 0.0, 0))
+	_trap = wrapf(_trap + op_auto.snelheid * dt * 1.3, 0.0, TAU)
+	for i in 2:
+		var kant := 1.0 if i == 0 else -1.0
+		_benen[i].rotation.z = 0.55 + sin(_trap) * 0.4 * kant if fiets else 1.15
+		_armen[i].rotation.z = 1.25 if fiets else 1.05
 
 
 func _scharnier(pos: Vector3) -> Node3D:

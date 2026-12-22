@@ -110,11 +110,13 @@ func _process(dt: float) -> void:
 		toon = 0.7 + v * 0.02
 	elif a.in_lucht:
 		toon += 0.35
+	elif a.tweewieler:
+		toon += 0.45                             # scootertje
 	if a.turbo_actief:
 		toon *= 1.15
 	toon *= lerpf(1.1, 0.7, clampf((a.massa - 0.8) / 3.0, 0.0, 1.0))     # een bus bromt lager
 	_toon = lerpf(_toon, toon, minf(1.0, dt * 9.0))
-	_zet("motor", (0.2 + 0.14 * clampf(v / 25.0, 0.0, 1.0) + (0.08 if a.turbo_actief else 0.0)) if rijdt else 0.0, dt, _toon)
+	_zet("motor", (0.2 + 0.14 * clampf(v / 25.0, 0.0, 1.0) + (0.08 if a.turbo_actief else 0.0)) if rijdt and a.soort != Auto.Soort.FIETS else 0.0, dt, _toon)
 
 	var glijdt := absf(a.zijslip) - 2.2
 	_zet("gier", clampf(glijdt * 0.12, 0.0, 0.35) * (1.0 - spel.klimaat.sneeuw_dek) if rijdt and a.op_weg and not a.in_lucht else 0.0, dt, 0.9 + minf(v, 40.0) * 0.006)
@@ -145,7 +147,7 @@ func _process(dt: float) -> void:
 ## De radio speelt in de auto. In het startmenu hoor je altijd Radio Platzak.
 func _werk_radio_bij() -> void:
 	var wens := Instellingen.zender if spel.bediening else 1
-	if wens == 0 or (spel.bediening and (spel.te_voet or spel.gepakt_tijd > 0.0)):
+	if wens == 0 or (spel.bediening and (spel.te_voet or spel.auto.soort == Auto.Soort.FIETS or spel.gepakt_tijd > 0.0)):
 		wens = -1
 	if wens == _speelt:
 		return
