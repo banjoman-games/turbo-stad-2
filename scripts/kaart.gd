@@ -1,9 +1,10 @@
 class_name Kaart
 extends SubViewport
-## Tekent het hele eiland één keer als plaatje (1 pixel = 1 meter), voor de minikaart en de grote kaart.
+## Tekent het hele eiland één keer als plaatje (PIXELS bij PIXELS), voor de minikaart en de grote kaart.
 ## De hoogtes worden in de achtergrond uitgerekend; tot die tijd is de kaart alleen wegen op groen.
 
-const STAP := 4                     ## meters per hoogte-punt
+const STAP := 5                     ## meters per hoogte-punt
+const PIXELS := 1536                ## zo groot is het plaatje: 0,6 pixel per meter
 const N := int(Terrein.GROOTTE) / STAP
 
 var _spel: Spel
@@ -15,7 +16,8 @@ var _tekenaar := Node2D.new()
 
 func start(spel: Spel) -> void:
 	_spel = spel
-	size = Vector2i(int(Terrein.GROOTTE), int(Terrein.GROOTTE))
+	size = Vector2i(PIXELS, PIXELS)
+	_tekenaar.scale = Vector2.ONE * PIXELS / Terrein.GROOTTE
 	disable_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_tekenaar.draw.connect(_teken)

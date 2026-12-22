@@ -45,6 +45,8 @@ static func drukte(p: Vector2) -> float:
 		return 1.0
 	if r < Gebouwen.FLATS:
 		return 0.75
+	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL:
+		return 0.3                          # havenwerkers
 	return 0.5 if r < Terrein.STAD_STRAAL else 0.08
 
 

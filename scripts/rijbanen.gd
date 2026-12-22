@@ -88,7 +88,7 @@ func _init(wegen: Wegen) -> void:
 func _straat(w: int, midden: PackedVector2Array, a: int, b: int) -> void:
 	var weg := _wegen.wegen[w]
 	var top: float = {Wegen.Soort.STRAAT: 9.0, Wegen.Soort.HOOFDWEG: 12.0, Wegen.Soort.BERGWEG: 9.0}[weg.soort]
-	if midden[midden.size() / 2].distance_to(Terrein.STAD_MIDDEN) > Terrein.STAD_STRAAL + 40.0 and weg.soort == Wegen.Soort.HOOFDWEG:
+	if not Terrein.in_stad(midden[midden.size() / 2], 40.0) and weg.soort == Wegen.Soort.HOOFDWEG:
 		top = 17.0                              # buiten de bebouwde kom
 	var heen := _strook(midden, a, b, weg.breedte * 0.25, top)
 	var omgekeerd := midden.duplicate()

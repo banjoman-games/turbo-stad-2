@@ -12,6 +12,8 @@ const LIJST := [
 	["Boskop-Bibber", Vector2(400, 360)],
 	["Verstopwoud", Vector2(560, 1260)],
 	["Niksveld", Vector2(1190, 1010)],
+	["Containerdam", Vector2(1760, 1090)],
+	["Havermouthaven", Vector2(2210, 960)],
 ]
 
 
@@ -26,6 +28,8 @@ static func naam(p: Vector2) -> String:
 		return "Meer van Minder"
 	if p.distance_to(Terrein.BERG_MIDDEN) < 330.0:
 		return "Mount Puf"
+	if p.x > 1480.0:
+		return "Havermouthaven" if p.x > 2080.0 else "Containerdam"
 	var r := p - Vector2(768, 768)
 	if r.x > 180.0 and r.y > -200.0:
 		return "Niksveld"

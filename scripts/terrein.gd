@@ -4,9 +4,16 @@ extends RefCounted
 ## De hoogte wordt per chunk één keer uitgerekend op een raster van 1 meter en bewaard.
 ## Wereld3D (grond-mesh), Wereld2D (kaart met schaduw) en Spel (auto op de grond) gebruiken allemaal deze gegevens.
 
-const GROOTTE := 1536.0         ## het eiland past in een vierkant van 1536 x 1536 meter
+const GROOTTE := 2560.0         ## de hele kaart is een vierkant van 2560 x 2560 meter
+const EILAND := 1536.0          ## het hoofdeiland past in de linkerbovenhoek (1536 x 1536)
+## Containerdam: het haveneiland in het oosten, met een dam aan het hoofdeiland vast.
+const HAVEN_MIDDEN := Vector2(1960, 1000)
+const HAVEN_STRAAL := 520.0
+const HAVENSTAD := Vector2(1840, 1010)     ## midden van de havenstad
+const HAVENSTAD_STRAAL := 260.0
+const HAVEN_HOOGTE := 3.2
 const CHUNK := 64               ## meters per chunk
-const CHUNKS := int(GROOTTE) / CHUNK   ## 24 x 24 chunks
+const CHUNKS := int(GROOTTE) / CHUNK   ## 40 x 40 chunks
 const WATER := 0.0              ## waterhoogte
 const ZEEBODEM := -10.0
 
@@ -58,9 +65,36 @@ func ruw(p: Vector2) -> float:
 
 
 func _formule(x: float, y: float) -> float:
+	var h := ZEEBODEM
+	if x < EILAND and y < EILAND:
+		h = _hoofdeiland(x, y)
+	if Vector2(x, y).distance_squared_to(HAVEN_MIDDEN) < HAVEN_STRAAL * HAVEN_STRAAL * 1.7:
+		h = maxf(h, _haveneiland(x, y))
+	return h
+
+
+## Laag en vlak, met in het noordoosten een paar duinen.
+func _haveneiland(x: float, y: float) -> float:
+	var p := Vector2(x, y)
+	var d := p.distance_to(HAVEN_MIDDEN) / HAVEN_STRAAL + _kust.get_noise_2d(x, y) * 0.2
+	var land := 1.0 - smoothstep(0.84, 0.98, d)
+	if land <= 0.0:
+		return ZEEBODEM
+	var duin := smoothstep(150.0, 420.0, (p - HAVEN_MIDDEN).dot(Vector2(0.6, -0.8)))
+	var h := HAVEN_HOOGTE + _detail.get_noise_2d(x, y) * 0.4 + duin * (_heuvels.get_noise_2d(x * 2.0, y * 2.0) + 1.0) * 9.0
+	h = lerpf(h, 1.2, smoothstep(0.74, 0.86, d))
+	return lerpf(ZEEBODEM, h, land)
+
+
+## Stad of havenstad? (Verkeer, mensen, lantaarns.)
+static func in_stad(p: Vector2, marge := 0.0) -> bool:
+	return p.distance_to(STAD_MIDDEN) < STAD_STRAAL + marge or p.distance_to(HAVENSTAD) < HAVENSTAD_STRAAL + marge
+
+
+func _hoofdeiland(x: float, y: float) -> float:
 	# Eiland: hoe verder van het midden, hoe lager. De kust golft flink, zodat het eiland niet rond is.
-	var midden := Vector2(GROOTTE, GROOTTE) * 0.5
-	var d := Vector2(x, y).distance_to(midden) / (GROOTTE * 0.5) + _kust.get_noise_2d(x, y) * 0.22
+	var midden := Vector2(EILAND, EILAND) * 0.5
+	var d := Vector2(x, y).distance_to(midden) / (EILAND * 0.5) + _kust.get_noise_2d(x, y) * 0.22
 	var land := 1.0 - smoothstep(0.8, 0.97, d)
 
 	# Glooiende heuvels overal, en in het berggebied echte bergen.

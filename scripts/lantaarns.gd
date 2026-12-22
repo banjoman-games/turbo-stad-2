@@ -16,7 +16,7 @@ func _init(wegen: Wegen, gebouwen: Gebouwen) -> void:
 		var kant := 1.0
 		for i in range(4, w.punten.size() - 1, TUSSEN):
 			var p := w.punten[i]
-			if p.distance_to(Terrein.STAD_MIDDEN) > Terrein.STAD_STRAAL + 20.0:
+			if not Terrein.in_stad(p, 20.0):
 				continue
 			var opzij := (w.punten[i + 1] - w.punten[i - 1]).normalized().orthogonal() * kant
 			var q := p + opzij * (w.breedte * 0.5 + 0.8)

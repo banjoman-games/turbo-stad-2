@@ -55,6 +55,7 @@ func _init(terrein: Terrein, seed_getal := 7) -> void:
 	_maak_kustweg()
 	_maak_verbindingen(stad)
 	_maak_bergweg()
+	_maak_havenstad()          # nieuwe wegen altijd achteraan: dan blijft al het oude op zijn plek
 	_maak_rooster()
 
 
@@ -363,17 +364,65 @@ func _maak_stad() -> Array[Kruispunt]:
 	return rand
 
 
+# ---------------------------------------------------------------- Containerdam
+
+## De havenstad: rechte, brede blokken (voor vrachtwagens), een rondweg langs de kades en de dam naar
+## het hoofdeiland.
+func _maak_havenstad() -> void:
+	var rng := RandomNumberGenerator.new()      # eigen toeval, zodat de oude stad niet verandert
+	rng.seed = 31
+	var maat := Vector2(104.0, 84.0)
+	var punten := {}
+	for gy in range(-3, 4):
+		for gx in range(-3, 4):
+			var p := Terrein.HAVENSTAD + Vector2(gx, gy) * maat + Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6))
+			if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL - 10.0 and _terrein.ruw(p) > 2.0:
+				punten[Vector2i(gx, gy)] = _kruispunt(p, 9.0)
+	for g: Vector2i in punten:
+		for buur in [Vector2i(1, 0), Vector2i(0, 1)]:
+			if not punten.has(g + buur):
+				continue
+			var a: Kruispunt = punten[g]
+			var b: Kruispunt = punten[g + buur]
+			var opzij := (b.pos - a.pos).orthogonal().normalized()
+			_voeg_weg_toe(PackedVector2Array([a.pos, a.pos.lerp(b.pos, 0.5) + opzij * rng.randf_range(-5, 5), b.pos]),
+					Soort.HOOFDWEG if g.y == 0 and buur.x == 1 else Soort.STRAAT, false, a.hoogte, b.hoogte)
+
+	# De dam: van het kruispunt aan de oostkust van het hoofdeiland naar de rand van de havenstad.
+	var kust := _dichtste_kruispunt(Vector2(1400, 890), kruispunten)
+	var stad: Array[Kruispunt] = []
+	stad.assign(punten.values())
+	var poort := _dichtste_kruispunt(kust.pos, stad)
+	_voeg_weg_toe(PackedVector2Array([kust.pos, kust.pos.lerp(poort.pos, 0.33) + Vector2(0, -10),
+			kust.pos.lerp(poort.pos, 0.66) + Vector2(0, 8), poort.pos]), Soort.HOOFDWEG, false, kust.hoogte, poort.hoogte)
+
+	# Een lus door het oosten (hier komt later het vliegveld).
+	var noord := _dichtste_kruispunt(Terrein.HAVENSTAD + Vector2(400, -200), stad)
+	var zuid := _dichtste_kruispunt(Terrein.HAVENSTAD + Vector2(400, 200), stad)
+	var m := Terrein.HAVEN_MIDDEN
+	_voeg_weg_toe(PackedVector2Array([noord.pos, m + Vector2(170, -230), m + Vector2(310, -170), m + Vector2(355, 0),
+			m + Vector2(300, 180), m + Vector2(150, 260), zuid.pos]), Soort.HOOFDWEG, false, noord.hoogte, zuid.hoogte)
+
+
+static func _dichtste_kruispunt(p: Vector2, uit: Array[Kruispunt]) -> Kruispunt:
+	var beste := uit[0]
+	for k in uit:
+		if k.pos.distance_squared_to(p) < beste.pos.distance_squared_to(p):
+			beste = k
+	return beste
+
+
 # ---------------------------------------------------------------- kustweg
 
 func _maak_kustweg() -> void:
-	var midden := Vector2(Terrein.GROOTTE, Terrein.GROOTTE) * 0.5
+	var midden := Vector2(Terrein.EILAND, Terrein.EILAND) * 0.5
 	var stralen := 120
 	var stuur := PackedVector2Array()
 	var richtingen: Array[Vector2] = []
 	for i in stralen:
 		var r := Vector2.from_angle(i * TAU / stralen)
 		# Van buiten naar binnen lopen tot we land boven 2,5 m vinden, dan nog 12 m landinwaarts.
-		var d := Terrein.GROOTTE * 0.5
+		var d := Terrein.EILAND * 0.5
 		while d > 100.0 and _terrein.ruw(midden + r * d) < 2.5:
 			d -= 4.0
 		stuur.append(midden + r * (d - 12.0))
@@ -409,7 +458,7 @@ func _op_kustweg(p: Vector2) -> int:
 ## De route zoekt A* zelf: steile stukken kosten veel, water kan niet.
 func _maak_verbindingen(stad_rand: Array[Kruispunt]) -> void:
 	var cel := 16
-	var n := int(Terrein.GROOTTE) / cel
+	var n := int(Terrein.EILAND) / cel
 	var astar := AStarGrid2D.new()
 	astar.region = Rect2i(0, 0, n, n)
 	astar.cell_size = Vector2(cel, cel)

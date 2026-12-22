@@ -22,7 +22,7 @@ var _materiaal: ShaderMaterial
 var _verre_grond: MeshInstance3D
 var _geladen_straal := 0.0      ## tot deze afstand zijn alle chunks er; daarbuiten de verre grond tonen
 
-const VER_STAP := 24.0
+const VER_STAP := 32.0
 const SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
