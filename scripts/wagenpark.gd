@@ -87,7 +87,7 @@ func _langs(weg: Wegen.Weg) -> void:
 		var stad := p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL
 		var voor := weg.punten[i + 1] - weg.punten[i - 1]
 		for kant: float in [-1.0, 1.0]:
-			if _rng.randf() < (KANS_STAD if stad else KANS_BUITEN):
+			if _rng.randf() < (KANS_STAD if Terrein.in_stad(p) else KANS_BUITEN):
 				# Rechts rijden, dus rechts van de weg staat de neus vooruit.
 				_parkeer(p + voor.orthogonal().normalized() * -kant * (weg.breedte * 0.5 + 1.45),
 					voor.angle() + (0.0 if kant > 0.0 else PI), stad)

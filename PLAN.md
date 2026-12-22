@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C, stap 13: 13a (haveneiland, dam en wegen) is klaar. Volgende: 13b (fabrieken, containers en kades).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) is klaar. Volgende: stap 14 (vliegveld, vliegtuig en heli).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 13b: Containerdam is een industriegebied: fabrieken met schoorstenen, loodsen, opslagtanks en gestapelde containers op beton. Kades en kranen komen bij stap 15 (boot en haven). Gemeten: stad 3D 95 / 75 / 37, 2D 102 FPS; haven 3D 104 / 84 / 42, 2D 140 FPS.
 - 13a: de kaart is nu 2560 x 2560 m, met in het oosten het haveneiland (Containerdam en Havermouthaven). Een dam verbindt het met de stad. Rechte straten, plus een lus waar het vliegveld komt. Het oude eiland is gelijk gebleven, op de kust bij de dam na. Gemeten in de oude stad: 3D 96 / 74 / 36, 2D 103 FPS.
 - 12: telefoon (T, controller rechterstick indrukken) met missies, je geld en opslaan. Missiesysteem: een missie is een lijstje stappen. De eerste 5: Pizza Panique (€ 80), Rondje Stad (€ 120), Taxi voor Tante Truus (€ 100), Buslading (€ 160), De Sprong van Mount Puf (€ 200). Lichtzuil bij het doel en een paarse route op de kaart. Nog een keer doen levert een kwart op. Gemeten: 3D 96 / 75 / 37, 2D 92 FPS.
 - 11: geld (begin € 50): 70 briefjes in de stad (komen na 4 minuten terug), stuntbonus vanaf 0,9 s in de lucht, 10% boete als je gepakt wordt. Winkels (te voet, E voor de deur, niet met sterren): kledingwinkel Broek op Maat en kapper Knip en Weg bij City Platzak (6 kapsels, 8 kleuren, met draaiend voorbeeld) en Bas Biceps Gym (5 trainingen, sneller rennen). Alles wordt bewaard. Gemeten: 3D 95 / 72 / 36, 2D 86 FPS.
@@ -136,7 +137,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 12. ✅ Telefoon + missiesysteem + de eerste 5 missies.
 
 **Deel C – Het hele land**
-13. De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1), **met heuvels** in het bos- en natuurgebied.
+13. ✅ De kaart uitbreiden naar alle vier de gebieden (3-4x deel 1), **met heuvels** in het bos- en natuurgebied.
 14. Vliegveld, vliegtuig (mooie modellen) en heli.
 15. Boot, haven, eilanden dichtbij (Palmpje, Hete Hoed, geheim eiland).
 16. Trein met stations, fiets en scooter.

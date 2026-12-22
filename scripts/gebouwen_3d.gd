@@ -109,6 +109,15 @@ func _bouw(m: _Bouwer, g: Gebouwen.Gebouw) -> void:
 			_puntdak(m, l, top, g)
 
 
+## Een laag mag een eigen kleur hebben (containers, schoorstenen).
+static func _muur_kleur(l: Gebouwen.Laag, g: Gebouwen.Gebouw) -> Color:
+	return g.kleur if l.kleur.a == 0.0 else l.kleur
+
+
+static func _dak_kleur(l: Gebouwen.Laag, g: Gebouwen.Gebouw) -> Color:
+	return g.dak_kleur if l.kleur.a == 0.0 else l.kleur.darkened(0.15)
+
+
 ## Vier muren en (als plat_dak) een dak.
 func _blok(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw, plat_dak: bool) -> void:
 	var h := l.maat * 0.5
@@ -117,9 +126,9 @@ func _blok(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw, plat_da
 	for o in [Vector2(-h.x, -h.y), Vector2(-h.x, h.y), Vector2(h.x, h.y), Vector2(h.x, -h.y)]:
 		hoeken.append(l.pos + (o as Vector2).rotated(l.hoek))
 	for i in 4:
-		m.muur(hoeken[i], hoeken[(i + 1) % 4], l.bodem, top, g.basis, g.kleur, g.ramen)
+		m.muur(hoeken[i], hoeken[(i + 1) % 4], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN)
 	if plat_dak:
-		m.vlak([_v3(hoeken[3], top), _v3(hoeken[2], top), _v3(hoeken[1], top), _v3(hoeken[0], top)], g.dak_kleur)
+		m.vlak([_v3(hoeken[3], top), _v3(hoeken[2], top), _v3(hoeken[1], top), _v3(hoeken[0], top)], _dak_kleur(l, g))
 
 
 func _cilinder(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw) -> void:
@@ -130,12 +139,12 @@ func _cilinder(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw) -> 
 	var omtrek := 0.0
 	var stuk := TAU * r / ROND_STUKKEN
 	for i in ROND_STUKKEN:
-		m.muur(punten[i], punten[(i + 1) % ROND_STUKKEN], l.bodem, top, g.basis, g.kleur, g.ramen, omtrek, true, l.pos)
+		m.muur(punten[i], punten[(i + 1) % ROND_STUKKEN], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN, omtrek, true, l.pos)
 		omtrek += stuk
 	var dak: Array[Vector3] = []
 	for i in range(ROND_STUKKEN - 1, -1, -1):
 		dak.append(_v3(punten[i], top))
-	m.vlak(dak, g.dak_kleur)
+	m.vlak(dak, _dak_kleur(l, g))
 
 
 ## Puntdak met de nok in de lengte (langs de straat), en twee driehoekige topgevels.

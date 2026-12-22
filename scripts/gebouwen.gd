@@ -9,7 +9,7 @@ extends RefCounted
 ## dan de auto, en kan landen op een plat dak.
 
 enum Vorm {BLOK, ROND, TRAP, HUIS}
-enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS}
 enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
 
 const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
@@ -27,6 +27,7 @@ class Laag:
 	var rond: bool
 	var bodem: float        ## onderkant (hoogte in meters)
 	var top: float          ## bovenkant: hier botst de auto tegen, of landt hij op
+	var kleur := Color(0, 0, 0, 0)   ## doorzichtig = de kleur van het gebouw
 
 class Gebouw:
 	var pos: Vector2
@@ -239,6 +240,8 @@ func _probeer(g: Gebouw, max_scheef: float) -> bool:
 		hoogte = maxf(hoogte, l.top)
 	for c in cellen:
 		_bezet[c] = 1
+	if g.soort == Soort.CONTAINERS:
+		g.lagen.remove_at(0)                # dat was alleen het terrein, om een plek te zoeken
 	gebouwen.append(g)
 	return true
 
@@ -255,6 +258,8 @@ func _laag(pos: Vector2, hoek: float, maat: Vector2, rond: bool, bodem: float, t
 
 
 func _zone(p: Vector2) -> int:
+	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL:
+		return Soort.FABRIEK                # _ontwerp kiest zelf: fabriek, loods, tank of containers
 	var r := p.distance_to(Terrein.STAD_MIDDEN)
 	if r < CENTRUM:
 		return Soort.HOOGBOUW
@@ -279,7 +284,7 @@ func _langs_wegen() -> void:
 				var voor := (weg.punten[mini(i + 1, n - 1)] - weg.punten[maxi(i - 1, 0)]).normalized()
 				var zone := _zone(p)
 				# Parken: in de stad blijven sommige plekken leeg (daar zet Natuur bomen en bosjes).
-				if zone != Soort.BOERDERIJ and is_park(p):
+				if zone != Soort.BOERDERIJ and zone != Soort.FABRIEK and is_park(p):
 					afstand += 6.0
 					continue
 				if zone == Soort.BOERDERIJ and _rng.randf() > 0.05:
@@ -356,6 +361,8 @@ func _ontwerp(zone: int, hoek: float) -> Gebouw:
 			g.nok = _rng.randf_range(2.5, 3.5)
 			var muur := _rng.randf_range(5.2, 6.4)
 			g.lagen.append(_laag(Vector2.ZERO, hoek, Vector2(_rng.randf_range(8.0, 11.0), _rng.randf_range(7.5, 9.5)), false, 0.0, muur + g.nok))
+		Soort.FABRIEK:
+			_ontwerp_haven(g, r)
 		_:
 			g.vorm = Vorm.HUIS
 			g.ramen = Ramen.HUIS
@@ -367,6 +374,56 @@ func _ontwerp(zone: int, hoek: float) -> Gebouw:
 	# Kleine verschillen, zodat buren nooit precies gelijk zijn.
 	g.kleur = g.kleur.lightened(_rng.randf_range(-0.06, 0.06))
 	return g
+
+
+const CONTAINER := Vector3(12.2, 2.45, 2.6)      ## lang, breed, hoog (echte maten)
+
+func _ontwerp_haven(g: Gebouw, r: float) -> void:
+	g.ramen = Ramen.GEEN
+	if r < 0.32:
+		# Fabriek: een groot blok met een of twee schoorstenen op het dak.
+		g.soort = Soort.FABRIEK
+		g.vorm = Vorm.BLOK
+		g.ramen = Ramen.KANTOOR
+		g.kleur = _kies([Color(0.6, 0.36, 0.3), Color(0.7, 0.66, 0.58), Color(0.52, 0.56, 0.6)])
+		g.dak_kleur = Color(0.36, 0.37, 0.4)
+		var maat := Vector2(_rng.randf_range(22.0, 32.0), _rng.randf_range(17.0, 24.0))
+		var h := _rng.randf_range(9.0, 13.0)
+		g.lagen.append(_laag(Vector2.ZERO, g.hoek, maat, false, 0.0, h))
+		for i in _rng.randi_range(1, 2):
+			var pijp := _laag(Vector2(maat.x * (0.32 - 0.2 * i), -maat.y * 0.28).rotated(g.hoek), g.hoek, Vector2(2.8, 2.8), true, h, h + _rng.randf_range(11.0, 17.0))
+			pijp.kleur = Color(0.72, 0.4, 0.32)
+			g.lagen.append(pijp)
+	elif r < 0.58:
+		g.soort = Soort.LOODS
+		g.vorm = Vorm.HUIS
+		g.kleur = _kies([Color(0.45, 0.58, 0.68), Color(0.78, 0.76, 0.7), Color(0.5, 0.62, 0.5), Color(0.76, 0.6, 0.36)])
+		g.dak_kleur = Color(0.5, 0.52, 0.55)
+		g.nok = _rng.randf_range(1.8, 2.6)
+		g.lagen.append(_laag(Vector2.ZERO, g.hoek, Vector2(_rng.randf_range(18.0, 28.0), _rng.randf_range(13.0, 17.0)), false, 0.0, _rng.randf_range(5.5, 7.5) + g.nok))
+	elif r < 0.74:
+		g.soort = Soort.TANK
+		g.vorm = Vorm.ROND
+		g.kleur = _kies([Color(0.9, 0.9, 0.88), Color(0.8, 0.84, 0.88), Color(0.88, 0.8, 0.62)])
+		g.dak_kleur = g.kleur.darkened(0.12)
+		var d := _rng.randf_range(10.0, 15.0)
+		g.lagen.append(_laag(Vector2.ZERO, g.hoek, Vector2(d, d), true, 0.0, _rng.randf_range(7.0, 11.0)))
+	else:
+		# Containerterrein: twee rijen van vier plekken, op elke plek 0 tot 3 containers op elkaar.
+		g.soort = Soort.CONTAINERS
+		g.vorm = Vorm.BLOK
+		g.kleur = Color(0.5, 0.5, 0.5)
+		g.dak_kleur = g.kleur
+		g.lagen.append(_laag(Vector2.ZERO, g.hoek, Vector2(27.0, 14.0), false, 0.0, 0.1))
+		for i in 8:
+			var plek := Vector2(-6.8 if i % 2 == 0 else 6.8, (i / 2 - 1.5) * 3.6).rotated(g.hoek)
+			for k in _rng.randi_range(1 if i == 0 else 0, 3):
+				# De onderste is 30 cm langer naar beneden: de grond is niet helemaal vlak.
+				var bak := _laag(plek, g.hoek, Vector2(CONTAINER.x, CONTAINER.y), false,
+						0.0 if k == 0 else k * CONTAINER.z + 0.3, (k + 1) * CONTAINER.z + 0.3)
+				bak.kleur = _kies([Color(0.75, 0.22, 0.18), Color(0.18, 0.38, 0.66), Color(0.2, 0.52, 0.34),
+						Color(0.88, 0.55, 0.14), Color(0.85, 0.85, 0.82), Color(0.5, 0.26, 0.5)])
+				g.lagen.append(bak)
 
 
 func _kies(kleuren: Array) -> Color:

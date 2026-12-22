@@ -58,7 +58,7 @@ func _reken() -> void:
 			if h[k] < 0.0:
 				c = Color(0.3, 0.62, 0.75).lerp(Color(0.1, 0.3, 0.55), clampf(-h[k] / 6.0, 0.0, 1.0))
 			else:
-				c = Terrein.kleur(h[k], Vector2(hx, hy).length()) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
+				c = Terrein.kleur(h[k], Vector2(hx, hy).length(), Terrein.beton(Vector2(i, j) * STAP)) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
 			_pixels[(j * N + i) * 3] = clampi(int(c.r * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 1] = clampi(int(c.g * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 2] = clampi(int(c.b * 255.0), 0, 255)
@@ -79,11 +79,11 @@ func _teken() -> void:
 			if keer == 1:
 				_tekenaar.draw_circle(k.pos, 5.5, Color(1.0, 0.9, 0.55))
 	for g in _spel.gebouwen.gebouwen:
-		var l := g.lagen[0]
 		var kleur := Color(0.9, 0.25, 0.4) if g.soort == Gebouwen.Soort.WINKELCENTRUM else Color(0.62, 0.58, 0.55)
-		if l.rond:
-			_tekenaar.draw_circle(l.pos, l.maat.x * 0.5, kleur)
-		else:
-			_tekenaar.draw_set_transform(l.pos, l.hoek)
-			_tekenaar.draw_rect(Rect2(-l.maat * 0.5, l.maat), kleur)
-			_tekenaar.draw_set_transform(Vector2.ZERO)
+		for l in g.lagen:
+			if l.rond:
+				_tekenaar.draw_circle(l.pos, l.maat.x * 0.5, kleur)
+			else:
+				_tekenaar.draw_set_transform(l.pos, l.hoek)
+				_tekenaar.draw_rect(Rect2(-l.maat * 0.5, l.maat), kleur)
+				_tekenaar.draw_set_transform(Vector2.ZERO)

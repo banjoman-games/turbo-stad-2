@@ -123,6 +123,7 @@ func _process(dt: float) -> void:
 	# Sfeer: regen, overdag vogels en 's nachts krekels, vooral buiten de stad.
 	var k := spel.klimaat
 	var buiten := clampf((spel.speler_pos().distance_to(Terrein.STAD_MIDDEN) - 120.0) / 150.0, 0.15, 1.0)
+	buiten = minf(buiten, clampf((spel.speler_pos().distance_to(Terrein.HAVENSTAD) - 120.0) / 150.0, 0.15, 1.0))
 	var rustig := (1.0 - k.regen) * (1.0 - k.sneeuw_dek) * buiten
 	_zet("regen", k.regen * 0.3, dt)
 	_zet("vogels", (1.0 - k.nacht()) * rustig * 0.3, dt)

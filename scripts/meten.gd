@@ -6,6 +6,7 @@ extends Node
 ## Met  -- --meten --pos=x,y[,hoek]  wordt alleen een 3D- en 2D-foto op die plek gemaakt (voor testen).
 ## Met  --uur=22  staat de klok vast op die tijd (anders 10 uur).
 ## Met  --weer=2  is het steeds dat weer (0 zon, 1 bewolkt, 2 regen, 3 mist, 4 sneeuw).
+## Met  --haven  rijdt hij het rondje op het haveneiland.
 ## Met  --lopen  erbij stapt het poppetje eerst uit.
 ## Met  --cam=x,y,hoogte  erbij kijkt de 3D-camera vanaf die plek naar de auto.
 
@@ -129,7 +130,7 @@ func _process(dt: float) -> void:
 
 
 ## Rondje van 12 punten rond het stadsgebied, deels de heuvels in.
-var ROUTE := range(12).map(func(i): return Terrein.STAD_MIDDEN + Vector2.from_angle(i * TAU / 12.0) * 230.0)
+var ROUTE := range(12).map(func(i): return (Terrein.HAVENSTAD if "--haven" in OS.get_cmdline_user_args() else Terrein.STAD_MIDDEN) + Vector2.from_angle(i * TAU / 12.0) * 230.0)
 var _doel := 0
 
 func _rij_rondje() -> void:

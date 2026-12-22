@@ -13,6 +13,15 @@ uniform float lijn_afstand = 5.0;
 global uniform float sneeuw_dek;
 global uniform float nat;
 
+uniform vec2 haven;          // midden van de havenstad (m)
+uniform float haven_straal;
+uniform float px;             // pixels per meter
+varying vec2 plek;
+
+void vertex() {
+	plek = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy / px;
+}
+
 vec3 grond_kleur(float h, float steil) {
 	vec3 c;
 	if (h < 1.8) {
@@ -20,6 +29,8 @@ vec3 grond_kleur(float h, float steil) {
 	} else {
 		c = mix(vec3(0.36, 0.58, 0.26), vec3(0.24, 0.42, 0.2), clamp((h - 10.0) / 50.0, 0.0, 1.0));
 	}
+	float beton = 1.0 - smoothstep(haven_straal - 20.0, haven_straal + 5.0, distance(plek, haven));
+	c = mix(c, vec3(0.55, 0.55, 0.53), beton * smoothstep(1.6, 2.2, h));
 	c = mix(c, vec3(0.5, 0.47, 0.42), clamp((steil - 0.75) * 2.5, 0.0, 1.0));
 	c = mix(c, vec3(0.62, 0.62, 0.6), clamp((h - 70.0) / 15.0, 0.0, 1.0));
 	return c;
@@ -82,6 +93,9 @@ func start(t: Terrein, g: Gebouwen) -> void:
 	sh.code = SHADER
 	_materiaal = ShaderMaterial.new()
 	_materiaal.shader = sh
+	_materiaal.set_shader_parameter("haven", Terrein.HAVENSTAD)
+	_materiaal.set_shader_parameter("haven_straal", Terrein.HAVENSTAD_STRAAL)
+	_materiaal.set_shader_parameter("px", float(Wereld2D.PX))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_grond_laag.name = "GrondLaag"
 	_wegen_laag.name = "WegenLaag"
@@ -316,19 +330,24 @@ func _gebouw_arrays(c: Vector2i) -> Array:
 	var d_kleuren := PackedColorArray()
 	var schaduw := Color(0, 0, 0, 0.28)
 	for g: Gebouwen.Gebouw in gebouwen.in_chunk(c):
-		var hoog := g.lagen[g.lagen.size() - 1].top - g.basis
-		_veelhoek(s_punten, s_kleuren, Geometry2D.convex_hull(_omtrek(g.lagen[0], 0.0) + _omtrek(g.lagen[0], 0.0, ZON * minf(hoog * 0.3, 14.0))), schaduw)
+		var getrapt := g.vorm == Gebouwen.Vorm.TRAP
+		for l in g.lagen:
+			if l.bodem > g.basis + 0.01:
+				continue                        # staat op een ander dak
+			var hoog := (g.lagen[-1].top if getrapt else l.top) - g.basis
+			_veelhoek(s_punten, s_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * minf(hoog * 0.3, 14.0))), schaduw)
 		if g.vorm == Gebouwen.Vorm.HUIS:
 			_puntdak_2d(d_punten, d_kleuren, g)
 			continue
 		for k in g.lagen.size():
 			var l := g.lagen[k]
-			if k > 0:   # een hogere laag werpt schaduw op het dak eronder
-				var verschil := l.top - g.lagen[k - 1].top
+			if l.bodem > g.basis + 0.01:   # een hogere laag werpt schaduw op het dak eronder
+				var verschil := l.top - l.bodem
 				_veelhoek(d_punten, d_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * verschil * 0.3)), schaduw)
-			var licht := 0.08 * k
-			_veelhoek(d_punten, d_kleuren, _omtrek(l, 0.0), g.dak_kleur.darkened(0.3))
-			_veelhoek(d_punten, d_kleuren, _omtrek(l, DAK_RAND), g.dak_kleur.lightened(licht))
+			var licht := 0.08 * k if l.kleur.a == 0.0 else 0.0
+			var kleur := g.dak_kleur if l.kleur.a == 0.0 else l.kleur
+			_veelhoek(d_punten, d_kleuren, _omtrek(l, 0.0), kleur.darkened(0.3))
+			_veelhoek(d_punten, d_kleuren, _omtrek(l, DAK_RAND), kleur.lightened(licht))
 		if g.soort == Gebouwen.Soort.WINKELCENTRUM:
 			# Lichtstraten van glas op het dak
 			var l := g.lagen[0]

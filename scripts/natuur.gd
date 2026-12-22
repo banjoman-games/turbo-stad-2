@@ -8,12 +8,12 @@ extends RefCounted
 ## Een "bosje" is een groepje struiken waar je in kunt rijden om je te verstoppen.
 
 enum Soort {LOOF, DEN, STRUIK, BLOEMEN, BANK}
-enum Gebied {NIETS, VELD, BOS, PARK, TUIN}
+enum Gebied {NIETS, VELD, BOS, PARK, TUIN, HAVEN}
 
 const VAKKEN := 10                                  ## vakjes per chunk (in x en in y)
 const VAK := float(Terrein.CHUNK) / VAKKEN
-const KANS_BOOM := {Gebied.VELD: 0.035, Gebied.BOS: 0.72, Gebied.PARK: 0.3, Gebied.TUIN: 0.12}
-const KANS_BOSJE := {Gebied.VELD: 0.14, Gebied.BOS: 0.3, Gebied.PARK: 0.85, Gebied.TUIN: 0.12}
+const KANS_BOOM := {Gebied.VELD: 0.035, Gebied.BOS: 0.72, Gebied.PARK: 0.3, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
+const KANS_BOSJE := {Gebied.VELD: 0.14, Gebied.BOS: 0.3, Gebied.PARK: 0.85, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
 const BOSJE_STRAAL := 4.5
 const STAM_STRAAL := 0.35                           ## voor botsingen
 const BOOMGRENS := 72.0                             ## hoger groeien geen bomen
@@ -66,6 +66,8 @@ func stuk(c: Vector2i) -> Stuk:
 func gebied(p: Vector2) -> int:
 	if p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL:
 		return Gebied.PARK if _gebouwen.is_park(p) else Gebied.TUIN
+	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0:
+		return Gebied.HAVEN                 # beton: hier groeit niets
 	return Gebied.BOS if _bos.get_noise_2dv(p) > 0.08 else Gebied.VELD
 
 

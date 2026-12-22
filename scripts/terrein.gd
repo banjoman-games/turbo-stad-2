@@ -195,12 +195,19 @@ func normaal(p: Vector2) -> Vector3:
 	return Vector3(-dx, 2.0, -dy).normalized()
 
 
+const BETON := Color(0.55, 0.55, 0.53)
+
+## 1 = betonnen haventerrein, 0 = gewoon gras. (Staat ook in de shader van Grond2D.)
+static func beton(p: Vector2) -> float:
+	return 1.0 - smoothstep(HAVENSTAD_STRAAL - 20.0, HAVENSTAD_STRAAL + 5.0, p.distance_to(HAVENSTAD))
+
+
 static func is_water(h: float) -> bool:
 	return h < WATER
 
 
 ## Kleur van de grond, voor 3D (vertex colors). 2D rekent hetzelfde uit in een shader.
-static func kleur(h: float, steilheid: float) -> Color:
+static func kleur(h: float, steilheid: float, beton := 0.0) -> Color:
 	if h < WATER:
 		return Color(0.76, 0.7, 0.5).lerp(Color(0.45, 0.42, 0.33), clampf(-h / 4.0, 0.0, 1.0))  # bodem
 	var c: Color
@@ -208,6 +215,7 @@ static func kleur(h: float, steilheid: float) -> Color:
 		c = Color(0.86, 0.8, 0.58)                                    # strand
 	else:
 		c = Color(0.36, 0.58, 0.26).lerp(Color(0.24, 0.42, 0.2), clampf((h - 10.0) / 50.0, 0.0, 1.0))
+	c = c.lerp(BETON, beton * smoothstep(1.6, 2.2, h))
 	if steilheid > 0.75:
 		c = c.lerp(Color(0.5, 0.47, 0.42), clampf((steilheid - 0.75) * 2.5, 0.0, 1.0))  # rots
 	if h > 70.0:
