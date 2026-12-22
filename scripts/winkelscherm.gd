@@ -21,6 +21,7 @@ const PRIJS := {"haar": 25, "kapsel": 40, "shirt": 30, "broek": 30}
 signal op_reis(land: int)            ## er is een ticket gekocht
 signal veranderd                    ## de speler ziet er anders uit
 
+var _uitgang: Button
 var spel: Spel
 var _winkel: Winkels.Winkel
 var _pop := Poppetje.new()          ## het voorbeeld
@@ -158,8 +159,14 @@ func _vul() -> void:
 		Winkels.Soort.TICKETS:
 			_vul_tickets()
 	_tekst("Je hebt € %d" % spel.geld)
-	var weg := _knop("Naar buiten", sluit)
-	(func(): if weg.is_inside_tree(): (weg if _koop.disabled else _koop).grab_focus()).call_deferred()
+	_uitgang = _knop("Naar buiten", sluit)
+	_kies_knop.call_deferred()
+
+
+func _kies_knop() -> void:
+	var knop := _uitgang if _koop.disabled or not _koop.is_inside_tree() else _koop
+	if knop.is_inside_tree():
+		knop.grab_focus()
 
 
 func _exit_tree() -> void:
@@ -175,6 +182,17 @@ func _vul_huis() -> void:
 		_tekst("Dit huis is te koop!")
 		_tekst("Garage voor %d auto's" % _winkel.garage if _winkel.garage != 1 else "Garage voor 1 auto")
 		_koop_voor(_winkel.prijs, func(): return b.koop_huis(_winkel))
+		return
+	if spel.politie.sterren() > 0:
+		_tekst("Snel, iets anders aantrekken!")
+		_koop = _knop("Omkleden (gratis)", func():
+			for keuze: Array in [["shirt", SHIRT], ["broek", BROEK]]:
+				var anders: Array = keuze[1].filter(func(k): return not _gelijk(k[1], _pop.get(keuze[0])))
+				_pop.set(keuze[0], anders.pick_random()[1])
+			spel.speler.zet_uiterlijk(_pop.uiterlijk())
+			veranderd.emit()
+			spel.politie.vermomd(2)
+			_vul())
 		return
 	_tekst("Welkom thuis!  Garage: %d van de %d plekken bezet" % [b.bezet(), b.plekken()])
 	_koop = _knop("Slapen tot %d uur" % SLAAP_TOT, func():
@@ -405,17 +423,23 @@ static func _gelijk(a: Variant, b: Variant) -> bool:
 
 func prijs() -> int:
 	var som := 0
-	for veld: String in PRIJS:
-		if not _gelijk(_pop.get(veld), spel.speler.get(veld)):
-			som += PRIJS[veld]
+	for veld: String in _anders():
+		som += PRIJS[veld]
 	return som
+
+
+## Wat is er anders dan hoe je er nu uitziet?
+func _anders() -> Array:
+	return PRIJS.keys().filter(func(veld): return not _gelijk(_pop.get(veld), spel.speler.get(veld)))
 
 
 func _koop_knop() -> void:
 	_koop = _knop("", func():
+		var dingen := _anders().size()
 		if prijs() > 0 and spel.betaal(prijs()):
 			spel.speler.zet_uiterlijk(_pop.uiterlijk())
 			veranderd.emit()
+			spel.politie.vermomd(dingen)
 			_vul())
 	_werk_prijs_bij()
 
@@ -424,6 +448,8 @@ func _werk_prijs_bij() -> void:
 	var p := prijs()
 	_koop.text = "Kies iets nieuws" if p == 0 else ("Kopen (€ %d)" % p if p <= spel.geld else "Te duur (€ %d)" % p)
 	_koop.disabled = p == 0 or p > spel.geld
+	if not _koop.disabled and spel.politie.sterren() > 0:
+		_koop.text += "   -%d ★" % mini(_anders().size(), spel.politie.sterren())
 
 
 func _nieuw_model() -> void:

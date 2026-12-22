@@ -47,6 +47,9 @@ func _process(_dt: float) -> void:
 			n.position = a.pos * PX
 			n.rotation = a.hoek
 			n.scale = Vector2.ONE
+			if a.vliegt and a.zwaailicht:          # de politieheli hangt boven de bomen
+				n.z_index = 1
+				n.scale = Vector2.ONE * 1.35
 
 
 ## Vleugels, romp en staart als rechthoeken (m): ook voor de schaduw.
@@ -114,7 +117,7 @@ func _teken_buggy(n: Node2D, a: Auto) -> void:
 
 
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
-	var draait := a == spel.auto and not spel.te_voet
+	var draait := a.zwaailicht or (a == spel.auto and not spel.te_voet)
 	var t := Time.get_ticks_msec() * 0.023
 	var wit := Color(0.93, 0.93, 0.91)
 	var ruit := Color(0.55, 0.75, 0.9)

@@ -33,7 +33,12 @@ var laatst_gezien := Vector2.ZERO
 var kwijt := 0.0                    ## hoe lang ze je al kwijt zijn (s)
 var bureau: Gebouwen.Gebouw
 var bureau_pos := Vector2.ZERO      ## hier sta je weer na een arrestatie
+var heli: Politieheli = null       ## vanaf drie sterren
+var versperring: Versperring = null ## vanaf vier sterren
+var _heli_over := 0.0               ## zo lang duurt het nog voor er weer een heli komt (s)
+var _versperring_over := 0.0
 var _klem := 0.0
+var _tip_gegeven := false
 var _spel: Spel
 var _rng := RandomNumberGenerator.new()
 var _teller := 0
@@ -60,6 +65,10 @@ func wis() -> void:
 	kwijt = 0.0
 	_klem = 0.0
 	gezien = false
+	heli = null
+	_heli_over = 0.0
+	_versperring_over = 0.0
+	_ruim_versperring_op()
 	for w in wagens:
 		_spel.wagenpark.verwijder(w.auto)
 		_spel.zichtbaar.erase(w.auto)
@@ -79,6 +88,17 @@ func misdaad(ernst: float, altijd_gezien := false) -> void:
 		kwijt = 0.0
 		if oud == 0:
 			_spel.melding.emit("De politie komt eraan!")
+		elif oud < 3 and not _tip_gegeven:
+			_tip_gegeven = true
+			_spel.melding.emit("Tip: met andere kleren of een ander kapsel herkennen ze je niet")
+
+
+## Je ziet er anders uit: per ding (shirt, broek, kapsel, haarkleur) een ster minder.
+func vermomd(dingen: int) -> void:
+	if sterren() == 0 or dingen <= 0:
+		return
+	hitte = maxf(0.0, sterren() - dingen)
+	_spel.melding.emit("Niemand herkent je nog!" if sterren() == 0 else "Je lijkt wel iemand anders: nog %d %s" % [sterren(), "ster" if sterren() == 1 else "sterren"])
 
 
 func _is_getuige() -> bool:
@@ -117,6 +137,8 @@ func _ziet(p: Vector2) -> bool:
 
 func tik(dt: float) -> void:
 	_teller += 1
+	_tik_heli(dt)
+	_tik_versperring(dt)
 	if sterren() == 0:
 		hitte = maxf(0.0, hitte - 0.015 * dt)      # kleine foutjes worden langzaam vergeten
 		if not wagens.is_empty():
@@ -128,7 +150,7 @@ func tik(dt: float) -> void:
 		if (_teller + i * 5) % 12 == 0:
 			var w := wagens[i]
 			w.ziet = _ziet(w.auto.pos) or (w.agent != null and _ziet(w.agent.pos))
-	gezien = wagens.any(func(w): return w.ziet)
+	gezien = wagens.any(func(w): return w.ziet) or (heli != null and heli.ziet) or (versperring != null and versperring.ziet)
 	# Net uit het zicht? Dan weten ze nog even welke kant je op ging.
 	if gezien or (kwijt < 2.5 and not wagens.is_empty() and not _spel.in_bosje and laatst_gezien.distance_to(_spel.speler_pos()) < 45.0):
 		laatst_gezien = _spel.speler_pos()
@@ -144,6 +166,43 @@ func tik(dt: float) -> void:
 	for w in wagens.duplicate():
 		_rijd(w, dt)
 	_arresteer(dt)
+
+
+## Bij drie sterren komt de heli. Na een tijdje moet hij tanken: dat is je kans!
+func _tik_heli(dt: float) -> void:
+	_heli_over -= dt
+	if heli == null:
+		if sterren() >= Politieheli.VANAF and _heli_over <= 0.0:
+			heli = Politieheli.new(_spel, _spel.speler_pos() + Vector2.from_angle(_rng.randf() * TAU) * 140.0)
+			_spel.melding.emit("De politieheli! Verstop je in een bosje")
+		return
+	if not heli.weg and sterren() < Politieheli.VANAF:
+		heli.weg = true
+	elif not heli.weg and heli.moet_tanken():
+		heli.weg = true
+		_heli_over = Politieheli.TANKTIJD
+		_spel.melding.emit("De politieheli moet even tanken!")
+	if _teller % 12 == 7:
+		heli.kijk()
+	if not heli.tik(dt, laatst_gezien):
+		_spel.zichtbaar.erase(heli.auto)
+		heli = null
+
+
+func _tik_versperring(dt: float) -> void:
+	_versperring_over -= dt
+	if versperring:
+		if not versperring.tik(_teller % 12 == 3) or sterren() == 0:
+			_ruim_versperring_op()
+			_versperring_over = 12.0
+	elif sterren() >= Versperring.VANAF and _versperring_over <= 0.0 and _teller % 30 == 11:
+		versperring = Versperring.probeer(_spel)
+
+
+func _ruim_versperring_op() -> void:
+	if versperring:
+		versperring.ruim_op()
+		versperring = null
 
 
 func _nieuwe_wagen() -> void:
@@ -169,6 +228,8 @@ func _nieuwe_wagen() -> void:
 ## De speler steelt deze politieauto: hij rijdt niet meer vanzelf.
 func gestolen(a: Auto) -> void:
 	a.zwaailicht = false
+	if versperring:
+		versperring.autos.erase(a)
 	for w in wagens:
 		if w.auto == a:
 			wagens.erase(w)
@@ -316,6 +377,8 @@ func _arresteer(dt: float) -> void:
 		for w in wagens:
 			if w.auto.pos.distance_to(_spel.auto.pos) < 8.0 and absf(w.auto.snelheid) < 5.0 and w.ziet:
 				klem = true
+		if versperring and versperring.ziet and versperring.pos.distance_to(_spel.auto.pos) < 8.0:
+			klem = true
 	_klem = _klem + dt if klem else maxf(0.0, _klem - dt)
 	if _klem > (PAK_TIJD if not _spel.te_voet else 0.7):
 		_klem = 0.0

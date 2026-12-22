@@ -459,8 +459,11 @@ func wissel_in_uit() -> void:
 		return
 	var winkel := winkels.bij(speler.pos) if te_voet else null
 	if winkel:
-		if politie.sterren() > 0:
+		var omkleden := winkel.soort in [Winkels.Soort.KLEDING, Winkels.Soort.KAPPER] or (winkel.soort == Winkels.Soort.HUIS and bezit.van_mij(winkel))
+		if politie.sterren() > 0 and not omkleden:
 			melding.emit("Eerst de politie afschudden!")
+		elif politie.sterren() > 0 and politie.gezien:
+			melding.emit("Niet nu, ze zien je! Eerst uit het zicht")
 		else:
 			winkel_in.emit(winkel)
 	elif te_voet:
@@ -626,6 +629,8 @@ func zoek_zichtbare() -> void:
 				wagenpark.verwijder(a)         # daar staat al een boom
 				continue
 		uit[a] = true
+	if politie and politie.heli:               # die staat niet in het wagenpark: je kunt er niet tegenaan botsen
+		uit[politie.heli.auto] = true
 	zichtbaar = uit
 
 

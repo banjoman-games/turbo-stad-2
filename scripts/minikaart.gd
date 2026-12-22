@@ -120,6 +120,16 @@ func _teken() -> void:
 	for w in spel.politie.wagens:
 		_tekens.draw_circle(_plek(w.auto.pos, true), 5.0, Color.WHITE)
 		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))
+	if spel.politie.versperring:
+		var p := _plek(spel.politie.versperring.pos, true)
+		_tekens.draw_rect(Rect2(p - Vector2(7, 3), Vector2(14, 6)), Color.WHITE)
+		_tekens.draw_rect(Rect2(p - Vector2(6, 2), Vector2(12, 4)), Color(0.85, 0.12, 0.1))
+	if spel.politie.heli:
+		var p := _plek(spel.politie.heli.auto.pos, true)
+		for d: Vector2 in [Vector2(7, 7), Vector2(7, -7)]:
+			_tekens.draw_line(p - d, p + d, Color.WHITE, 4.0)
+			_tekens.draw_line(p - d, p + d, Color(0.15, 0.3, 1.0), 2.0)
+		_tekens.draw_circle(p, 3.5, Color(0.15, 0.3, 1.0))
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == _land:
 		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
 	if spel.missies.stap().has("doel"):

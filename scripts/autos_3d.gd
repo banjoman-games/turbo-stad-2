@@ -76,7 +76,7 @@ func _rotor(n: Node3D, a: Auto, dt: float) -> void:
 		r.mesh = st.commit()
 		r.mesh.surface_set_material(0, _materiaal)
 		n.add_child(r)
-	if a == spel.auto and not spel.te_voet:
+	if a.zwaailicht or (a == spel.auto and not spel.te_voet):
 		if a.soort == Auto.Soort.HELI:
 			r.rotation.y = wrapf(r.rotation.y + dt * 23.0, 0.0, TAU)
 		else:

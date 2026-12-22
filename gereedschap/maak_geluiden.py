@@ -129,6 +129,17 @@ def trein():
     bewaar("dingdong", x, 0.5)
 
 
+def heli():
+    """Vier wieken: tak-tak-tak-tak, precies rond in een halve seconde (6 klappen)."""
+    n = int(0.5 * SR)
+    x = 0.12 * ruis(0.5, 300, 2500)
+    klap = (ruis(0.075, 60, 700) + 1.2 * np.sin(2 * np.pi * 75 * tijd(0.075))) * uitsterven(0.075, 38)
+    for i in range(6):
+        a = i * n // 6
+        x[a:a + len(klap)] += klap[:n - a]
+    bewaar("heli", np.tanh(x * 1.2), 0.6)
+
+
 def roep(toon, helder, sec, ruw=0.0):
     """Een dierenstem: `toon` = toonhoogte (Hz) die verloopt, `helder` = welke tonen de bek het hardst doorlaat (Hz)."""
     t = tijd(sec)
@@ -298,7 +309,7 @@ def boer_bas():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
+    delen = [effecten, trein, heli, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -125,6 +125,14 @@ func _process(dt: float) -> void:
 	for w in spel.politie.wagens:
 		sirene = maxf(sirene, _hard(w.auto.pos))
 	_zet("sirene", sirene * 0.35 if speel else 0.0, dt)
+
+	# Rotor van de politieheli, of van je eigen heli.
+	var rotor := 0.0
+	if spel.politie.heli:
+		rotor = _hard(spel.politie.heli.auto.pos) * 0.5
+	if rijdt and a.soort == Auto.Soort.HELI:
+		rotor = maxf(rotor, 0.25)
+	_zet("heli", rotor if speel else 0.0, dt)
 
 	var trein := 0.0
 	for t in spel.spoor.treinen:
