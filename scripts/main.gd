@@ -7,6 +7,8 @@ extends Node
 @onready var hud: Hud = $HUD
 
 var in_3d := true
+var _sneeuw := 0.0
+var _nat := 0.0
 var menu := Menu.new()
 
 
@@ -38,6 +40,16 @@ func _pas_instellingen_toe() -> void:
 	spel.voetgangers.maximaal = roundi(40.0 * Instellingen.drukte)
 	spel.verkeer.maximaal = roundi(24.0 * Instellingen.drukte)
 	spel.voetgangers.afstand = Instellingen.mensen_afstand
+
+
+## Alle shaders lezen hoeveel sneeuw er ligt en hoe nat het is (zie Projectinstellingen > Shader Globals).
+func _process(_dt: float) -> void:
+	var k := spel.klimaat
+	if absf(k.sneeuw_dek - _sneeuw) > 0.004 or absf(k.nat - _nat) > 0.004:
+		_sneeuw = k.sneeuw_dek
+		_nat = k.nat
+		RenderingServer.global_shader_parameter_set("sneeuw_dek", _sneeuw)
+		RenderingServer.global_shader_parameter_set("nat", _nat)
 
 
 func _unhandled_input(event: InputEvent) -> void:

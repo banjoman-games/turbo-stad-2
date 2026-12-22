@@ -13,6 +13,8 @@ render_mode cull_back;   // de onderkant van een weg tekenen we niet
 // UV.x = meters langs de weg, UV.y = 0..1 dwars. UV2.x = soort (-1 kruispunt, 0 straat,
 // 1 hoofdweg, 2 bergweg), UV2.y = breedte in meters.
 uniform vec3 asfalt : source_color = vec3(0.27, 0.28, 0.3);
+global uniform float sneeuw_dek;
+global uniform float nat;
 uniform vec3 verf : source_color = vec3(0.92, 0.92, 0.88);
 
 void fragment() {
@@ -28,8 +30,12 @@ void fragment() {
 		lijn = max(lijn, step(abs(dwars), 0.08) * step(fract(UV.x / 9.0), 0.5));   // middenstreep
 	}
 	c = mix(c, verf, lijn);
+	c *= 1.0 - 0.35 * nat;
+	// Sneeuw op de weg, met twee donkere bandensporen per rijstrook.
+	float spoor = soort < -0.5 ? 0.5 : smoothstep(0.25, 0.5, abs(abs(abs(dwars) - breed * 0.25) - 0.8));
+	c = mix(c, vec3(0.8, 0.85, 0.92), sneeuw_dek * mix(0.35, 0.85, spoor));
 	ALBEDO = c;
-	ROUGHNESS = 0.85;
+	ROUGHNESS = mix(0.85, 0.4, nat);
 }
 """
 

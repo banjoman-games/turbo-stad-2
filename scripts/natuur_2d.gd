@@ -7,10 +7,12 @@ extends Node2D
 const SHADER := """
 shader_type canvas_item;
 uniform vec2 auto_pos;          // in pixels
+global uniform float sneeuw_dek;
 varying vec2 plek;
 
 void vertex() {
 	COLOR.rgb *= mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.9, 0.93, 0.98), sneeuw_dek * 0.6);
 	COLOR.a = 1.0;
 	plek = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }

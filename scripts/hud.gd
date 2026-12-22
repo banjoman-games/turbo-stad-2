@@ -58,7 +58,7 @@ func start(s: Spel) -> void:
 	add_child(sterren)
 	sterren.start(spel)
 
-	_klok = _label(22, Vector2(80, -214), HORIZONTAL_ALIGNMENT_LEFT)
+	_klok = _label(22, Vector2(40, -214), HORIZONTAL_ALIGNMENT_LEFT)
 	_klok.anchor_top = 1.0
 	_klok.anchor_bottom = 1.0
 	_klok.offset_top = -244.0
@@ -111,7 +111,7 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	_toon_gebied(dt)
-	_klok.text = spel.klimaat.klok()
+	_klok.text = "%s  %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]]
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_hint_tijd -= dt

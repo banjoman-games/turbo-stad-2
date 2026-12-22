@@ -11,6 +11,9 @@ const BROEKEN: Array[Color] = [Color(0.18, 0.27, 0.5), Color(0.14, 0.14, 0.17), 
 const SHIRTS: Array[Color] = [Color(0.85, 0.2, 0.2), Color(0.2, 0.45, 0.8), Color(0.95, 0.95, 0.92), Color(0.2, 0.6, 0.35),
 	Color(0.95, 0.6, 0.15), Color(0.55, 0.3, 0.65), Color(0.2, 0.2, 0.25), Color(0.95, 0.75, 0.8)]
 
+var heeft_paraplu := false
+var paraplu_op := false
+var paraplu_kleur := Color.RED
 var omweg := 0.0                   ## agent: zo lang loopt hij nog opzij, om iets heen
 var omweg_kant := 1.0
 var ijkpunt := Vector2.INF         ## agent: waar hij een halve seconde geleden was
@@ -49,6 +52,8 @@ func _init(rng: RandomNumberGenerator) -> void:
 	loop_snelheid = rng.randf_range(1.1, 1.7)
 	ren_snelheid = 5.5
 	oplettend = rng.randf_range(0.45, 1.2)
+	heeft_paraplu = rng.randf() < 0.65
+	paraplu_kleur = SHIRTS[rng.randi() % SHIRTS.size()]
 
 
 func zeg(tekst: String) -> void:

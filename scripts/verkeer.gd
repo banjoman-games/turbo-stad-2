@@ -186,7 +186,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 				if a.snelheid < 0.3 and absf(h.s - b.s) < 0.9:
 					b.lijn.stopt(b, h)
 					return
-	var doel := b.paden[0].snelheid_op(b.s)
+	var doel := b.paden[0].snelheid_op(b.s) * _spel.klimaat.rij_factor()
 	if b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
 		doel = minf(doel, 5.0)
 	doel = minf(doel, sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))

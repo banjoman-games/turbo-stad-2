@@ -14,6 +14,7 @@ var _mensen: Voetgangers2D
 var _camera: Camera2D
 var _grond: Grond2D
 var _natuur: Natuur2D
+var _neerslag := Neerslag2D.new()
 
 
 func start(s: Spel) -> void:
@@ -80,6 +81,10 @@ func start(s: Spel) -> void:
 	add_child(licht)
 	licht.start(spel)
 
+	_neerslag.name = "Neerslag"
+	add_child(_neerslag)
+	_neerslag.start(spel)
+
 	_camera = Camera2D.new()
 	_camera.zoom = Vector2(1.2, 1.2)
 	_camera.position_smoothing_enabled = true
@@ -90,6 +95,7 @@ func start(s: Spel) -> void:
 func zet_actief(aan: bool) -> void:
 	visible = aan
 	_camera.enabled = aan
+	_neerslag.visible = aan            # een CanvasLayer verstopt zich niet vanzelf mee
 	process_mode = Node.PROCESS_MODE_INHERIT if aan else Node.PROCESS_MODE_DISABLED
 	if aan:
 		_process(1.0)      # 1 seconde: de zoom staat meteen goed
@@ -121,6 +127,8 @@ func _process(dt: float) -> void:
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
 	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (2.4 if spel.te_voet else 1.2), minf(1.0, dt * 4.0))
+	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
+	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
 	_grond.focus = _camera.position / PX
 	_grond.bereik = get_viewport_rect().size.length() * 0.5 / (PX * _camera.zoom.x)
 	_natuur.focus = _grond.focus

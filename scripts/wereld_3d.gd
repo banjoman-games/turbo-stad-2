@@ -16,6 +16,7 @@ var _zon: DirectionalLight3D
 var _env: Environment
 var _lucht: ProceduralSkyMaterial
 var _gebouwen: Gebouwen3D
+var _lucht_was := Color.TRANSPARENT
 var _licht_tijd := 0.0               ## de lucht wordt twee keer per seconde bijgewerkt
 var _schaduwvlek: MeshInstance3D   ## nep-schaduw onder de auto als echte schaduwen uit staan
 var _grond: Grond3D
@@ -63,6 +64,10 @@ func start(s: Spel) -> void:
 	_autos.name = "Autos"
 	add_child(_autos)
 	_autos.start(spel)
+	var neerslag := Neerslag3D.new()
+	neerslag.name = "Neerslag"
+	add_child(neerslag)
+	neerslag.start(spel)
 	var lampen := Lichten3D.new()
 	lampen.name = "Lichten"
 	add_child(lampen)
@@ -101,9 +106,6 @@ func _pas_instellingen_toe() -> void:
 	_werk_licht_bij()
 	_schaduwvlek.visible = not Instellingen.schaduwen
 	_camera.far = Instellingen.kijkafstand
-	# Mist vanaf 60% van de kijkafstand, zodat de wereld niet abrupt ophoudt.
-	_env.fog_depth_begin = Instellingen.kijkafstand * 0.6
-	_env.fog_depth_end = Instellingen.kijkafstand
 	_zon.directional_shadow_max_distance = minf(120.0, Instellingen.kijkafstand)
 	_zon.directional_shadow_mode = {
 		1: DirectionalLight3D.SHADOW_ORTHOGONAL,
@@ -138,16 +140,28 @@ func _werk_licht_bij() -> void:
 		_zon.rotation_degrees = Vector3(-55, 40, 0)
 		_zon.light_color = Color(0.55, 0.68, 1.0)
 		kracht = 0.16 * smoothstep(0.0, 0.3, -hoog)
-	_zon.light_energy = ZON_KRACHT * kracht * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
+	var grijs := k.bewolking * 0.85
+	_zon.light_energy = ZON_KRACHT * kracht * (1.0 - 0.75 * grijs) * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
 	_env.ambient_light_color = Color(0.75, 0.8, 0.9).lerp(Color(0.4, 0.5, 0.85), n)
-	_env.ambient_light_energy = lerpf(0.45, 0.3, n)
+	_env.ambient_light_energy = lerpf(0.45 + 0.17 * grijs, 0.3, n)
 	var horizon := Color(0.7, 0.8, 0.9).lerp(Color(0.98, 0.6, 0.38), rood * 0.75).lerp(Color(0.05, 0.07, 0.16), n * (1.0 - rood * 0.4))
-	_lucht.sky_top_color = Color(0.35, 0.55, 0.85).lerp(Color(0.015, 0.025, 0.08), n)
+	horizon = horizon.lerp(Color(0.62, 0.66, 0.7).lerp(Color(0.06, 0.07, 0.11), n), grijs)
+	var boven := Color(0.35, 0.55, 0.85).lerp(Color(0.5, 0.55, 0.61), grijs).lerp(Color(0.015, 0.025, 0.08), n)
+	_env.fog_light_color = horizon
+	_env.fog_sky_affect = k.mist
+	# Mist vanaf 60% van de kijkafstand, zodat de wereld niet abrupt ophoudt; bij mistig weer veel eerder.
+	_env.fog_depth_begin = lerpf(Instellingen.kijkafstand * 0.6, 4.0, sqrt(k.mist))
+	_env.fog_depth_end = lerpf(Instellingen.kijkafstand, 95.0, sqrt(k.mist))
+	_gebouwen.zet_nacht(maxf(n, 0.5 * k.mist))
+	# Een andere luchtkleur kost de videokaart werk: alleen als je het verschil kunt zien.
+	var nu := Color(horizon.r + boven.r, horizon.g + boven.g, horizon.b + boven.b)
+	if absf(nu.r - _lucht_was.r) + absf(nu.g - _lucht_was.g) + absf(nu.b - _lucht_was.b) < 0.015:
+		return
+	_lucht_was = nu
+	_lucht.sky_top_color = boven
 	_lucht.sky_horizon_color = horizon
 	_lucht.ground_horizon_color = horizon
 	_lucht.ground_bottom_color = Color(0.2, 0.42, 0.6).lerp(Color(0.02, 0.05, 0.1), n)
-	_env.fog_light_color = horizon
-	_gebouwen.zet_nacht(n)
 
 
 ## Na laden of een nieuw spel is spel.speler een ander poppetje.

@@ -68,6 +68,15 @@ func tik(dt: float) -> void:
 	if mensen.size() < roundi(maximaal * _spel.klimaat.mensen_factor() * drukte(p)):
 		for i in 4:
 			_probeer_nieuw(afstand * 0.65)
+	elif _teller % 40 == 0 and mensen.size() > roundi(maximaal * _spel.klimaat.mensen_factor()) + 2:
+		# Het gaat regenen of wordt nacht: iemand die ver weg loopt, gaat naar huis.
+		for i in range(mensen.size() - 1, -1, -1):
+			if mensen[i].staat == Voetganger.Staat.LOOPT and mensen[i].pos.distance_to(p) > afstand * 0.55:
+				mensen.remove_at(i)
+				break
+	var nat := _spel.klimaat.regen > 0.25
+	for v in mensen:
+		v.paraplu_op = nat and v.heeft_paraplu and v.staat in [Voetganger.Staat.LOOPT, Voetganger.Staat.WACHT]
 	for i in mensen.size():
 		_tik_een(mensen[i], dt, (_teller + i) % CONTROLE == 0)
 	_auto_gevaar(_spel.auto, _spel.auto.vooruit() * _spel.auto.snelheid)

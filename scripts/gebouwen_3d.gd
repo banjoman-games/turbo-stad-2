@@ -8,6 +8,13 @@ const SHADER := """
 shader_type spatial;
 render_mode cull_back;
 uniform float nacht = 0.0;
+global uniform float sneeuw_dek;
+varying float wit;
+
+void vertex() {
+	wit = smoothstep(0.35, 0.7, NORMAL.y);      // alleen op daken
+}
+
 uniform vec3 glas : source_color = vec3(0.16, 0.22, 0.32);
 
 void fragment() {
@@ -44,7 +51,7 @@ void fragment() {
 			EMISSION = mix(vec3(1.0, 0.62, 0.25), vec3(0.95, 0.8, 0.55), fract(toeval * 7.0)) * r * brandt * nacht * 0.75;
 		}
 	}
-	ALBEDO = c;
+	ALBEDO = mix(c, vec3(0.85, 0.89, 0.95), wit * sneeuw_dek * 0.92);
 	ROUGHNESS = 0.85;
 }
 """

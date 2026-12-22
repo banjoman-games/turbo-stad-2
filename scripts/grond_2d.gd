@@ -10,6 +10,8 @@ const SHADER := """
 shader_type canvas_item;
 // Hoogte zit in het rode kanaal van de textuur (in meters). Houd de kleuren gelijk aan Terrein.kleur().
 uniform float lijn_afstand = 5.0;
+global uniform float sneeuw_dek;
+global uniform float nat;
 
 vec3 grond_kleur(float h, float steil) {
 	vec3 c;
@@ -33,7 +35,9 @@ void fragment() {
 		// water: dieper = donkerder, ondiep bij de kust lichter
 		c = mix(vec3(0.3, 0.62, 0.75), vec3(0.1, 0.3, 0.55), clamp(-h / 6.0, 0.0, 1.0));
 	} else {
-		c = grond_kleur(h, length(vec2(hx, hy)) * 0.5);
+		float steil = length(vec2(hx, hy)) * 0.5;
+		c = grond_kleur(h, steil) * (1.0 - 0.22 * nat);
+		c = mix(c, vec3(0.9, 0.93, 0.98), sneeuw_dek * 0.92 * (1.0 - smoothstep(0.7, 1.3, steil)) * smoothstep(0.0, 0.8, h));
 		vec3 n = normalize(vec3(-hx, -hy, 2.0));
 		float licht = dot(n, normalize(vec3(-0.55, -0.6, 0.75)));   // zon linksboven
 		c *= 0.45 + 0.65 * licht;
@@ -60,6 +64,15 @@ var _materiaal: ShaderMaterial
 var _bezig := {}                   ## Vector2i -> taak-id
 var _klaar := []                   ## [Vector2i, PackedFloat32Array met 67x67 hoogtes]
 var _slot := Mutex.new()
+
+
+## Nat wegdek wordt donkerder; sneeuw maakt wegen en daken lichter.
+func zet_weer(nat: float, sneeuw: float) -> void:
+	var weg := 1.0 - 0.3 * nat + 1.3 * sneeuw
+	_wegen_laag.modulate = Color(weg, weg, weg)
+	_kruis_laag.modulate = _wegen_laag.modulate
+	var dak := 1.0 - 0.15 * nat + 0.75 * sneeuw
+	_dak_laag.modulate = Color(dak, dak, dak)
 
 
 func start(t: Terrein, g: Gebouwen) -> void:

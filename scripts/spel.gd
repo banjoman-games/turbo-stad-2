@@ -89,6 +89,7 @@ func _physics_process(dt: float) -> void:
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
 	klimaat.tik(dt)
+	Auto.weg_grip = klimaat.grip()
 	verkeer.tik(dt)
 	buslijn.tik(dt)
 	if gepakt_tijd <= 0.0:
@@ -139,6 +140,7 @@ func bewaar() -> Dictionary:
 		"sterren": politie.hitte,
 		"uur": klimaat.uur,
 		"dag": klimaat.dag,
+		"weer": klimaat.weer,
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
 		"speler": [speler.pos.x, speler.pos.y, speler.hoogte, speler.hoek],
@@ -163,6 +165,7 @@ func begin(d: Dictionary) -> void:
 	speeltijd = d.get("speeltijd", 0.0)
 	klimaat.uur = clampf(d.get("uur", Klimaat.START_UUR), 0.0, 23.99)
 	klimaat.dag = int(d.get("dag", 1))
+	klimaat.zet_weer(clampi(int(d.get("weer", 0)), 0, 4) as Klimaat.Weer)
 	var a_d: Dictionary = d.get("auto", {})
 	auto = Auto.new(clampi(int(a_d.get("soort", 0)), 0, Auto.Soort.size() - 1) as Auto.Soort,
 			Color.from_string("#" + str(a_d.get("kleur", "d91f1a")), Color(0.85, 0.12, 0.1)))

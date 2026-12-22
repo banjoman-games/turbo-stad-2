@@ -108,7 +108,7 @@ func vrij_zicht(a: Vector2, b: Vector2) -> bool:
 
 func _ziet(p: Vector2) -> bool:
 	var d := p.distance_to(_spel.speler_pos())
-	if d > (ZICHT_BOSJE if _spel.in_bosje and not gezien else ZICHT * (1.0 - 0.3 * _spel.klimaat.nacht())):          # in het donker zien ze minder
+	if d > (ZICHT_BOSJE if _spel.in_bosje and not gezien else ZICHT * _spel.klimaat.zicht_factor()):          # in het donker en in de mist zien ze minder
 		return false
 	return vrij_zicht(p, _spel.speler_pos())
 

@@ -30,6 +30,8 @@ func _process(_dt: float) -> void:
 		return
 	var n := spel.klimaat.nacht()
 	var kleur := Color.WHITE.lerp(SCHEMER_KLEUR, spel.klimaat.schemer() * 0.8).lerp(NACHT_KLEUR, n)
+	kleur *= lerpf(1.0, 0.82, spel.klimaat.bewolking * (1.0 - n))
+	kleur.a = 1.0
 	_donker.color = kleur
 	_vlekken.visible = n > 0.02
 	_bundels.visible = n > 0.02

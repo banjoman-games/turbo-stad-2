@@ -34,6 +34,7 @@ void fragment() {
 """
 
 var spel: Spel
+var _paraplus := MultiMeshInstance3D.new()   ## tweede tekenopdracht, alleen als het regent
 var _ballonnen := {}          ## Voetganger -> Label3D
 
 
@@ -56,6 +57,44 @@ func start(s: Spel) -> void:
 	multimesh.visible_instance_count = 0
 	# Ze staan overal om je heen: niet per beeldje de omtrek laten uitrekenen.
 	custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.GROOTTE, 300, Terrein.GROOTTE))
+	_maak_paraplus()
+
+
+## Een paraplu: een laag kegeltje van 8 vlakken. De plek en kleur komen per persoon.
+func _maak_paraplus() -> void:
+	var kegel := CylinderMesh.new()
+	kegel.top_radius = 0.02
+	kegel.bottom_radius = 0.62
+	kegel.height = 0.26
+	kegel.radial_segments = 8
+	kegel.rings = 0
+	kegel.cap_bottom = false
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	kegel.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = kegel
+	mm.instance_count = 64
+	mm.visible_instance_count = 0
+	_paraplus.multimesh = mm
+	_paraplus.custom_aabb = custom_aabb
+	_paraplus.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	add_child(_paraplus)
+
+
+func _werk_paraplus_bij(lijst: Array[Voetganger]) -> void:
+	var k := 0
+	for v in lijst:
+		if v.paraplu_op and k < 64:
+			var voor := Vector2.from_angle(v.hoek) * 0.1
+			_paraplus.multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -v.hoek), Vector3(v.pos.x + voor.x, v.hoogte + 2.02 * v.maat, v.pos.y + voor.y)))
+			_paraplus.multimesh.set_instance_color(k, v.paraplu_kleur)
+			k += 1
+	_paraplus.multimesh.visible_instance_count = k
 
 
 func _process(_dt: float) -> void:
@@ -85,6 +124,7 @@ func _process(_dt: float) -> void:
 	multimesh.buffer = buffer
 	multimesh.visible_instance_count = n
 	cast_shadow = SHADOW_CASTING_SETTING_ON if Instellingen.schaduwen else SHADOW_CASTING_SETTING_OFF
+	_werk_paraplus_bij(lijst)
 	_werk_ballonnen_bij(lijst)
 
 

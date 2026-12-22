@@ -24,6 +24,11 @@ func _draw() -> void:
 	for v in spel.voetgangers.mensen:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			teken(self, v, v.pos * PX, v.hoek, v.staat == Voetganger.Staat.LIGT)
+			if v.paraplu_op:
+				draw_circle(v.pos * PX, 6.2, v.paraplu_kleur)
+				for i in 4:
+					var d := Vector2.from_angle(v.hoek + i * PI / 4.0) * 6.0
+					draw_line(v.pos * PX - d, v.pos * PX + d, v.paraplu_kleur.darkened(0.3), 0.8)
 	for v in spel.voetgangers.mensen:
 		if v.roep != "" and v.pos.distance_squared_to(focus) < bereik * bereik:
 			var breed := font.get_string_size(v.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

@@ -18,25 +18,44 @@ var _chunks := {}               ## Vector2i -> {"node": MeshInstance3D, "stap": 
 var _bezig := {}                ## Vector2i -> taak-id van chunks die nu in de achtergrond worden berekend
 var _klaar := []                ## [Vector2i, stap, arrays] die klaar zijn om een mesh van te maken
 var _slot := Mutex.new()
-var _materiaal: StandardMaterial3D
+var _materiaal: ShaderMaterial
 var _verre_grond: MeshInstance3D
 var _geladen_straal := 0.0      ## tot deze afstand zijn alle chunks er; daarbuiten de verre grond tonen
 
 const VER_STAP := 24.0
+const SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+global uniform float sneeuw_dek;
+global uniform float nat;
+varying float wit;
+void vertex() {
+	// Sneeuw blijft liggen waar het vlak genoeg is, en niet op het water.
+	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+}
+void fragment() {
+	ALBEDO = mix(COLOR.rgb * (1.0 - 0.22 * nat), vec3(0.82, 0.87, 0.94), wit * sneeuw_dek * 0.92);
+	ROUGHNESS = 0.95;
+}
+"""
 const VER_SHADER := """
 shader_type spatial;
 // De verre grond: alleen zichtbaar buiten het gebied waar de echte chunks liggen.
 uniform vec2 focus;
 uniform float straal;
+global uniform float sneeuw_dek;
+global uniform float nat;
 varying vec2 wereld;
+varying float wit;
 void vertex() {
+	wit = smoothstep(0.55, 0.85, NORMAL.y) * smoothstep(0.0, 0.8, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
 	wereld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 void fragment() {
 	if (distance(wereld, focus) < straal) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
+	ALBEDO = mix(COLOR.rgb * (1.0 - 0.22 * nat), vec3(0.82, 0.87, 0.94), wit * sneeuw_dek * 0.92);
 	ROUGHNESS = 0.95;
 }
 """
@@ -44,10 +63,10 @@ void fragment() {
 
 func start(t: Terrein) -> void:
 	terrein = t
-	_materiaal = StandardMaterial3D.new()
-	_materiaal.vertex_color_use_as_albedo = true
-	_materiaal.roughness = 0.95
-	_materiaal.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sh := Shader.new()
+	sh.code = SHADER
+	_materiaal = ShaderMaterial.new()
+	_materiaal.shader = sh
 	_maak_water()
 	_maak_verre_grond()
 	Instellingen.veranderd.connect(_pas_schaduw_toe)

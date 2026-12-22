@@ -12,9 +12,11 @@ shader_type spatial;
 render_mode cull_back;
 uniform vec3 camera_pos;
 uniform float afstand = 200.0;
+global uniform float sneeuw_dek;
 
 void vertex() {
 	COLOR.rgb *= mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.85, 0.89, 0.95), smoothstep(0.1, 0.7, NORMAL.y) * sneeuw_dek * 0.85);
 	// Aan de rand van het zicht krimpt een boom weg (in plaats van ineens te verdwijnen),
 	// en vlak voor de camera ook, zodat je de auto altijd ziet.
 	float d = distance(MODEL_MATRIX[3].xz, camera_pos.xz);

@@ -26,6 +26,7 @@ var snelheid := 0.0      ## m/s langs de rijrichting (negatief = achteruit)
 var zijslip := 0.0       ## m/s zijwaarts: zorgt voor een beetje driften in bochten
 var stuur := 0.0         ## -1..1, beweegt vloeiend naar wat de speler stuurt
 var turbo_actief := false
+static var weg_grip := 1.0         ## 1 = droog, minder bij regen en sneeuw (Spel zet dit)
 var op_weg := true       ## naast de weg (gras, zand) ga je langzamer en glijd je meer
 var kleur := Color(0.85, 0.12, 0.1)
 
@@ -121,7 +122,7 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	elif gas > 0.0:
 		snelheid += remkracht * gas * dt            # achteruit rijden en gas geven = remmen
 	elif rem > 0.0 and snelheid > 0.5:
-		snelheid = move_toward(snelheid, 0.0, remkracht * rem * dt)
+		snelheid = move_toward(snelheid, 0.0, remkracht * lerpf(0.35, 1.0, weg_grip) * rem * dt)
 	elif rem > 0.0:
 		snelheid = move_toward(snelheid, -max_achteruit, versnelling * 0.6 * rem * dt)
 	else:
@@ -137,6 +138,6 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 
 	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.
 	zijslip -= stuur * stuur_factor * snelheid * 0.3 * dt
-	zijslip -= zijslip * minf(1.0, grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
+	zijslip -= zijslip * minf(1.0, grip * weg_grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
 
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt

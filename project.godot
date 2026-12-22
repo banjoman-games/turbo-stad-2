@@ -563,6 +563,17 @@ joypads/ignore_joypad_on_unfocused_application=true
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+sneeuw_dek={
+"type": "float",
+"value": 0.0
+}
+nat={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 rendering_device/driver.windows="d3d12"
