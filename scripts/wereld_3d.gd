@@ -44,6 +44,10 @@ func start(s: Spel) -> void:
 	add_child(gebouwen_3d)
 	gebouwen_3d.start(spel.gebouwen)
 	_gebouwen = gebouwen_3d
+	var vliegveld := Vliegveld3D.new()
+	vliegveld.name = "Vliegveld"
+	add_child(vliegveld)
+	vliegveld.start(spel)
 	_natuur = Natuur3D.new()
 	_natuur.name = "Natuur"
 	add_child(_natuur)

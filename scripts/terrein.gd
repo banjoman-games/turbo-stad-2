@@ -83,6 +83,7 @@ func _haveneiland(x: float, y: float) -> float:
 	var duin := smoothstep(150.0, 420.0, (p - HAVEN_MIDDEN).dot(Vector2(0.6, -0.8)))
 	var h := HAVEN_HOOGTE + _detail.get_noise_2d(x, y) * 0.4 + duin * (_heuvels.get_noise_2d(x * 2.0, y * 2.0) + 1.0) * 9.0
 	h = lerpf(h, 1.2, smoothstep(0.74, 0.86, d))
+	h = lerpf(HAVEN_HOOGTE, h, smoothstep(0.0, 45.0, Vliegveld.buiten(Vliegveld.VLAK, p)))   # het vliegveld: vlak
 	return lerpf(ZEEBODEM, h, land)
 
 
@@ -199,7 +200,7 @@ const BETON := Color(0.55, 0.55, 0.53)
 
 ## 1 = betonnen haventerrein, 0 = gewoon gras. (Staat ook in de shader van Grond2D.)
 static func beton(p: Vector2) -> float:
-	return 1.0 - smoothstep(HAVENSTAD_STRAAL - 20.0, HAVENSTAD_STRAAL + 5.0, p.distance_to(HAVENSTAD))
+	return maxf(1.0 - smoothstep(HAVENSTAD_STRAAL - 20.0, HAVENSTAD_STRAAL + 5.0, p.distance_to(HAVENSTAD)), Vliegveld.beton(p))
 
 
 static func is_water(h: float) -> bool:

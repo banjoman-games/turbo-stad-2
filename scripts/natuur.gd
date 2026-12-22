@@ -66,8 +66,8 @@ func stuk(c: Vector2i) -> Stuk:
 func gebied(p: Vector2) -> int:
 	if p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL:
 		return Gebied.PARK if _gebouwen.is_park(p) else Gebied.TUIN
-	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0:
-		return Gebied.HAVEN                 # beton: hier groeit niets
+	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0 or Vliegveld.VLAK.has_point(p):
+		return Gebied.HAVEN                 # beton en startbaan: hier groeit niets
 	return Gebied.BOS if _bos.get_noise_2dv(p) > 0.08 else Gebied.VELD
 
 

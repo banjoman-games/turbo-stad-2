@@ -78,6 +78,8 @@ func _teken() -> void:
 		for k in _spel.wegen.kruispunten:
 			if keer == 1:
 				_tekenaar.draw_circle(k.pos, 5.5, Color(1.0, 0.9, 0.55))
+	_tekenaar.draw_rect(Vliegveld.BAAN.grow(2.0), Color(0.2, 0.2, 0.22))
+	_tekenaar.draw_dashed_line(Vliegveld.BAAN.get_center() - Vector2(0, 160), Vliegveld.BAAN.get_center() + Vector2(0, 160), Color.WHITE, 3.0, 16.0)
 	for g in _spel.gebouwen.gebouwen:
 		var kleur := Color(0.9, 0.25, 0.4) if g.soort == Gebouwen.Soort.WINKELCENTRUM else Color(0.62, 0.58, 0.55)
 		for l in g.lagen:

@@ -9,7 +9,7 @@ extends RefCounted
 ## dan de auto, en kan landen op een plat dak.
 
 enum Vorm {BLOK, ROND, TRAP, HUIS}
-enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD}
 enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
 
 const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
@@ -43,6 +43,7 @@ class Gebouw:
 
 var gebouwen: Array[Gebouw] = []
 var winkelcentrum: Gebouw
+var terminal: Gebouw              ## van het vliegveld
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
 
@@ -64,7 +65,9 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	_bezet.resize(N * N)
 	_markeer_wegen()
 	_maak_winkelcentrum()
+	_markeer_vlak(Vliegveld.VLAK)
 	_langs_wegen()
+	_maak_vliegveld()
 	for g in gebouwen:
 		var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
 		if not _per_chunk.has(c):
@@ -167,6 +170,12 @@ func _markeer_wegen() -> void:
 			_markeer_schijf(p, r)
 	for k in _wegen.kruispunten:
 		_markeer_schijf(k.pos, k.straal + STOEP - TUSSENRUIMTE)
+
+
+func _markeer_vlak(r: Rect2) -> void:
+	for j in range(int(r.position.y / RASTER), int(r.end.y / RASTER)):
+		for i in range(int(r.position.x / RASTER), int(r.end.x / RASTER)):
+			_bezet[j * N + i] = 1
 
 
 func _markeer_schijf(m: Vector2, r: float) -> void:
@@ -428,6 +437,42 @@ func _ontwerp_haven(g: Gebouw, r: float) -> void:
 
 func _kies(kleuren: Array) -> Color:
 	return kleuren[_rng.randi() % kleuren.size()]
+
+
+## Terminal, verkeerstoren en hangars. Die hebben een vaste plek (zie Vliegveld).
+func _maak_vliegveld() -> void:
+	terminal = _vast(Vliegveld.TERMINAL, Ramen.WINKEL, Color(0.86, 0.88, 0.9), Color(0.45, 0.5, 0.56))
+	terminal.lagen.append(_laag(terminal.pos, 0.0, Vector2(18, 56), false, 0.0, 9.0))
+	terminal.lagen.append(_laag(terminal.pos, 0.0, Vector2(10, 30), false, 9.0, 13.0))
+	var toren := _vast(Vliegveld.TOREN, Ramen.GEEN, Color(0.88, 0.88, 0.86), Color(0.75, 0.25, 0.2))
+	toren.lagen.append(_laag(toren.pos, 0.0, Vector2(5, 5), true, 0.0, 21.0))
+	var kamer := _laag(toren.pos, 0.0, Vector2(9, 9), true, 21.0, 24.5)
+	kamer.kleur = Color(0.25, 0.4, 0.52)
+	toren.lagen.append(kamer)
+	toren.lagen.append(_laag(toren.pos, 0.0, Vector2(10, 10), true, 24.5, 25.3))
+	for p in Vliegveld.HANGARS:
+		var hangar := _vast(p, Ramen.GEEN, Color(0.55, 0.65, 0.74), Color(0.42, 0.46, 0.5))
+		hangar.lagen.append(_laag(p, 0.0, Vector2(22, 28), false, 0.0, 9.5))
+		var deur := _laag(p - Vector2(11.1, 0), 0.0, Vector2(0.3, 21), false, 0.0, 7.5)
+		deur.kleur = Color(0.3, 0.33, 0.37)
+		hangar.lagen.append(deur)
+	for g in gebouwen.slice(-2 - Vliegveld.HANGARS.size()):
+		for l in g.lagen:
+			l.bodem += g.basis
+			l.top += g.basis
+
+
+func _vast(p: Vector2, ramen: int, kleur: Color, dak_kleur: Color) -> Gebouw:
+	var g := Gebouw.new()
+	g.pos = p
+	g.soort = Soort.VLIEGVELD
+	g.vorm = Vorm.BLOK
+	g.ramen = ramen
+	g.kleur = kleur
+	g.dak_kleur = dak_kleur
+	g.basis = Vliegveld.HOOGTE - 0.3
+	gebouwen.append(g)
+	return g
 
 
 ## City Platzak: een groot, laag winkelcentrum vlak bij het centrum, met een bord bij de ingang.

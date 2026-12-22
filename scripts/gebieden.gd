@@ -13,7 +13,7 @@ const LIJST := [
 	["Verstopwoud", Vector2(560, 1260)],
 	["Niksveld", Vector2(1190, 1010)],
 	["Containerdam", Vector2(1760, 1090)],
-	["Havermouthaven", Vector2(2210, 960)],
+	["Havermouthaven", Vector2(2210, 720)],
 ]
 
 

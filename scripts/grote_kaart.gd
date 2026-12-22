@@ -50,6 +50,9 @@ func _draw() -> void:
 		Minikaart.teken_letter(self, Vector2(36, y), w.letter, w.kleur)
 		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort == Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
 		y += 35.0
+	Minikaart.teken_letter(self, hoek + Vliegveld.TERMINAL * schaal, "V", Color(0.1, 0.45, 0.55))
+	Minikaart.teken_letter(self, Vector2(36, y), "V", Color(0.1, 0.45, 0.55))
+	_tekst(Vector2(60, y + 6), "Vliegveld", 17)
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))

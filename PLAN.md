@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) is klaar. Volgende: stap 14 (vliegveld, vliegtuig en heli).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) is klaar. Bezig met stap 14: 14a (het vliegveld) is klaar. Volgende: 14b (vliegtuig en heli besturen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 14a: Vliegveld Havermouth: startbaan van 340 m, platform, terminal, verkeerstoren, twee hangars en twee heliplekken (V op de kaart). Gemeten in de stad: 3D 96 / 75 / 37, 2D 102 FPS.
 - 13b: Containerdam is een industriegebied: fabrieken met schoorstenen, loodsen, opslagtanks en gestapelde containers op beton. Kades en kranen komen bij stap 15 (boot en haven). Gemeten: stad 3D 95 / 75 / 37, 2D 102 FPS; haven 3D 104 / 84 / 42, 2D 140 FPS.
 - 13a: de kaart is nu 2560 x 2560 m, met in het oosten het haveneiland (Containerdam en Havermouthaven). Een dam verbindt het met de stad. Rechte straten, plus een lus waar het vliegveld komt. Het oude eiland is gelijk gebleven, op de kust bij de dam na. Gemeten in de oude stad: 3D 96 / 74 / 36, 2D 103 FPS.
 - 12: telefoon (T, controller rechterstick indrukken) met missies, je geld en opslaan. Missiesysteem: een missie is een lijstje stappen. De eerste 5: Pizza Panique (€ 80), Rondje Stad (€ 120), Taxi voor Tante Truus (€ 100), Buslading (€ 160), De Sprong van Mount Puf (€ 200). Lichtzuil bij het doel en een paarse route op de kaart. Nog een keer doen levert een kwart op. Gemeten: 3D 96 / 75 / 37, 2D 92 FPS.

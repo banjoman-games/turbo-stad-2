@@ -16,6 +16,7 @@ global uniform float nat;
 uniform vec2 haven;          // midden van de havenstad (m)
 uniform float haven_straal;
 uniform float px;             // pixels per meter
+uniform vec4 platform;        // van het vliegveld: links, boven, rechts, onder (m)
 varying vec2 plek;
 
 void vertex() {
@@ -30,6 +31,8 @@ vec3 grond_kleur(float h, float steil) {
 		c = mix(vec3(0.36, 0.58, 0.26), vec3(0.24, 0.42, 0.2), clamp((h - 10.0) / 50.0, 0.0, 1.0));
 	}
 	float beton = 1.0 - smoothstep(haven_straal - 20.0, haven_straal + 5.0, distance(plek, haven));
+	vec2 buiten = max(max(platform.xy - plek, plek - platform.zw), vec2(0.0));
+	beton = max(beton, 1.0 - clamp(length(buiten) / 3.0, 0.0, 1.0));
 	c = mix(c, vec3(0.55, 0.55, 0.53), beton * smoothstep(1.6, 2.2, h));
 	c = mix(c, vec3(0.5, 0.47, 0.42), clamp((steil - 0.75) * 2.5, 0.0, 1.0));
 	c = mix(c, vec3(0.62, 0.62, 0.6), clamp((h - 70.0) / 15.0, 0.0, 1.0));
@@ -95,6 +98,8 @@ func start(t: Terrein, g: Gebouwen) -> void:
 	_materiaal.shader = sh
 	_materiaal.set_shader_parameter("haven", Terrein.HAVENSTAD)
 	_materiaal.set_shader_parameter("haven_straal", Terrein.HAVENSTAD_STRAAL)
+	var pl := Vliegveld.PLATFORM
+	_materiaal.set_shader_parameter("platform", Vector4(pl.position.x, pl.position.y, pl.end.x, pl.end.y))
 	_materiaal.set_shader_parameter("px", float(Wereld2D.PX))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_grond_laag.name = "GrondLaag"

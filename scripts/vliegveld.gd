@@ -1,0 +1,54 @@
+class_name Vliegveld
+extends RefCounted
+## Het vliegveld van Havermouthaven: waar alles ligt. De grond is hier helemaal vlak (zie Terrein).
+## Beide weergaven tekenen dezelfde vlakken (baan, strepen, landingsplekken).
+
+const VLAK := Rect2(2150, 835, 145, 370)          ## vlakke grond
+const PLATFORM := Rect2(2200, 890, 92, 250)       ## beton
+const BAAN := Rect2(2163, 850, 24, 340)           ## startbaan, van noord naar zuid
+const HOOGTE := Terrein.HAVEN_HOOGTE
+const TERMINAL := Vector2(2279, 1005)
+const TOREN := Vector2(2279, 958)
+const HANGARS: Array[Vector2] = [Vector2(2276, 915), Vector2(2276, 1070)]
+const VLIEGTUIG_PLEKKEN: Array[Vector2] = [Vector2(2226, 975), Vector2(2226, 1000), Vector2(2226, 1025)]
+const HELI_PLEKKEN: Array[Vector2] = [Vector2(2222, 920), Vector2(2222, 1085)]
+
+const ASFALT := Color(0.2, 0.2, 0.22)
+const WIT := Color(0.92, 0.92, 0.9)
+const GEEL := Color(0.95, 0.75, 0.15)
+
+
+## Alle platte vlakken: [Rect2, kleur, laag]. Een hogere laag ligt bovenop.
+static func vlakken() -> Array:
+	var uit := []
+	for y: float in [880.0, 1000.0, 1140.0]:                      # taxibanen naar het platform
+		uit.append([Rect2(BAAN.end.x - 1.0, y - 6.0, PLATFORM.position.x - BAAN.end.x + 3.0, 12.0), ASFALT, 0])
+	uit.append([BAAN, ASFALT, 1])
+	var midden := BAAN.get_center().x
+	var y := BAAN.position.y + 40.0
+	while y < BAAN.end.y - 45.0:                                  # middenstreep
+		uit.append([Rect2(midden - 0.4, y, 0.8, 12.0), WIT, 2])
+		y += 22.0
+	for x: float in [BAAN.position.x + 0.8, BAAN.end.x - 1.3]:    # randen
+		uit.append([Rect2(x, BAAN.position.y, 0.5, BAAN.size.y), WIT, 2])
+	for i in 8:                                                   # de "zebra" aan beide uiteinden
+		var x := BAAN.position.x + 3.0 + i * 2.4
+		for y0: float in [BAAN.position.y + 5.0, BAAN.end.y - 21.0]:
+			uit.append([Rect2(x, y0, 1.2, 16.0), WIT, 2])
+	for p in HELI_PLEKKEN:
+		uit.append([Rect2(p - Vector2(7, 7), Vector2(14, 14)), GEEL, 1])
+		uit.append([Rect2(p - Vector2(6.4, 6.4), Vector2(12.8, 12.8)), ASFALT, 2])
+		for r in [Rect2(p + Vector2(-2.6, -3.5), Vector2(1.2, 7.0)), Rect2(p + Vector2(1.4, -3.5), Vector2(1.2, 7.0)),
+				Rect2(p + Vector2(-1.6, -0.6), Vector2(3.2, 1.2))]:
+			uit.append([r, WIT, 3])
+	return uit
+
+
+## 1 = op het betonnen platform. (Staat ook in de shader van Grond2D.)
+static func beton(p: Vector2) -> float:
+	return 1.0 - clampf(buiten(PLATFORM, p) / 3.0, 0.0, 1.0)
+
+
+## Hoe ver ligt p buiten de rechthoek? 0 = erin.
+static func buiten(r: Rect2, p: Vector2) -> float:
+	return (r.position - p).max(p - r.end).max(Vector2.ZERO).length()
