@@ -22,6 +22,7 @@ func start(spel: Spel) -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_tekenaar.draw.connect(_teken)
 	add_child(_tekenaar)
+	_spel.geheim_veranderd.connect(_opnieuw)
 	_taak = WorkerThreadPool.add_task(_reken, false, "kaart")
 
 
@@ -34,6 +35,11 @@ func _process(_dt: float) -> void:
 		_tekenaar.queue_redraw()
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 		set_process(false)
+
+
+func _opnieuw() -> void:
+	_tekenaar.queue_redraw()
+	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _exit_tree() -> void:
@@ -58,7 +64,7 @@ func _reken() -> void:
 			if h[k] < 0.0:
 				c = Color(0.3, 0.62, 0.75).lerp(Color(0.1, 0.3, 0.55), clampf(-h[k] / 6.0, 0.0, 1.0))
 			else:
-				c = Terrein.kleur(h[k], Vector2(hx, hy).length(), Terrein.beton(Vector2(i, j) * STAP)) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
+				c = Terrein.kleur(h[k], Vector2(hx, hy).length(), Terrein.grondsoort(Vector2(i, j) * STAP)) * clampf(1.05 + (hx * 0.55 + hy * 0.6) * 0.9, 0.55, 1.4)
 			_pixels[(j * N + i) * 3] = clampi(int(c.r * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 1] = clampi(int(c.g * 255.0), 0, 255)
 			_pixels[(j * N + i) * 3 + 2] = clampi(int(c.b * 255.0), 0, 255)
@@ -70,6 +76,9 @@ func _teken() -> void:
 		_tekenaar.draw_texture_rect(_land, alles, false)
 	else:
 		_tekenaar.draw_rect(alles, Color(0.33, 0.52, 0.25))
+	if _spel.geheim == 0:                  # nog niet gevonden: gewoon zee
+		_tekenaar.draw_circle(Eilanden.GEHEIM, Eilanden.GEHEIM_STRAAL * 1.45, Color8(25, 76, 140))   # precies de zeekleur uit _reken()
+	_tekenaar.draw_circle(Eilanden.HOED, Eilanden.LAVA_STRAAL + 4.0, Color(1.0, 0.45, 0.1))
 	for keer in 2:                         # eerst alle randen, dan al het wegdek
 		for w in _spel.wegen.wegen:
 			var hoofd := w.soort == Wegen.Soort.HOOFDWEG

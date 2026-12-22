@@ -16,6 +16,7 @@ global uniform float nat;
 uniform vec2 haven;          // midden van de havenstad (m)
 uniform float haven_straal;
 uniform float px;             // pixels per meter
+uniform vec3 vulkaan;         // midden en straal van Hete Hoed (m)
 uniform vec4 platform;        // van het vliegveld: links, boven, rechts, onder (m)
 varying vec2 plek;
 
@@ -36,6 +37,7 @@ vec3 grond_kleur(float h, float steil) {
 	c = mix(c, vec3(0.55, 0.55, 0.53), beton * smoothstep(1.6, 2.2, h));
 	c = mix(c, vec3(0.5, 0.47, 0.42), clamp((steil - 0.75) * 2.5, 0.0, 1.0));
 	c = mix(c, vec3(0.62, 0.62, 0.6), clamp((h - 70.0) / 15.0, 0.0, 1.0));
+	c = mix(c, vec3(0.23, 0.2, 0.2), 1.0 - smoothstep(vulkaan.z * 0.45, vulkaan.z * 0.75, distance(plek, vulkaan.xy)));
 	return c;
 }
 
@@ -98,6 +100,7 @@ func start(t: Terrein, g: Gebouwen) -> void:
 	_materiaal.shader = sh
 	_materiaal.set_shader_parameter("haven", Terrein.HAVENSTAD)
 	_materiaal.set_shader_parameter("haven_straal", Terrein.HAVENSTAD_STRAAL)
+	_materiaal.set_shader_parameter("vulkaan", Vector3(Eilanden.HOED.x, Eilanden.HOED.y, Eilanden.HOED_STRAAL))
 	var pl := Vliegveld.PLATFORM
 	_materiaal.set_shader_parameter("platform", Vector4(pl.position.x, pl.position.y, pl.end.x, pl.end.y))
 	_materiaal.set_shader_parameter("px", float(Wereld2D.PX))

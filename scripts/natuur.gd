@@ -7,13 +7,13 @@ extends RefCounted
 ## op elkaar, en hoeft de auto voor een botsing maar in 9 vakjes te kijken.
 ## Een "bosje" is een groepje struiken waar je in kunt rijden om je te verstoppen.
 
-enum Soort {LOOF, DEN, STRUIK, BLOEMEN, BANK}
-enum Gebied {NIETS, VELD, BOS, PARK, TUIN, HAVEN}
+enum Soort {LOOF, DEN, STRUIK, BLOEMEN, BANK, PALM}
+enum Gebied {NIETS, VELD, BOS, PARK, TUIN, HAVEN, PALMEN}
 
 const VAKKEN := 10                                  ## vakjes per chunk (in x en in y)
 const VAK := float(Terrein.CHUNK) / VAKKEN
-const KANS_BOOM := {Gebied.VELD: 0.035, Gebied.BOS: 0.72, Gebied.PARK: 0.3, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
-const KANS_BOSJE := {Gebied.VELD: 0.14, Gebied.BOS: 0.3, Gebied.PARK: 0.85, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
+const KANS_BOOM := {Gebied.VELD: 0.035, Gebied.PALMEN: 0.3, Gebied.BOS: 0.72, Gebied.PARK: 0.3, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
+const KANS_BOSJE := {Gebied.VELD: 0.14, Gebied.PALMEN: 0.2, Gebied.BOS: 0.3, Gebied.PARK: 0.85, Gebied.TUIN: 0.12, Gebied.HAVEN: 0.0}
 const BOSJE_STRAAL := 4.5
 const STAM_STRAAL := 0.35                           ## voor botsingen
 const BOOMGRENS := 72.0                             ## hoger groeien geen bomen
@@ -68,6 +68,10 @@ func gebied(p: Vector2) -> int:
 		return Gebied.PARK if _gebouwen.is_park(p) else Gebied.TUIN
 	if p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0 or Vliegveld.VLAK.has_point(p):
 		return Gebied.HAVEN                 # beton en startbaan: hier groeit niets
+	if p.y > Terrein.EILAND:
+		if p.distance_to(Eilanden.HOED) < Eilanden.HOED_STRAAL * 0.72:
+			return Gebied.HAVEN             # as en lava
+		return Gebied.PALMEN
 	return Gebied.BOS if _bos.get_noise_2dv(p) > 0.08 else Gebied.VELD
 
 
@@ -121,13 +125,14 @@ func _maak(c: Vector2i) -> Stuk:
 			var draai := rng.randf() * TAU
 			var g := gebied(p)
 			if kans < KANS_BOOM[g]:
-				var h := _plek(p, 2.0, BOOMGRENS)
+				var palm := g == Gebied.PALMEN
+				var h := _plek(p, 2.0, BOOMGRENS, 1.15 if palm else 2.2)
 				if h == -INF or _bij_bosje(s, p, BOSJE_STRAAL + 1.0):
 					continue
 				# Hoe hoger de berg op, hoe meer dennen.
 				var den := soort_kans < clampf((h - 8.0) / 25.0, 0.08, 0.95)
 				s.boom_in_vak[j * VAKKEN + i] = s.pos.size()
-				_zet(s, p, h, Soort.DEN if den else Soort.LOOF, maat, draai, _blad_kleur(den, rng))
+				_zet(s, p, h, Soort.PALM if palm else Soort.DEN if den else Soort.LOOF, maat, draai, _blad_kleur(den, rng))
 			elif g == Gebied.PARK and kans > 0.72:
 				var h := _plek(p, 1.5, BOOMGRENS)
 				if h == -INF or _bij_bosje(s, p, BOSJE_STRAAL + 1.0):
@@ -167,11 +172,11 @@ static func _bij_bosje(s: Stuk, p: Vector2, r: float) -> bool:
 
 
 ## De grondhoogte op p, of -INF als hier niets kan groeien (weg, gebouw, strand, water, te steil, te hoog).
-func _plek(p: Vector2, ruimte: float, max_h: float) -> float:
+func _plek(p: Vector2, ruimte: float, max_h: float, min_h := 2.2) -> float:
 	if _wegen.afstand_tot_weg(p) < ruimte or not _gebouwen.vrij(p, ruimte + 0.5):
 		return -INF
 	var h := _terrein.hoogte(p)
-	if h < 2.2 or h > max_h or _terrein.normaal(p).y < 0.8:
+	if h < min_h or h > max_h or _terrein.normaal(p).y < 0.8:
 		return -INF
 	return h
 

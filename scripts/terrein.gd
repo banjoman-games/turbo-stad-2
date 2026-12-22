@@ -70,6 +70,8 @@ func _formule(x: float, y: float) -> float:
 		h = _hoofdeiland(x, y)
 	if Vector2(x, y).distance_squared_to(HAVEN_MIDDEN) < HAVEN_STRAAL * HAVEN_STRAAL * 1.7:
 		h = maxf(h, _haveneiland(x, y))
+	if y > EILAND:
+		h = maxf(h, Eilanden.hoogte(Vector2(x, y), _kust.get_noise_2d(x, y), _detail.get_noise_2d(x, y)))
 	return h
 
 
@@ -203,12 +205,19 @@ static func beton(p: Vector2) -> float:
 	return maxf(1.0 - smoothstep(HAVENSTAD_STRAAL - 20.0, HAVENSTAD_STRAAL + 5.0, p.distance_to(HAVENSTAD)), Vliegveld.beton(p))
 
 
+const GESTEENTE := Color(0.23, 0.2, 0.2)
+
+## Bijzondere grond op p: x = beton, y = vulkaangesteente (0..1). Voor kleur().
+static func grondsoort(p: Vector2) -> Vector2:
+	return Vector2(beton(p), Eilanden.gesteente(p))
+
+
 static func is_water(h: float) -> bool:
 	return h < WATER
 
 
 ## Kleur van de grond, voor 3D (vertex colors). 2D rekent hetzelfde uit in een shader.
-static func kleur(h: float, steilheid: float, beton := 0.0) -> Color:
+static func kleur(h: float, steilheid: float, soort := Vector2.ZERO) -> Color:
 	if h < WATER:
 		return Color(0.76, 0.7, 0.5).lerp(Color(0.45, 0.42, 0.33), clampf(-h / 4.0, 0.0, 1.0))  # bodem
 	var c: Color
@@ -216,9 +225,10 @@ static func kleur(h: float, steilheid: float, beton := 0.0) -> Color:
 		c = Color(0.86, 0.8, 0.58)                                    # strand
 	else:
 		c = Color(0.36, 0.58, 0.26).lerp(Color(0.24, 0.42, 0.2), clampf((h - 10.0) / 50.0, 0.0, 1.0))
-	c = c.lerp(BETON, beton * smoothstep(1.6, 2.2, h))
+	c = c.lerp(BETON, soort.x * smoothstep(1.6, 2.2, h))
 	if steilheid > 0.75:
 		c = c.lerp(Color(0.5, 0.47, 0.42), clampf((steilheid - 0.75) * 2.5, 0.0, 1.0))  # rots
 	if h > 70.0:
 		c = c.lerp(Color(0.62, 0.62, 0.6), clampf((h - 70.0) / 15.0, 0.0, 1.0))          # kale top
+	c = c.lerp(GESTEENTE, soort.y)
 	return c

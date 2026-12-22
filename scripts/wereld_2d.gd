@@ -28,6 +28,10 @@ func start(s: Spel) -> void:
 	var vliegveld := Vliegveld2D.new()
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)
+	var eilanden := Eilanden2D.new()
+	eilanden.name = "Eilanden"
+	add_child(eilanden)
+	eilanden.start(spel)
 
 	# Het bord van City Platzak: de naam op het dak.
 	var wc := spel.gebouwen.winkelcentrum

@@ -14,6 +14,8 @@ const LIJST := [
 	["Niksveld", Vector2(1190, 1010)],
 	["Containerdam", Vector2(1760, 1090)],
 	["Havermouthaven", Vector2(2210, 720)],
+	["Palmpje", Eilanden.PALMPJE],
+	["Hete Hoed", Vector2(1640, 2220)],
 ]
 
 
@@ -28,6 +30,9 @@ static func naam(p: Vector2) -> String:
 		return "Meer van Minder"
 	if p.distance_to(Terrein.BERG_MIDDEN) < 330.0:
 		return "Mount Puf"
+	if p.y > Terrein.EILAND:
+		var eiland := Eilanden.naam(p)
+		return eiland if eiland else "Grote Plas"
 	if p.x > 1480.0:
 		return "Havermouthaven" if p.x > 2080.0 else "Containerdam"
 	var r := p - Vector2(768, 768)

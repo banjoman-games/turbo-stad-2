@@ -68,6 +68,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	_markeer_vlak(Vliegveld.VLAK)
 	_langs_wegen()
 	_maak_vliegveld()
+	_maak_hutjes()
 	for g in gebouwen:
 		var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
 		if not _per_chunk.has(c):
@@ -460,6 +461,20 @@ func _maak_vliegveld() -> void:
 		for l in g.lagen:
 			l.bodem += g.basis
 			l.top += g.basis
+
+
+## Strandhutjes met rieten daken op Palmpje, met de voorkant naar zee.
+func _maak_hutjes() -> void:
+	var kleuren := [Color(0.95, 0.75, 0.4), Color(0.45, 0.78, 0.8), Color(0.95, 0.6, 0.55), Color(0.75, 0.85, 0.5), Color(0.9, 0.88, 0.8)]
+	for i in 5:
+		var richting := Vector2.from_angle(-2.4 + i * 0.42)
+		var p := Eilanden.PALMPJE + richting * 118.0
+		var g := _vast(p, Ramen.HUIS, kleuren[i], Color(0.74, 0.6, 0.34))
+		g.vorm = Vorm.HUIS
+		g.hoek = richting.angle() + PI * 0.5
+		g.nok = 2.2
+		g.basis = _terrein.bereken(p.x, p.y) - 0.6
+		g.lagen.append(_laag(p, g.hoek, Vector2(7.0, 5.5), false, g.basis, g.basis + 3.6 + g.nok))
 
 
 func _vast(p: Vector2, ramen: int, kleur: Color, dak_kleur: Color) -> Gebouw:

@@ -8,6 +8,7 @@ signal geluid(naam: String, plek: Vector2, sterkte: float)   ## een los geluid (
 signal winkel_in(winkel: Winkels.Winkel)
 signal gestunt(seconden: float)    ## geland na zoveel seconden in de lucht
 signal gebotst(kracht: float)      ## de auto van de speler raakt iets (m/s)
+signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const START_GELD := 50
@@ -45,6 +46,7 @@ var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
 var geld := START_GELD
+var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
@@ -98,6 +100,7 @@ func _physics_process(dt: float) -> void:
 	_zoek_teller += 1
 	if _zoek_teller % 15 == 0:
 		zoek_zichtbare()
+		_kijk_geheim()
 	if te_voet:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
@@ -116,6 +119,21 @@ func _physics_process(dt: float) -> void:
 	missies.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+
+
+## Ben je op het geheime eiland, of zelfs bij de schatkist?
+func _kijk_geheim() -> void:
+	if geheim == 2 or not mag_sturen():
+		return
+	var d := speler_pos().distance_to(Eilanden.GEHEIM)
+	if geheim == 0 and d < Eilanden.GEHEIM_STRAAL:
+		geheim = 1
+		melding.emit("Ontdekt: het geheime eiland %s!" % Eilanden.GEHEIM_NAAM)
+		geheim_veranderd.emit()
+	elif geheim == 1 and te_voet and d < 2.5:
+		geheim = 2
+		verdien(500, "een schatkist!")
+		geheim_veranderd.emit()
 
 
 ## Doet jouw toetsenbord mee? Niet in het startmenu en niet als je net gepakt bent.
@@ -193,6 +211,7 @@ func bewaar() -> Dictionary:
 		"speeltijd": speeltijd,
 		"sterren": politie.hitte,
 		"geld": geld,
+		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
@@ -245,6 +264,8 @@ func begin(d: Dictionary) -> void:
 	speler = Poppetje.new()
 	speler.zet_uiterlijk(d.get("uiterlijk", speler.uiterlijk()))
 	geld = int(d.get("geld", START_GELD))
+	geheim = clampi(int(d.get("geheim", 0)), 0, 2)
+	geheim_veranderd.emit()
 	missies.stop()
 	missies.gedaan.clear()
 	for id: String in d.get("missies", []):
@@ -366,7 +387,7 @@ func _tik_speler(dt: float) -> void:
 
 	var g := grond_onder(s.pos, s.hoogte)
 	# Zwemmen kan (nog) niet, en in een hoek geklemd kom je nooit door een muur.
-	if Terrein.is_water(g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
+	if Terrein.is_water(g) or Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
 		g = grond_onder(oud, s.hoogte)
@@ -629,7 +650,8 @@ func _land(grond: float) -> void:
 	if auto.klap > HARDE_KLAP:
 		auto.snelheid *= clampf(1.0 - (auto.klap - HARDE_KLAP) * 0.04, 0.5, 1.0)
 	auto.vz = 0.0
-	if Terrein.is_water(grond + 0.3):
+	var lava := Eilanden.is_lava(auto.pos, grond)
+	if Terrein.is_water(grond + 0.3) or lava:
 		# In het water geland: terug naar de laatste plek op het land.
 		var ver := auto.pos.distance_to(_laatste_land) > 60.0
 		auto.pos = _laatste_land
@@ -640,7 +662,7 @@ func _land(grond: float) -> void:
 			verplaatst.emit()
 		auto.snelheid = 0.0
 		auto.zijslip = 0.0
-		melding.emit("Plons!")
+		melding.emit("Au, heet! Dat was lava" if lava else "Plons!")
 		geluid.emit("plons", auto.pos, 0.8)
 
 

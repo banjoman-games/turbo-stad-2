@@ -54,8 +54,8 @@ func start(n: Natuur) -> void:
 	sh.code = SHADER
 	_materiaal = ShaderMaterial.new()
 	_materiaal.shader = sh
-	_mooi = [_loofboom(true), _den(true), _struik(true), _bloemen(), _bank()]
-	_simpel = [_loofboom(false), _den(false), _struik(false), null, null]
+	_mooi = [_loofboom(true), _den(true), _struik(true), _bloemen(), _bank(), _palm(true)]
+	_simpel = [_loofboom(false), _den(false), _struik(false), null, null, _palm(false)]
 	Instellingen.veranderd.connect(_pas_instellingen_toe)
 	_pas_instellingen_toe()
 
@@ -188,6 +188,23 @@ func _den(mooi: bool) -> Mesh:
 	else:
 		_tol(st, [Vector2(0.25, 0.0), Vector2(0.2, 1.6)], 3, STAM)
 		_tol(st, [Vector2(0.0, 1.5), Vector2(1.8, 1.4), Vector2(0.0, 7.6)], 5, BLAD)
+	return st.commit()
+
+
+## Palm: een dunne stam met hangende bladeren (van beide kanten zichtbaar).
+func _palm(mooi: bool) -> Mesh:
+	var st := _begin()
+	_tol(st, [Vector2(0.24, 0.0), Vector2(0.15, 5.0)], 5 if mooi else 3, Color(0.5, 0.38, 0.24, 0.0))
+	var bladeren := 8 if mooi else 5
+	for i in bladeren:
+		var d := Vector3(cos(i * TAU / bladeren), 0.0, sin(i * TAU / bladeren))
+		var opzij := Vector3(-d.z, 0.0, d.x) * (0.45 if mooi else 0.7)
+		var hart := Vector3(0, 4.9, 0)
+		var knik := d * 1.5 + Vector3(0, 5.6 - 0.25 * (i % 2), 0)
+		var punt := d * 3.0 + Vector3(0, 4.3 - 0.4 * (i % 2), 0)
+		for v in [[hart, knik - opzij, knik + opzij], [knik - opzij, punt, knik + opzij]]:
+			_driehoek(st, v[0], v[1], v[2], BLAD, BLAD, BLAD)
+			_driehoek(st, v[0], v[2], v[1], BLAD, BLAD, BLAD)
 	return st.commit()
 
 

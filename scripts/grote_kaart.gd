@@ -41,6 +41,8 @@ func _draw() -> void:
 		draw_circle(hoek + h.pos * schaal, 3.0, Buslijn.KLEUR)
 	for g in Gebieden.LIJST:
 		_tekst(hoek + (g[1] as Vector2) * schaal, g[0], 19, true)
+	if spel.geheim > 0:
+		_tekst(hoek + (Eilanden.GEHEIM - Vector2(60, 0)) * schaal, Eilanden.GEHEIM_NAAM, 19, true)
 	if spel.gebouwen.winkelcentrum:
 		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
 	var y := 285.0

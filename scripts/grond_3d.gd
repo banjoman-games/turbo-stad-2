@@ -236,7 +236,7 @@ func _bouw_arrays(c: Vector2i, stap: int) -> Array:
 			var dy := ho - hb
 			punten.append(Vector3(x0 + i, y, y0 + j))
 			normalen.append(Vector3(-dx, 2.0 * stap, -dy).normalized())
-			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * stap), Terrein.beton(Vector2(x0 + i, y0 + j))))
+			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * stap), Terrein.grondsoort(Vector2(x0 + i, y0 + j))))
 
 	for jj in k - 1:
 		for ii in k - 1:
@@ -288,7 +288,7 @@ func _maak_verre_grond() -> void:
 			var dy := h[mini(j + 1, k - 1) * k + i] - h[maxi(j - 1, 0) * k + i]
 			punten.append(Vector3(i * VER_STAP, y - 1.0, j * VER_STAP))
 			normalen.append(Vector3(-dx, 2.0 * VER_STAP, -dy).normalized())
-			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * VER_STAP), Terrein.beton(Vector2(i, j) * VER_STAP)))
+			kleuren.append(Terrein.kleur(y, Vector2(dx, dy).length() / (2.0 * VER_STAP), Terrein.grondsoort(Vector2(i, j) * VER_STAP)))
 	for j in k - 1:
 		for i in k - 1:
 			var a := j * k + i
