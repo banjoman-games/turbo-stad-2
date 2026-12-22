@@ -108,6 +108,21 @@ func dak(p: Vector2, max_h: float) -> float:
 	return beste
 
 
+## Parkgebied in de stad: hier komen geen gebouwen langs de weg.
+func is_park(p: Vector2) -> bool:
+	return _park.get_noise_2dv(p) > 0.38
+
+
+## Is een cirkel rond p helemaal vrij van gebouwen? Veilig in een thread.
+func vrij(p: Vector2, straal: float) -> bool:
+	for cy in range(floori((p.y - straal) / CEL), floori((p.y + straal) / CEL) + 1):
+		for cx in range(floori((p.x - straal) / CEL), floori((p.x + straal) / CEL) + 1):
+			for l: Laag in _rooster.get(Vector2i(cx, cy), []):
+				if _binnen(l, p, straal):
+					return false
+	return true
+
+
 static func _binnen(l: Laag, p: Vector2, marge: float) -> bool:
 	if l.rond:
 		return p.distance_to(l.pos) < l.maat.x * 0.5 + marge
@@ -263,8 +278,8 @@ func _langs_wegen() -> void:
 				var p := weg.punten[i]
 				var voor := (weg.punten[mini(i + 1, n - 1)] - weg.punten[maxi(i - 1, 0)]).normalized()
 				var zone := _zone(p)
-				# Parken: in de stad blijven sommige plekken leeg (daar komen in stap 3d bomen).
-				if zone != Soort.BOERDERIJ and _park.get_noise_2dv(p) > 0.38:
+				# Parken: in de stad blijven sommige plekken leeg (daar zet Natuur bomen en bosjes).
+				if zone != Soort.BOERDERIJ and is_park(p):
 					afstand += 6.0
 					continue
 				if zone == Soort.BOERDERIJ and _rng.randf() > 0.05:

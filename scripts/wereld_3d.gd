@@ -17,6 +17,7 @@ var _zon: DirectionalLight3D
 var _env: Environment
 var _schaduwvlek: MeshInstance3D   ## nep-schaduw onder de auto als echte schaduwen uit staan
 var _grond: Grond3D
+var _natuur: Natuur3D
 var _auto_normaal := Vector3.UP      ## vloeiend bijgewerkte kanteling van de auto
 var _veer := 0.0                     ## naveren na een landing (meters omlaag/omhoog)
 var _veer_v := 0.0
@@ -39,6 +40,10 @@ func start(s: Spel) -> void:
 	gebouwen_3d.name = "Gebouwen"
 	add_child(gebouwen_3d)
 	gebouwen_3d.start(spel.gebouwen)
+	_natuur = Natuur3D.new()
+	_natuur.name = "Natuur"
+	add_child(_natuur)
+	_natuur.start(spel.natuur)
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
 	_schaduwvlek = _maak_schaduwvlek()
@@ -78,6 +83,7 @@ func zet_actief(aan: bool) -> void:
 		_grond.focus = spel.auto.pos
 		_grond.laad_alles()
 		_process(1.0)
+		_natuur.laad_dichtbij()
 
 
 func _process(dt: float) -> void:
@@ -85,6 +91,8 @@ func _process(dt: float) -> void:
 		return
 	var a := spel.auto
 	_grond.focus = a.pos
+	_natuur.focus = a.pos
+	_natuur.camera_pos = _camera.position
 
 	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
 	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))

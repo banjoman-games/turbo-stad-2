@@ -61,6 +61,8 @@ func _process(dt: float) -> void:
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
 	if spel.auto.turbo_actief:
 		tekst = "TURBO  " + tekst
+	if spel.in_bosje:
+		tekst = "Verstopt!   " + tekst
 	_snelheid.text = tekst
 
 

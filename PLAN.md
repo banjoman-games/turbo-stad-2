@@ -2,7 +2,9 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 3c zijn klaar (gepusht). Volgende: stap 3d (parken, bomen en bosjes).**
+**Stap 1 t/m 3d zijn klaar (gepusht). Volgende: stap 4 (uitstappen, lopen, instappen, voetgangers).**
+- 3d: bossen buiten de stad (loofbomen laag, dennen hoger op de berg), parken in de stad met bomen, bloemperken en bankjes, losse bomen in tuinen en velden. Tegen een stam bots je. In een bosje kun je rijden: je gaat langzamer en er staat "Verstopt!" in beeld (de politie van stap 8 gebruikt dat straks). In 2D worden kruinen boven de auto doorzichtig.
+- Gemeten (met Turbo Stad 1 tegelijk open, dus te laag en met veel ruis), 3c -> 3d: 3D Laag 70 -> 57-61, Middel 56 -> 48-49, Hoog 31 -> 24-29 FPS; 2D 118 -> 89-109 FPS. Geheugen +1 tot 3 MB.
 - 3c: ~380 gebouwen, met code gemaakt. Hoogbouw in het centrum (blokken, ronde torens, getrapte torens), flats eromheen, huizen met puntdaken in de woonwijken, af en toe een huisje of boerderij buiten de stad. Hier en daar een open plek voor parken (3d). City Platzak vlak bij het centrum, met etalages en een bord "City Platzak" boven de ingang (ook in 2D op het dak). Ramen tekent een shader (geen extra driehoeken).
 - Botsen: de auto kaatst terug en remt af. Op platte daken kun je landen (bv. na een sprong). De 3D-camera schuift naar voren als er een muur tussen auto en camera staat.
 - Gemeten (weer met het spel tegelijk open, dus te laag): 3D Laag ~44, Middel ~42, Hoog ~22 FPS; 2D ~71 FPS. Opstarten ~1 s langer (gebouwen maken); later een laadscherm (stap 7).
@@ -94,11 +96,11 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 **Deel A – De basis**
 1. ✅ Projectopbouw + één auto die rijdt op een klein testveld; wisselen tussen 2D en 3D (V); toetsenbord + controller.
 2. ✅ FPS- en geheugenmeter + kwaliteitsinstelling (Laag/Middel/Hoog), meteen getest op de laptop.
-3. De wereld, in deelstappen:
+3. ✅ De wereld, in deelstappen:
    - 3a. ✅ **Landschap met hoogteverschil**: eiland met heuvels, een vlak stuk voor de stad, een meer, strand en zee. Chunks (64 m) die alleen dichtbij worden geladen, met LOD. De auto rijdt de heuvels op en af. 2D: hoogte zichtbaar met schaduw en hoogtelijnen (shader).
    - 3b. ✅ **Kronkelige wegen** over het landschap (curves met breedte, kruispunten).
    - 3c. ✅ **Gebouwen** langs de wegen, ook ronde torens en andere vormen, waar je tegen botst.
-   - 3d. **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
+   - 3d. ✅ **Parken, bomen en bosjes** (bosjes: je kunt erin om je te verstoppen).
 4. Uitstappen, lopen, instappen en auto's stelen; voetgangers.
 5. Verkeer: auto's, stoplichten, bussen bij haltes.
 6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.

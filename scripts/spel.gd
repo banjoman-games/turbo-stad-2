@@ -11,12 +11,15 @@ const HELLING_INVLOED := 0.75      ## hoe sterk een helling de auto afremt of ve
 const LOSKOMEN := 0.08             ## zoveel meter moet de grond onder de auto wegvallen om te gaan vliegen
 const HARDE_KLAP := 9.0            ## landen sneller dan dit (m/s omlaag) kost snelheid
 const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en achter) met deze straal
+const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
 const STUITER := 0.35              ## hoeveel van de botssnelheid terugkaatst (0 = plof, 1 = superbal)
 
 var terrein := Terrein.new()
 var wegen := Wegen.new(terrein)
 var auto := Auto.new()
 var gebouwen: Gebouwen
+var natuur: Natuur
+var in_bosje := false              ## de auto staat in een bosje: daar kun je je verstoppen
 var botsen := true                 ## de meetstand zet dit uit, zodat de testauto overal door kan
 var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 
@@ -24,6 +27,7 @@ var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 func _init() -> void:
 	terrein.wegen = wegen    # vanaf nu houdt het landschap rekening met de wegen
 	gebouwen = Gebouwen.new(terrein, wegen)
+	natuur = Natuur.new(terrein, wegen, gebouwen)
 
 
 func _ready() -> void:
@@ -50,7 +54,10 @@ func _physics_process(dt: float) -> void:
 		auto.tik(dt, gas, rem, sturen, Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
-		_bots_gebouwen()
+		_bots()
+	in_bosje = not auto.in_lucht and natuur.in_bosje(auto.pos)
+	if in_bosje and botsen:
+		auto.snelheid -= (auto.snelheid - clampf(auto.snelheid, -BOSJE_SNELHEID, BOSJE_SNELHEID)) * minf(1.0, 4.0 * dt)
 
 	_verticaal(dt)
 	if not auto.pos.x > 5.0 or not auto.pos.y > 5.0 or auto.pos.x > Terrein.GROOTTE - 5.0 or auto.pos.y > Terrein.GROOTTE - 5.0:
@@ -108,11 +115,13 @@ func _land(grond: float) -> void:
 		melding.emit("Plons!")
 
 
-## Tegen een muur: de auto wordt eruit geduwd en kaatst een beetje terug.
-func _bots_gebouwen() -> void:
+## Tegen een muur of een boom: de auto wordt eruit geduwd en kaatst een beetje terug.
+func _bots() -> void:
 	for kant in [0.5, -0.5]:
 		var punt: Vector2 = auto.pos + auto.vooruit() * (Auto.LENGTE * 0.5 - BOTS_STRAAL) * signf(kant)
 		var duw := gebouwen.botsing(punt, BOTS_STRAAL, auto.hoogte)
+		if duw == Vector2.ZERO:
+			duw = natuur.botsing(punt, BOTS_STRAAL * 0.8, auto.hoogte)
 		if duw == Vector2.ZERO:
 			continue
 		auto.pos += duw

@@ -10,6 +10,7 @@ var _auto_node: Node2D
 var _schaduw_node: Node2D
 var _camera: Camera2D
 var _grond: Grond2D
+var _natuur: Natuur2D
 
 
 func start(s: Spel) -> void:
@@ -45,6 +46,13 @@ func start(s: Spel) -> void:
 	_auto_node.draw.connect(_teken_auto.bind(_auto_node))
 	add_child(_auto_node)
 
+	# Boomkruinen komen over de auto heen; hun schaduwen eronder.
+	_natuur = Natuur2D.new()
+	_natuur.name = "Natuur"
+	add_child(_natuur)
+	_natuur.start(spel.natuur)
+	move_child(_natuur.schaduw_laag, _grond.get_index() + 1)
+
 	_camera = Camera2D.new()
 	_camera.zoom = Vector2(1.2, 1.2)
 	_camera.position_smoothing_enabled = true
@@ -60,6 +68,7 @@ func zet_actief(aan: bool) -> void:
 		_process(0.0)
 		_camera.reset_smoothing()
 		_grond.laad_alles()
+		_natuur.laad_alles()
 
 
 func _process(_dt: float) -> void:
@@ -77,6 +86,9 @@ func _process(_dt: float) -> void:
 	_camera.position = (spel.auto.pos + spel.auto.vooruit() * spel.auto.snelheid * 0.5) * PX
 	_grond.focus = _camera.position / PX
 	_grond.bereik = get_viewport_rect().size.length() * 0.5 / (PX * _camera.zoom.x)
+	_natuur.focus = _grond.focus
+	_natuur.bereik = _grond.bereik
+	_natuur.zet_auto(a.pos)
 
 
 ## De auto van bovenaf, met de neus naar rechts (+x).

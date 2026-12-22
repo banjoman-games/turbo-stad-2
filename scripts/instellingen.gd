@@ -18,6 +18,7 @@ var schaduw_resolutie := 2048
 var schaduw_lagen := 2          ## 1, 2 of 4 lagen (elke laag = alles nog een keer tekenen)
 var kijkafstand := 400.0        ## meters; verder weg wordt niet getekend
 var detail_afstand := 300.0     ## tot hier gedetailleerd landschap; verder weg een grof model van het eiland
+var boom_afstand := 220.0       ## tot hier bomen en struiken (ze krimpen weg aan de rand)
 var resolutie_schaal := 1.0     ## 3D-beeld op lagere resolutie tekenen = sneller
 var msaa := Viewport.MSAA_DISABLED
 var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4)
@@ -77,6 +78,7 @@ func _pas_toe() -> void:
 			schaduw_lagen = 1
 			kijkafstand = 220.0
 			detail_afstand = 200.0
+			boom_afstand = 130.0
 			resolutie_schaal = 0.75
 			msaa = Viewport.MSAA_DISABLED
 			drukte = 0.4
@@ -86,6 +88,7 @@ func _pas_toe() -> void:
 			schaduw_lagen = 2
 			kijkafstand = 400.0
 			detail_afstand = 300.0
+			boom_afstand = 220.0
 			resolutie_schaal = 1.0
 			msaa = Viewport.MSAA_DISABLED
 			drukte = 0.7
@@ -95,6 +98,7 @@ func _pas_toe() -> void:
 			schaduw_lagen = 4
 			kijkafstand = 700.0
 			detail_afstand = 420.0
+			boom_afstand = 350.0
 			resolutie_schaal = 1.0
 			msaa = Viewport.MSAA_2X
 			drukte = 1.0
