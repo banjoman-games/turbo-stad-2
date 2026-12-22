@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 6 zijn klaar (gepusht). Volgende: stap 7 (startmenu, opslaan, pauze, instellingen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 7 zijn klaar (gepusht): deel A is af! Volgende: deel B, stap 8 (politie).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 7: laadscherm, startmenu (de stad leeft op de achtergrond), 3 opslagvakken (ook automatisch elke minuut en bij afsluiten), pauzemenu (Esc, controller Start), instellingen (kwaliteit, volledig scherm, FPS-meter, geluid) en eigen toetsen kiezen. Gemeten: 3D 97 / 75 / 36, 2D 97 FPS.
 - 6: ronde minikaart (draait mee in 3D), grote kaart (M, controller Back; het spel staat dan stil) en gebiedsnamen in beeld: Hoogbouwhausen, Rijtjesdorp, Villa Vervelingen, Mount Puf, Meer van Minder, Boskop-Bibber, Verstopwoud, Niksveld. Gemeten: 3D 97 / 75 / 36, 2D 96 FPS.
 - 5c: buslijn 1 met 3 bussen, een ronde van 1,5 km en 9 haltes met bushokje en naam. Mensen wachten, stappen in en uit. Je kunt de bus ook stelen ("stadsbus"). Gemeten: 3D 105 / 80 / 37, 2D 102 FPS.
 - 5b: stoplichten bij 21 kruispunten in de stad (waar een hoofdweg langs komt), met stopstrepen. Verkeer en voetgangers wachten op groen; jij mag door rood (politie komt bij stap 8). Voetgangers lopen de hoek om zonder het plein op te gaan. Gemeten: 3D 105 / 78 / 36, 2D 109 FPS.
@@ -118,7 +119,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
    - 5b. ✅ **Stoplichten** bij de grote kruispunten.
    - 5c. ✅ **Bussen** met haltes.
 6. ✅ HUD, minikaart, grote kaart en gebiedsnamen in beeld.
-7. Startmenu, 3 opslagvakken, pauzemenu, instellingen.
+7. ✅ Startmenu, 3 opslagvakken, pauzemenu, instellingen.
 
 **Deel B – Een levende stad**
 8. Politie: sterren, zichtlijn, zoeken, verstoppen in bosjes.

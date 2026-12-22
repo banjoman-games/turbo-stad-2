@@ -35,6 +35,8 @@ var buslijn: Buslijn
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
+var bediening := true              ## false in het startmenu: de stad leeft, maar jij doet even niet mee
+var speeltijd := 0.0
 var botsen := true                 ## de meetstand zet dit uit, zodat de testauto overal door kan
 var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 
@@ -63,7 +65,9 @@ func _ready() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if Input.is_action_just_pressed("in_uitstappen"):
+	if bediening:
+		speeltijd += dt
+	if bediening and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
 	_tik_auto(dt)
 	wagenpark.verplaatst(auto)
@@ -79,6 +83,59 @@ func _physics_process(dt: float) -> void:
 	buslijn.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+
+
+# ---------------------------------------------------------------- opslaan en laden
+
+func bewaar() -> Dictionary:
+	return {
+		"versie": 1,
+		"speeltijd": speeltijd,
+		"gebied": Gebieden.naam(speler_pos()),
+		"te_voet": te_voet,
+		"speler": [speler.pos.x, speler.pos.y, speler.hoogte, speler.hoek],
+		"auto": {"soort": auto.soort, "kleur": auto.kleur.to_html(false), "plek": [auto.pos.x, auto.pos.y, auto.hoogte, auto.hoek]},
+	}
+
+
+## Begin een spel: met de gegevens uit bewaar(), of met {} helemaal opnieuw.
+func begin(d: Dictionary) -> void:
+	for b in verkeer.bestuurders.duplicate():
+		verkeer.weg_ermee(b)
+	voetgangers.mensen.clear()
+	_glijders.clear()
+	for a in wagenpark.autos.duplicate():
+		if a.van_speler:                   # de auto's van het vorige potje
+			wagenpark.verwijder(a)
+	speeltijd = d.get("speeltijd", 0.0)
+	var a_d: Dictionary = d.get("auto", {})
+	auto = Auto.new(clampi(int(a_d.get("soort", 0)), 0, Auto.Soort.size() - 1) as Auto.Soort,
+			Color.from_string("#" + str(a_d.get("kleur", "d91f1a")), Color(0.85, 0.12, 0.1)))
+	var plek: Array = a_d.get("plek", [])
+	if plek.size() == 4:
+		auto.pos = Vector2(plek[0], plek[1])
+		auto.hoogte = grond_onder(auto.pos, plek[2])
+		auto.hoek = plek[3]
+	else:
+		auto.pos = wegen.start_pos
+		auto.hoek = wegen.start_hoek
+		auto.hoogte = terrein.hoogte(auto.pos)
+	auto.van_speler = true
+	for a in wagenpark.rond(auto.pos, 5.0):
+		wagenpark.verwijder(a)
+	wagenpark.voeg_toe(auto)
+	_laatste_land = auto.pos
+	speler = Poppetje.new()
+	var s: Array = d.get("speler", [])
+	te_voet = d.get("te_voet", false) and s.size() == 4
+	if te_voet:
+		speler.pos = Vector2(s[0], s[1])
+		speler.hoogte = grond_onder(speler.pos, s[2])
+		speler.hoek = s[3]
+	zoek_zichtbare()
+	voetgangers.vul()
+	verkeer.vul()
+	zoek_zichtbare()
 
 
 # ---------------------------------------------------------------- te voet
@@ -158,9 +215,9 @@ func _tik_speler(dt: float) -> void:
 	if s.in_lucht:
 		s.pos += s.vooruit() * s.snelheid * dt
 	else:
-		var rennen := Input.is_action_pressed("turbo")
-		var voor := Input.get_axis("loop_achteruit", "loop_vooruit")
-		var opzij := Input.get_axis("links", "rechts")
+		var rennen := bediening and Input.is_action_pressed("turbo")
+		var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if bediening else 0.0
+		var opzij := Input.get_axis("links", "rechts") if bediening else 0.0
 		if van_boven:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
@@ -321,7 +378,7 @@ func _tik_auto(dt: float) -> void:
 			auto.zijslip = 0.0
 			auto.turbo_actief = false
 			return                             # geparkeerd: niets te doen
-	else:
+	elif bediening:
 		gas = Input.get_action_strength("gas")
 		rem = Input.get_action_strength("rem")
 		sturen = Input.get_axis("links", "rechts")
@@ -335,7 +392,7 @@ func _tik_auto(dt: float) -> void:
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
 		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
-		auto.tik(dt, gas, rem, sturen, not te_voet and Input.is_action_pressed("turbo"))
+		auto.tik(dt, gas, rem, sturen, bediening and not te_voet and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
 		_bots()

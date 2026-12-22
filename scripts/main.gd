@@ -7,6 +7,7 @@ extends Node
 @onready var hud: Hud = $HUD
 
 var in_3d := true
+var menu := Menu.new()
 
 
 func _ready() -> void:
@@ -16,6 +17,9 @@ func _ready() -> void:
 	wereld_3d.start(spel)
 	hud.start(spel)
 	spel.melding.connect(hud.melding)
+	menu.name = "Menu"
+	add_child(menu)
+	menu.start(self)
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()
@@ -44,6 +48,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("wissel_kwaliteit"):
 		Instellingen.volgende_kwaliteit()
 		hud.melding("Kwaliteit: " + Instellingen.naam())
+
+
+## Nieuw spel ({}) of een bewaard spel.
+func begin(gegevens: Dictionary) -> void:
+	spel.begin(gegevens)
+	wereld_3d.nieuwe_speler()
+	_toon_weergave()
 
 
 func _toon_weergave() -> void:

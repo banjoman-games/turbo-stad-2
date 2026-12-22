@@ -48,10 +48,13 @@
 - `scripts/wereld_3d.gd` (`Wereld3D`): 3D, simulatie (x, y) = 3D (x, 0, y), modellen kijken met de neus naar +x (`rotation.y = -hoek`).
 - `scripts/hud.gd` (`Hud`): snelheid, hint, FPS-meter (F3) en `melding(tekst)`.
 - `scripts/kaart.gd` (`Kaart`): SubViewport die het eiland één keer tekent (1 px = 1 m; hoogtes in de achtergrond). Gebruikt door `minikaart.gd` (shader, draait mee in 3D) en `grote_kaart.gd` (toets M, pauzeert). `gebieden.gd` (`Gebieden.naam(p)`) = namen van de gebieden.
+- `scenes/start.tscn` + `scripts/start.gd`: hoofdscène; laadscherm, maakt dan `main.tscn` en opent het menu (niet bij `--meten`/`--start2d`).
+- `scripts/menu.gd` (`Menu`): start- en pauzemenu, vakken, instellingen, toetsen (bladzijden in code, `_nieuw_blad()` + `_knop()`). `Spel.bediening = false` in het startmenu.
+- `scripts/opslag.gd` (`Opslag`): `user://vak_1..3.json`. Inhoud = `Spel.bewaar()`; laden/nieuw = `Main.begin(gegevens)` -> `Spel.begin()`. **Nieuwe dingen die bewaard moeten blijven: toevoegen in bewaar() én begin()**, met een standaardwaarde voor oude vakken.
 - `scripts/instellingen.gd`: **autoload `Instellingen`**: kwaliteit (LAAG/MIDDEL/HOOG) met de afgeleide waarden (schaduwen, kijkafstand, boom_afstand, auto_afstand, mensen_afstand, resolutie_schaal, msaa, drukte). Signaal `veranderd`. Bewaard in `user://instellingen.cfg`.
 - `scripts/meten.gd`: meetstand (`-- --meten [--foto]`): rijdt een rondje en meet elke stand (FPS, driehoeken, tekenopdrachten, tijd CPU/videokaart). `-- --meten --pos=x,y[,hoek] [--cam=x,y,hoogte] [--lopen]` (of `--pos=start`) maakt alleen een 3D- en 2D-foto op die plek (`user://foto_3d.png`, `foto_2d.png`).
 - **Let op, Compatibility-eigenaardigheid:** een DirectionalLight mét schaduw is ~2,6x feller. Daarom `ZON_SCHADUW_CORRECTIE` in wereld_3d. Controleer de kleuren met `--meten --foto` (Laag zonder schaduw en Middel met schaduw moeten even fel zijn).
-- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo, loop_vooruit, loop_achteruit, in_uitstappen, kaart, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
+- Toetsen: Input Map in `project.godot` (gas, rem, links, rechts, turbo, loop_vooruit, loop_achteruit, in_uitstappen, kaart, pauze, wissel_weergave, toon_fps, wissel_kwaliteit), steeds toetsenbord + controller.
 
 ## Testen
 - Testen zonder venster: `godot --headless --path . --quit-after 300` (start in 2D met `-- --start2d`)

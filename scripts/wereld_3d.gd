@@ -103,6 +103,15 @@ func zet_actief(aan: bool) -> void:
 		_natuur.laad_dichtbij()
 
 
+## Na laden of een nieuw spel is spel.speler een ander poppetje.
+func nieuwe_speler() -> void:
+	_speler_model.queue_free()
+	_speler_model = Poppetje3D.new()
+	_speler_model.name = "Speler"
+	add_child(_speler_model)
+	_speler_model.start(spel.speler)
+
+
 func _process(dt: float) -> void:
 	if spel == null:
 		return

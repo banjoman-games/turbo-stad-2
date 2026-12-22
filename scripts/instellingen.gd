@@ -11,6 +11,9 @@ const BESTAND := "user://instellingen.cfg"
 
 var kwaliteit := Kwaliteit.MIDDEL
 var toon_fps := false
+var volledig_scherm := false
+var volume := 0.8                ## 0..1, voor al het geluid samen
+var toetsen := {}                ## actie -> toets (alleen wat de speler zelf heeft veranderd)
 
 # Afgeleide waarden per stand. Later komen hier ook "aantal mensen/auto's" en effecten bij.
 var schaduwen := true           ## schaduw van de zon
@@ -31,9 +34,17 @@ func _ready() -> void:
 	if cfg.load(BESTAND) == OK:
 		kwaliteit = clampi(cfg.get_value("beeld", "kwaliteit", Kwaliteit.MIDDEL), 0, 2) as Kwaliteit
 		toon_fps = cfg.get_value("beeld", "toon_fps", false)
+		volledig_scherm = cfg.get_value("beeld", "volledig_scherm", false)
+		volume = clampf(cfg.get_value("geluid", "volume", 0.8), 0.0, 1.0)
+		toetsen = cfg.get_value("besturing", "toetsen", {})
 	else:
 		kwaliteit = _gok_kwaliteit()
 	_pas_toe()
+	if volledig_scherm:
+		zet_volledig_scherm(true)
+	zet_volume(volume, false)
+	for actie in toetsen:
+		_koppel(actie, toetsen[actie])
 
 
 ## Eerste keer starten: kies een stand die past bij de videokaart.
@@ -61,6 +72,49 @@ func zet_toon_fps(aan: bool) -> void:
 	veranderd.emit()
 
 
+func zet_volledig_scherm(aan: bool) -> void:
+	volledig_scherm = aan
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if aan else DisplayServer.WINDOW_MODE_WINDOWED)
+	bewaar()
+
+
+func zet_volume(v: float, onthoud := true) -> void:
+	volume = v
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(0, v <= 0.0)
+	if onthoud:
+		bewaar()
+
+
+func zet_toets(actie: String, toets: int) -> void:
+	toetsen[actie] = toets
+	_koppel(actie, toets)
+	bewaar()
+
+
+func standaard_toetsen() -> void:
+	toetsen.clear()
+	InputMap.load_from_project_settings()
+	bewaar()
+
+
+## De eerste toets van een actie wordt vervangen; de pijltjes en de controller blijven werken.
+func _koppel(actie: String, toets: int) -> void:
+	if not InputMap.has_action(actie):
+		return
+	var nieuw := InputEventKey.new()
+	nieuw.physical_keycode = toets as Key
+	var oude := InputMap.action_get_events(actie)
+	InputMap.action_erase_events(actie)
+	InputMap.action_add_event(actie, nieuw)
+	var vervangen := false
+	for e in oude:
+		if e is InputEventKey and not vervangen:
+			vervangen = true
+		else:
+			InputMap.action_add_event(actie, e)
+
+
 func naam() -> String:
 	return NAMEN[kwaliteit]
 
@@ -69,6 +123,9 @@ func bewaar() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("beeld", "kwaliteit", kwaliteit)
 	cfg.set_value("beeld", "toon_fps", toon_fps)
+	cfg.set_value("beeld", "volledig_scherm", volledig_scherm)
+	cfg.set_value("geluid", "volume", volume)
+	cfg.set_value("besturing", "toetsen", toetsen)
 	cfg.save(BESTAND)
 
 

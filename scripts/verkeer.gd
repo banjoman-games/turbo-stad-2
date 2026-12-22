@@ -79,15 +79,20 @@ func tik(dt: float) -> void:
 			var d := b.auto.pos.distance_to(p)
 			# Te ver weg, of hopeloos vast en jij kijkt er niet naar: weg ermee.
 			if d > ver or (b.wacht > 30.0 and d > 60.0):
-				_laat_los(b)
-				_spel.wagenpark.verwijder(b.auto)
-				_spel.zichtbaar.erase(b.auto)
-				bestuurders.remove_at(i)
+				weg_ermee(b)
 	if bestuurders.size() < _doel():
 		for i in 4:
 			_probeer_nieuw(_spel.auto_afstand * 0.6)
 	for i in bestuurders.size():
 		_rijd(bestuurders[i], dt, (_teller + i) % KIJK == 0)
+
+
+## Auto en bestuurder verdwijnen allebei.
+func weg_ermee(b: Bestuurder) -> void:
+	_laat_los(b)
+	_spel.wagenpark.verwijder(b.auto)
+	_spel.zichtbaar.erase(b.auto)
+	bestuurders.erase(b)
 
 
 func _probeer_nieuw(vanaf: float) -> void:
