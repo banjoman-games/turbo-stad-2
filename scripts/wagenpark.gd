@@ -68,6 +68,19 @@ func rond(p: Vector2, r: float) -> Array[Auto]:
 	return uit
 
 
+## Een willekeurige auto (nog zonder plek).
+static func nieuwe_auto(rng: RandomNumberGenerator, taxi: bool) -> Auto:
+	var r := rng.randf()
+	var soort := Auto.Soort.GEWOON
+	if r < 0.15:
+		soort = Auto.Soort.SPORT
+	elif r < 0.35:
+		soort = Auto.Soort.BESTEL
+	elif r < 0.5 and taxi:
+		soort = Auto.Soort.TAXI
+	return Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else KLEUREN[rng.randi() % KLEUREN.size()])
+
+
 func _langs(weg: Wegen.Weg) -> void:
 	for i in range(PLEK, weg.punten.size() - PLEK, PLEK):
 		var p := weg.punten[i]
@@ -81,15 +94,7 @@ func _langs(weg: Wegen.Weg) -> void:
 
 
 func _parkeer(p: Vector2, hoek: float, stad: bool) -> void:
-	var r := _rng.randf()
-	var soort := Auto.Soort.GEWOON
-	if r < 0.15:
-		soort = Auto.Soort.SPORT
-	elif r < 0.35:
-		soort = Auto.Soort.BESTEL
-	elif r < 0.5 and stad:
-		soort = Auto.Soort.TAXI
-	var a := Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else KLEUREN[_rng.randi() % KLEUREN.size()])
+	var a := nieuwe_auto(_rng, stad)
 	a.pos = p
 	a.hoogte = NAN          # Spel zet hem op de grond zodra je in de buurt komt
 	a.hoek = wrapf(hoek + _rng.randf_range(-0.04, 0.04), -PI, PI)

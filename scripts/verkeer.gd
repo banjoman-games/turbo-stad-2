@@ -1,0 +1,278 @@
+class_name Verkeer
+extends RefCounted
+## Het rijdende verkeer. Een Bestuurder rijdt een Auto uit het Wagenpark over de rijstroken: hij volgt
+## de bochten, houdt afstand, remt voor mensen en voor jou, en wacht bij een kruispunt op zijn beurt.
+## Net als de voetgangers bestaat het verkeer alleen in de buurt van de speler.
+
+const OPTREKKEN := 3.0
+const REMMEN := 9.0
+const KIJK := 4                     ## elke 4e tik (om de beurt) kijken wat er voor de auto is
+const BOOS := ["Hé! Mijn auto!", "Houd de dief!", "Die was nog niet afbetaald!", "Mijn boterhammen liggen er nog in!", "Nou moe!"]
+
+class Bestuurder:
+	var auto: Auto
+	var paden: Array[Rijbanen.Pad] = []     ## waar hij nu rijdt en wat er daarna komt
+	var s := 0.0                            ## meters op paden[0]
+	var ruimte := 99.0                      ## vrije meters voor de bumper
+	var afwijking := Vector2.ZERO           ## na een botsing of bij uitwijken: naast het pad
+	var uitwijken := 0.0                    ## nog zoveel meter over de andere rijstrook
+	var schrik := 0.0                       ## na een botsing even stilstaan
+	var wacht := 0.0                        ## hoe lang hij al stilstaat
+	var wacht_op: Object                    ## Auto of Poppetje dat in de weg staat
+	var kruispunt := -1                     ## dit kruispunt heeft hij "geclaimd"
+
+	func plek(vooruit: float) -> Vector2:
+		var d := s + vooruit
+		for i in paden.size():
+			if d <= paden[i].lengte or i == paden.size() - 1:
+				return paden[i].op(d)
+			d -= paden[i].lengte
+		return auto.pos
+
+var bestuurders: Array[Bestuurder] = []
+var maximaal := 17                  ## Main zet dit naar de kwaliteit
+var banen: Rijbanen
+var _spel: Spel
+var _rng := RandomNumberGenerator.new()
+var _plekken := []                  ## [Pad, s, positie]: hier kan een auto beginnen
+var _op_kruispunt := {}             ## kruispunt-nummer -> Array[Bestuurder]
+var _teller := 0
+var _toeter := 0.0
+
+
+func _init(spel: Spel) -> void:
+	_spel = spel
+	_rng.seed = 99
+	banen = Rijbanen.new(spel.wegen)
+	for p in banen.stroken:
+		var s := 6.0
+		while s < p.lengte - 14.0:
+			_plekken.append([p, s, p.op(s)])
+			s += 12.0
+
+
+func vul() -> void:
+	for i in 600:
+		if bestuurders.size() >= _doel():
+			return
+		_probeer_nieuw(25.0)
+
+
+## In de stad is het druk, daarbuiten rustig.
+func _doel() -> int:
+	return roundi(maximaal * (1.0 if _spel.speler_pos().distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL else 0.4))
+
+
+func tik(dt: float) -> void:
+	_teller += 1
+	_toeter -= dt
+	var p := _spel.speler_pos()
+	var ver := _spel.auto_afstand + 10.0
+	if _teller % 10 == 0:
+		for i in range(bestuurders.size() - 1, -1, -1):
+			var b := bestuurders[i]
+			var d := b.auto.pos.distance_to(p)
+			# Te ver weg, of hopeloos vast en jij kijkt er niet naar: weg ermee.
+			if d > ver or (b.wacht > 30.0 and d > 60.0):
+				_laat_los(b)
+				_spel.wagenpark.verwijder(b.auto)
+				_spel.zichtbaar.erase(b.auto)
+				bestuurders.remove_at(i)
+	if bestuurders.size() < _doel():
+		for i in 4:
+			_probeer_nieuw(_spel.auto_afstand * 0.6)
+	for i in bestuurders.size():
+		_rijd(bestuurders[i], dt, (_teller + i) % KIJK == 0)
+
+
+func _probeer_nieuw(vanaf: float) -> void:
+	var plek: Array = _plekken[_rng.randi() % _plekken.size()]
+	var p: Vector2 = plek[2]
+	var d := p.distance_to(_spel.speler_pos())
+	if d < vanaf or d > _spel.auto_afstand or not _spel.terrein.is_klaar(p):
+		return
+	for a in _spel.wagenpark.rond(p, 14.0):
+		if van(a) or a.pos.distance_to(p) < 5.5 and Spel._van_auto_af(a, p).length() < 1.2:
+			return
+	var b := Bestuurder.new()
+	b.paden = [plek[0]]
+	b.s = plek[1]
+	b.auto = _spel.wagenpark.nieuwe_auto(_rng, true)
+	b.auto.pos = p
+	b.auto.hoek = (b.plek(1.0) - p).angle()
+	b.auto.hoogte = _spel.terrein.hoogte(p)
+	b.auto.snelheid = b.paden[0].snelheid_op(b.s) * 0.7
+	_plan(b)
+	_spel.wagenpark.voeg_toe(b.auto)
+	bestuurders.append(b)
+
+
+## De bestuurder van deze auto, of null.
+func van(a: Auto) -> Bestuurder:
+	for b in bestuurders:
+		if b.auto == a:
+			return b
+	return null
+
+
+## Kies steeds alvast de volgende straat.
+func _plan(b: Bestuurder) -> void:
+	while b.paden.size() < 3:
+		var strook := b.paden[-1]
+		var keuzes: Array = banen.uit[strook.naar].filter(func(q): return q != strook.tegen)
+		var volgende: Rijbanen.Pad = strook.tegen if keuzes.is_empty() else keuzes[_rng.randi() % keuzes.size()]
+		b.paden.append(banen.kruising(strook, volgende))
+		b.paden.append(volgende)
+
+
+# ---------------------------------------------------------------- rijden
+
+func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
+	var a := b.auto
+	# Aangereden? Dan glijdt de auto (Spel regelt dat). Daarna even bijkomen en terug naar de rijstrook.
+	if a.glij != Vector2.ZERO or _spel._glijders.has(a):
+		b.schrik = 2.0
+		a.snelheid = 0.0
+		return
+	if b.schrik > 0.0:
+		b.schrik -= dt
+		if b.schrik <= 0.0:
+			b.s = b.paden[0].dichtstbij(a.pos)
+			b.afwijking = a.pos - b.plek(0.0)
+			if b.afwijking.length() > 9.0:
+				stap_uit(b)                    # te ver van de weg: hij laat de auto staan
+		return
+
+	if kijken:
+		_kijk(b)
+	var doel := b.paden[0].snelheid_op(b.s)
+	if b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
+		doel = minf(doel, 5.0)
+	doel = minf(doel, sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))
+	if b.ruimte < 1.7:
+		doel = 0.0
+	a.snelheid = move_toward(a.snelheid, doel, (OPTREKKEN if doel > a.snelheid else REMMEN) * dt)
+	var stap := a.snelheid * dt
+	b.s += stap
+	b.ruimte -= stap
+	b.uitwijken = maxf(0.0, b.uitwijken - stap)
+	b.wacht = b.wacht + dt if a.snelheid < 0.3 else 0.0
+
+	if b.s >= b.paden[0].lengte:
+		b.s -= b.paden[0].lengte
+		b.paden.remove_at(0)
+		if not b.paden[0].is_kruising:
+			_plan(b)
+	if b.kruispunt >= 0 and not b.paden[0].is_kruising and b.paden[0].van == b.kruispunt and b.s > a.lengte * 0.5 + 1.0:
+		_laat_los(b)
+
+	# Staat er al een tijd een lege auto in de weg? Dan er voorzichtig omheen, over de andere strook.
+	var midden := b.plek(0.0)
+	var voor := (b.plek(1.3) - b.paden[0].op(b.s - 1.3)).normalized()
+	var links := voor.orthogonal()
+	if b.wacht > 3.0 and b.uitwijken <= 0.0 and b.wacht_op is Auto and not b.paden[0].is_kruising \
+			and b.paden[0].lengte - b.s > 22.0 and van(b.wacht_op) == null and _vrij_ernaast(b, 3.4):
+		b.uitwijken = 15.0
+		b.ruimte = 15.0
+	var wens := links * 3.4 if b.uitwijken > 0.0 else Vector2.ZERO
+	b.afwijking = b.afwijking.move_toward(wens, a.snelheid * 0.6 * dt)
+	var oud := a.pos
+	a.pos = midden + b.afwijking
+	if stap > 0.0005:
+		var koers := voor if b.afwijking.is_equal_approx(wens) else (a.pos - oud).normalized().slerp(voor, 0.5)
+		a.hoek = rotate_toward(a.hoek, koers.angle(), (0.4 + a.snelheid * 0.5) * dt)
+		a.hoogte = _spel.terrein.hoogte(a.pos)
+		_spel.wagenpark.verplaatst(a)
+
+	# Sta jij in de weg? Tuut!
+	if b.wacht > 2.5 and _toeter <= 0.0 and (b.wacht_op == _spel.speler or b.wacht_op == _spel.auto):
+		_toeter = 6.0
+		_spel.melding.emit(["Tuut tuut!", "TOEOEOET!", "Tuut! Rijden!"][_rng.randi() % 3])
+
+
+## Hoeveel ruimte is er voor de bumper? Kijk langs het pad naar auto's, mensen en het kruispunt.
+func _kijk(b: Bestuurder) -> void:
+	var a := b.auto
+	var neus := a.lengte * 0.5
+	var ver := a.snelheid * a.snelheid / 8.0 + 7.0
+	b.ruimte = 99.0
+	b.wacht_op = null
+	var links := (b.plek(1.0) - b.plek(0.0)).normalized().orthogonal()
+	var opzij := links * 3.4 if b.uitwijken > 0.0 else Vector2.ZERO
+	var midden := b.plek(neus + ver * 0.5)
+	var straal := neus + ver * 0.5 + 4.0
+	var autos := _spel.wagenpark.rond(midden, straal)
+	autos.erase(a)
+	var mensen: Array[Poppetje] = []
+	for v in _spel.voetgangers.mensen:
+		if v.pos.distance_squared_to(midden) < straal * straal:
+			mensen.append(v)
+	if _spel.te_voet and _spel.speler.pos.distance_squared_to(midden) < straal * straal:
+		mensen.append(_spel.speler)
+	if not (autos.is_empty() and mensen.is_empty()):
+		var d := 0.4
+		while d < ver and b.ruimte > 98.0:
+			var q := b.plek(neus + d) + opzij
+			for x in autos:
+				if Spel._van_auto_af(x, q).length() < a.breedte * 0.5 + 0.1 and absf(x.hoogte - a.hoogte) < 3.0:
+					b.ruimte = d
+					b.wacht_op = x
+			for m in mensen:
+				if m.pos.distance_squared_to(q) < 2.2 and absf(m.hoogte - a.hoogte) < 2.5:
+					b.ruimte = minf(b.ruimte, d)
+					b.wacht_op = m
+			d += 1.2
+	# Het kruispunt: alleen erop als het mag.
+	if not b.paden[0].is_kruising:
+		var tot := b.paden[0].lengte - b.s - neus
+		var k := b.paden[0].naar
+		if tot < ver and b.kruispunt != k and tot > -neus:
+			if b.kruispunt == -1 and mag_erop(b, k):
+				b.kruispunt = k
+				if not _op_kruispunt.has(k):
+					_op_kruispunt[k] = []
+				_op_kruispunt[k].append(b)
+			elif tot + 1.5 < b.ruimte:
+				b.ruimte = maxf(tot + 1.5, 0.0)
+				b.wacht_op = null
+
+
+## Vrij als er niemand uit een andere straat op rijdt, en er aan de overkant plaats is.
+func mag_erop(b: Bestuurder, k: int) -> bool:
+	for x: Bestuurder in _op_kruispunt.get(k, []):
+		if x.paden[0] != b.paden[0] and x.paden[0].is_kruising or x.paden[0].naar == k and x.paden[0] != b.paden[0]:
+			return false
+		if x.paden[0].van == k and x.paden[0].tegen != b.paden[0] and not x.paden[0].is_kruising and x.paden[0] != b.paden[2]:
+			return false
+	for x in bestuurders:
+		if x != b and x.paden[0] == b.paden[2] and x.s - x.auto.lengte * 0.5 < b.auto.lengte + 2.0:
+			return false
+	return true
+
+
+func _laat_los(b: Bestuurder) -> void:
+	if b.kruispunt >= 0:
+		_op_kruispunt[b.kruispunt].erase(b)
+		b.kruispunt = -1
+
+
+func _vrij_ernaast(b: Bestuurder, opzij: float) -> bool:
+	for d in range(0, 24, 2):
+		var q := b.plek(d)
+		var links := (b.plek(d + 1.0) - b.plek(d)).normalized().orthogonal()
+		q += links * opzij
+		for x in _spel.wagenpark.rond(q, 5.0):
+			if x != b.auto and Spel._van_auto_af(x, q).length() < 1.1:
+				return false
+	return true
+
+
+# ---------------------------------------------------------------- uitstappen
+
+## De bestuurder stapt uit (gestolen of gestrand) en loopt als voetganger verder. De auto blijft.
+func stap_uit(b: Bestuurder) -> void:
+	_laat_los(b)
+	bestuurders.erase(b)
+	b.auto.snelheid = 0.0
+	var pad := b.paden[0] if not b.paden[0].is_kruising else b.paden[1]
+	_spel.voetgangers.boze_bestuurder(b.auto.pos - b.auto.rechts() * (b.auto.breedte * 0.5 + 1.2), b.auto.hoogte, pad.weg, BOOS[_rng.randi() % BOOS.size()])

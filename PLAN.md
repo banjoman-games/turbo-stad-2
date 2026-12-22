@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 4c zijn klaar (gepusht). Volgende: stap 5 (verkeer).**
+**Stap 1 t/m 5a zijn klaar (gepusht). Volgende: stap 5b (stoplichten).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 5a: rijdend verkeer (Laag 10, Middel 17, Hoog 24; buiten de stad minder). Rijdt rechts, remt voor bochten, houdt afstand, stopt voor mensen en voor jou, wacht op zijn beurt bij kruispunten en rijdt om een lege auto heen. Te stelen als hij (bijna) stilstaat: de bestuurder stapt mopperend uit. Gemeten (Godot dicht): 3D 107 / 80 / 36, 2D 122 FPS.
 - 4c: voetgangers op de stoep (Laag 16, Middel 28, Hoog 40; druk in het centrum, bijna niemand buiten de stad). Ze springen weg voor auto's, vallen om als je ze raakt, staan mopperend op en roepen iets in een tekstballonnetje. Alle voetgangers samen = één tekenopdracht.
 - **Eerlijke FPS-meting (Godot dicht)**, 3D Laag / Middel / Hoog en 2D: 3c 127-132 / 86-92 / 47-48 en 202-215; 4a 124-129 / 88 / 46-47 en 211-218; 4b 116-124 / 83-86 / 41-44 en 180-191; 4c 113 / 84 / 40 en 130.
 - 4b: ~300 geparkeerde auto's langs de straat (en soms bij een huisje buiten): gewone auto, sportwagen (snel), bestelbus (traag, zwaar) en taxi, elk met eigen maten en rijgedrag. Met E steel je ze; je oude auto blijft staan. Aangereden auto's glijden weg en draaien, naar hun gewicht. Alleen auto's in de buurt worden getekend (100/150/230 m).
@@ -109,7 +110,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
    - 4a. ✅ **Uitstappen, lopen, rennen en instappen**.
    - 4b. ✅ **Geparkeerde auto's** langs de straat, die je kunt stelen.
    - 4c. ✅ **Voetgangers** op de stoep, die wegspringen als je eraan komt.
-5. Verkeer: auto's, stoplichten, bussen bij haltes.
+5. Verkeer, in deelstappen:
+   - 5a. ✅ **Rijdende auto's** die elkaar, voetgangers en jou ontwijken.
+   - 5b. **Stoplichten** bij de grote kruispunten.
+   - 5c. **Bussen** met haltes.
 6. HUD, minikaart, grote kaart en gebiedsnamen in beeld.
 7. Startmenu, 3 opslagvakken, pauzemenu, instellingen.
 

@@ -97,6 +97,29 @@ func _probeer_nieuw(vanaf: float) -> void:
 	mensen.append(v)
 
 
+## Iemand die net uit zijn auto is gezet: eerst mopperen, dan lopend verder.
+func boze_bestuurder(p: Vector2, h: float, weg: int, tekst: String) -> void:
+	var v := Voetganger.new(_rng)
+	v.pos = p + _spel._duw_speler(p, h)
+	v.hoogte = h
+	v.grond = h
+	v.weg = weg
+	var punten := _spel.wegen.wegen[weg].punten
+	for i in punten.size():
+		if punten[i].distance_squared_to(p) < punten[v.punt].distance_squared_to(p):
+			v.punt = i
+	v.kant = 1.0
+	var a := _stoep(v)
+	v.kant = -1.0
+	if p.distance_squared_to(a) < p.distance_squared_to(_stoep(v)):
+		v.kant = 1.0
+	v.staat = Voetganger.Staat.BOOS
+	v.tijd = 3.0
+	v.hoek = (_spel.auto.pos - p).angle()
+	v.zeg(tekst)
+	mensen.push_front(v)          # vooraan: die verdwijnt niet als het te druk is
+
+
 ## De plek op de stoep naast het weg-punt waar v naartoe loopt.
 func _stoep(v: Voetganger) -> Vector2:
 	var weg := _spel.wegen.wegen[v.weg]

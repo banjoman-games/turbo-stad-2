@@ -29,6 +29,7 @@ var gebouwen: Gebouwen
 var natuur: Natuur
 var speler := Poppetje.new()
 var voetgangers: Voetgangers
+var verkeer: Verkeer
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
@@ -42,6 +43,7 @@ func _init() -> void:
 	natuur = Natuur.new(terrein, wegen, gebouwen)
 	wagenpark = Wagenpark.new(wegen, gebouwen)
 	voetgangers = Voetgangers.new(self)
+	verkeer = Verkeer.new(self)
 
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func _physics_process(dt: float) -> void:
 	if te_voet:
 		_tik_speler(dt)
 	voetgangers.tik(dt)
+	verkeer.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
 
@@ -87,7 +90,7 @@ func instap_auto() -> Auto:
 	var beste_d := INSTAP_AFSTAND
 	for a in wagenpark.rond(speler.pos, 6.0):
 		var d := _van_auto_af(a, speler.pos).length()
-		if d < beste_d and not a.in_lucht and absf(speler.hoogte - a.hoogte) < 1.5:
+		if d < beste_d and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
 			beste = a
 			beste_d = d
 	return beste
@@ -102,6 +105,9 @@ func _stap_in(a: Auto) -> void:
 	a.glij_draai = 0.0
 	auto = a
 	_laatste_land = a.pos
+	var bestuurder := verkeer.van(a)
+	if bestuurder:                         # er zit iemand in: eruit!
+		verkeer.stap_uit(bestuurder)
 	if not a.van_speler:
 		a.van_speler = true
 		melding.emit("Gestolen: %s!" % a.naam())
@@ -275,7 +281,8 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 		a.pos += n * (BOTS_STRAAL - d)
 		punt += n * (BOTS_STRAAL - d)
 		var v := a.vooruit() * a.snelheid + a.rechts() * a.zijslip if rijdt else a.glij
-		var vn := (v - b.glij).dot(n)
+		var vb := b.glij + b.vooruit() * b.snelheid      # rijdend verkeer telt ook mee
+		var vn := (v - vb).dot(n)
 		if vn >= 0.0:
 			continue
 		var stoot := -(1.0 + STUITER) * vn / (1.0 / a.massa + 1.0 / b.massa)
@@ -285,7 +292,8 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 			a.zijslip = v.dot(a.rechts())
 		else:
 			a.glij = v
-		b.glij -= n * stoot / b.massa
+		b.glij = vb - n * stoot / b.massa
+		b.snelheid = 0.0
 		# Raak je hem naast het midden, dan draait hij rond.
 		b.glij_draai = clampf(b.glij_draai + (punt - b.pos).cross(-n) * stoot / b.massa * 0.12, -4.0, 4.0)
 		if not _glijders.has(b):
