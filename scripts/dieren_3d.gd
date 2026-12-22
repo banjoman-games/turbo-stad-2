@@ -1,0 +1,266 @@
+class_name Dieren3D
+extends Node3D
+## De dieren in 3D: per soort één MultiMesh (dus hoogstens één tekenopdracht per soort in beeld).
+## De shader zwaait de poten en vleugels, net als bij de voetgangers.
+##
+## In het model: UV = plek van het scharnier (x, y), UV2.x = wat beweegt er (0 niets, -1/1 poot, 2 vleugel),
+## UV2.y = kleurnummer (0 = de kleur van het dier zelf, anders PALET).
+
+const PALET: Array[Color] = [Color.WHITE, Color(0.1, 0.1, 0.11), Color(0.95, 0.94, 0.9), Color(0.95, 0.6, 0.12), Color(0.95, 0.68, 0.66),
+	Color(0.16, 0.42, 0.25), Color(0.32, 0.22, 0.14), Color(0.35, 0.37, 0.42)]
+const ZWART := 1
+const WIT := 2
+const ORANJE := 3
+const ROZE := 4
+const GROEN := 5
+const BRUIN := 6
+const GRIJS := 7
+const MAX := 24
+const SHADER := """
+shader_type spatial;
+uniform vec3 palet[8] : source_color;
+
+void vertex() {
+	float hoek = sin(INSTANCE_CUSTOM.x) * INSTANCE_CUSTOM.y;
+	if (UV2.x > 1.5) {                                  // vleugel: op en neer, opgevouwen als hij zit
+		float kant = sign(VERTEX.z);
+		float dicht = INSTANCE_CUSTOM.z;
+		float h = mix(hoek * kant, -1.35 * kant, dicht);
+		vec2 q = vec2(VERTEX.y - UV.y, VERTEX.z * mix(1.0, 0.45, dicht));
+		VERTEX.y = UV.y + q.x * cos(h) + q.y * sin(h);
+		VERTEX.z = q.y * cos(h) - q.x * sin(h);
+	} else if (abs(UV2.x) > 0.5) {
+		float h = hoek * UV2.x;
+		vec2 p = VERTEX.xy - UV;
+		VERTEX.xy = UV + vec2(p.x * cos(h) - p.y * sin(h), p.x * sin(h) + p.y * cos(h));
+	}
+	int nr = int(UV2.y + 0.5);
+	if (nr > 0) COLOR.rgb = palet[nr];
+}
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+}
+"""
+
+var spel: Spel
+var _soorten := {}            ## Dieren.Soort -> MultiMeshInstance3D (pas gemaakt als hij nodig is)
+var _materiaal := ShaderMaterial.new()
+var _ballonnen := {}          ## Dier -> Label3D
+
+
+func start(s: Spel) -> void:
+	spel = s
+	_materiaal.shader = Shader.new()
+	_materiaal.shader.code = SHADER
+	_materiaal.set_shader_parameter("palet", PackedColorArray(PALET))
+
+
+func _soort(nr: int) -> MultiMeshInstance3D:
+	if not _soorten.has(nr):
+		var mi := MultiMeshInstance3D.new()
+		mi.name = (Dieren.Soort.keys()[nr] as String).capitalize()
+		mi.multimesh = MultiMesh.new()
+		mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		mi.multimesh.use_colors = true
+		mi.multimesh.use_custom_data = true
+		mi.multimesh.mesh = _model(nr)
+		mi.multimesh.instance_count = MAX
+		mi.multimesh.visible_instance_count = 0
+		mi.material_override = _materiaal
+		mi.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
+		add_child(mi)
+		_soorten[nr] = mi
+	return _soorten[nr]
+
+
+func _process(_dt: float) -> void:
+	if spel == null:
+		return
+	var aantal := {}
+	for d in spel.dieren.lijst:
+		var mm := _soort(d.soort).multimesh
+		var n: int = aantal.get(d.soort, 0)
+		if n >= MAX:
+			continue
+		aantal[d.soort] = n + 1
+		var b := Basis(Vector3.UP, -d.hoek).scaled(Vector3.ONE * d.maat)
+		var vliegt := d.in_lucht()
+		var pas := d.stap if vliegt else d.stap * _pas(d.soort)
+		if d.soort == Dieren.Soort.PINGUIN:
+			b = b * Basis(Vector3.RIGHT, sin(pas) * 0.18 * minf(d.snelheid, 1.0))       # waggelen
+		elif vliegt:
+			b = b * Basis(Vector3.RIGHT, 0.25)                                             # schuin in de bocht
+		mm.set_instance_transform(n, Transform3D(b, Vector3(d.pos.x, d.hoogte, d.pos.y)))
+		mm.set_instance_color(n, d.kleur)
+		var uitslag := 0.75 if vliegt else 0.0 if d.snelheid < 0.1 else 0.35 + minf(d.snelheid / 6.0, 1.0) * 0.45
+		mm.set_instance_custom_data(n, Color(fposmod(pas, TAU), uitslag, 0.0 if vliegt else 1.0, 0.0))
+	for nr: int in _soorten:
+		var mi: MultiMeshInstance3D = _soorten[nr]
+		mi.multimesh.visible_instance_count = aantal.get(nr, 0)
+		mi.visible = aantal.has(nr)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Instellingen.schaduwen else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_werk_ballonnen_bij()
+
+
+## Kleine dieren maken meer pasjes per meter.
+static func _pas(soort: int) -> float:
+	match soort:
+		Dieren.Soort.KOE, Dieren.Soort.HERT, Dieren.Soort.KAMEEL:
+			return 3.2
+		Dieren.Soort.DUIF, Dieren.Soort.PINGUIN:
+			return 11.0
+	return 6.0
+
+
+func _werk_ballonnen_bij() -> void:
+	for d in _ballonnen.keys():
+		if d.roep == "" or not spel.dieren.lijst.has(d):
+			_ballonnen[d].queue_free()
+			_ballonnen.erase(d)
+	for d in spel.dieren.lijst:
+		if d.roep == "" or d.pos.distance_squared_to(spel.speler_pos()) > 1600.0:
+			continue
+		if not _ballonnen.has(d):
+			var l := Label3D.new()
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.font_size = 48
+			l.outline_size = 14
+			l.pixel_size = 0.009
+			l.no_depth_test = true
+			add_child(l)
+			_ballonnen[d] = l
+		_ballonnen[d].text = d.roep
+		_ballonnen[d].modulate = Color(1.0, 0.35, 0.45) if d.roep == "♥" else Color.WHITE
+		_ballonnen[d].position = Vector3(d.pos.x, d.hoogte + (2.6 if d.soort == Dieren.Soort.KAMEEL else 1.9 if d.soort in [Dieren.Soort.KOE, Dieren.Soort.HERT] else 1.2), d.pos.y)
+
+
+# ---------------------------------------------------------------- modellen (neus naar +x)
+
+func _model(nr: int) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	match nr:
+		Dieren.Soort.HOND:
+			_poten(st, 0.24, 0.12, 0.34, 0.09, 0)
+			_blok(st, Vector3(0.68, 0.26, 0.27), Vector3(0, 0.45, 0), 0)
+			_blok(st, Vector3(0.24, 0.25, 0.24), Vector3(0.4, 0.68, 0), 0)
+			_blok(st, Vector3(0.16, 0.11, 0.13), Vector3(0.58, 0.63, 0), 0)
+			_blok(st, Vector3(0.05, 0.05, 0.07), Vector3(0.67, 0.67, 0), ZWART)
+			_blok(st, Vector3(0.05, 0.05, 0.29), Vector3(0.29, 0.57, 0), 3)                         # halsband
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.09, 0.2, 0.04), Vector3(0.36, 0.7, z * 0.14), BRUIN)
+				_blok(st, Vector3(0.02, 0.05, 0.05), Vector3(0.525, 0.73, z * 0.07), ZWART)
+			_blok(st, Vector3(0.07, 0.28, 0.07), Vector3(-0.36, 0.66, 0), 0, 1.0, Vector2(-0.34, 0.54))   # staart
+		Dieren.Soort.KAT:
+			_poten(st, 0.16, 0.07, 0.2, 0.06, 0)
+			_blok(st, Vector3(0.44, 0.16, 0.16), Vector3(0, 0.27, 0), 0)
+			_blok(st, Vector3(0.17, 0.16, 0.18), Vector3(0.27, 0.39, 0), 0)
+			_blok(st, Vector3(0.05, 0.05, 0.08), Vector3(0.36, 0.35, 0), WIT)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.05, 0.08, 0.05), Vector3(0.25, 0.5, z * 0.06), 0)
+				_blok(st, Vector3(0.02, 0.04, 0.03), Vector3(0.36, 0.42, z * 0.05), GROEN)
+			_blok(st, Vector3(0.05, 0.34, 0.05), Vector3(-0.23, 0.46, 0), 0, 1.0, Vector2(-0.22, 0.32))
+		Dieren.Soort.DUIF:
+			_vogel(st, 0.16, ZWART, GRIJS, 0.32)
+		Dieren.Soort.EEND:
+			_blok(st, Vector3(0.42, 0.2, 0.26), Vector3(0, 0.08, 0), 0)
+			_blok(st, Vector3(0.12, 0.1, 0.16), Vector3(-0.24, 0.17, 0), 0)
+			_blok(st, Vector3(0.1, 0.18, 0.1), Vector3(0.16, 0.24, 0), GROEN)
+			_blok(st, Vector3(0.17, 0.14, 0.14), Vector3(0.2, 0.36, 0), GROEN)
+			_blok(st, Vector3(0.12, 0.04, 0.1), Vector3(0.33, 0.34, 0), ORANJE)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.28, 0.12, 0.03), Vector3(-0.03, 0.14, z * 0.14), BRUIN)
+		Dieren.Soort.MEEUW:
+			_vogel(st, 0.24, ORANJE, GRIJS, 0.85)
+		Dieren.Soort.KOE:
+			_poten(st, 0.62, 0.24, 0.68, 0.17, 0)
+			_blok(st, Vector3(1.75, 0.75, 0.7), Vector3(0, 1.0, 0), 0)
+			_blok(st, Vector3(0.6, 0.45, 0.72), Vector3(-0.35, 1.17, 0), ZWART)                       # vlekken
+			_blok(st, Vector3(0.36, 0.4, 0.73), Vector3(0.45, 0.95, 0), ZWART)
+			_blok(st, Vector3(0.3, 0.16, 0.3), Vector3(-0.42, 0.57, 0), ROZE)                          # uier
+			_blok(st, Vector3(0.45, 0.42, 0.36), Vector3(1.05, 1.35, 0), 0)
+			_blok(st, Vector3(0.14, 0.24, 0.38), Vector3(1.31, 1.26, 0), ROZE)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.08, 0.1, 0.22), Vector3(0.9, 1.5, z * 0.27), ZWART)
+				_blok(st, Vector3(0.06, 0.16, 0.06), Vector3(0.95, 1.62, z * 0.13), WIT)
+				_blok(st, Vector3(0.05, 0.08, 0.02), Vector3(1.16, 1.43, z * 0.185), ZWART)
+			_blok(st, Vector3(0.05, 0.7, 0.05), Vector3(-0.9, 0.98, 0), BRUIN, 1.0, Vector2(-0.9, 1.3))
+		Dieren.Soort.SCHAAP:
+			_poten(st, 0.3, 0.15, 0.36, 0.1, ZWART)
+			_blok(st, Vector3(0.95, 0.52, 0.56), Vector3(0, 0.62, 0), 0)
+			_blok(st, Vector3(0.75, 0.12, 0.42), Vector3(0, 0.92, 0), 0)
+			_blok(st, Vector3(0.3, 0.27, 0.22), Vector3(0.58, 0.85, 0), ZWART)
+			_blok(st, Vector3(0.16, 0.12, 0.26), Vector3(0.5, 1.0, 0), 0)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.07, 0.07, 0.16), Vector3(0.52, 0.89, z * 0.17), ZWART)
+				_blok(st, Vector3(0.05, 0.05, 0.02), Vector3(0.66, 0.9, z * 0.115), WIT)
+		Dieren.Soort.HERT:
+			_poten(st, 0.42, 0.14, 0.8, 0.09, 0)
+			_blok(st, Vector3(1.15, 0.42, 0.36), Vector3(0, 0.98, 0), 0)
+			_blok(st, Vector3(0.18, 0.55, 0.2), Vector3(0.58, 1.32, 0), 0)
+			_blok(st, Vector3(0.36, 0.2, 0.2), Vector3(0.72, 1.62, 0), 0)
+			_blok(st, Vector3(0.05, 0.07, 0.08), Vector3(0.91, 1.62, 0), ZWART)
+			_blok(st, Vector3(0.08, 0.16, 0.14), Vector3(-0.6, 1.08, 0), WIT)
+			for z: float in [-1.0, 1.0]:                                                               # gewei
+				_blok(st, Vector3(0.05, 0.42, 0.05), Vector3(0.6, 1.92, z * 0.12), BRUIN)
+				_blok(st, Vector3(0.05, 0.05, 0.24), Vector3(0.6, 1.95, z * 0.24), BRUIN)
+				_blok(st, Vector3(0.05, 0.2, 0.05), Vector3(0.6, 2.05, z * 0.34), BRUIN)
+				_blok(st, Vector3(0.05, 0.1, 0.13), Vector3(0.56, 1.72, z * 0.15), 0)
+		Dieren.Soort.PINGUIN:
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.2, 0.06, 0.12), Vector3(0.05, 0.03, z * 0.09), ORANJE, z, Vector2(0, 0.2))
+				_blok(st, Vector3(0.12, 0.36, 0.05), Vector3(0, 0.42, z * 0.21), 0, -z, Vector2(0, 0.58))
+			_blok(st, Vector3(0.3, 0.55, 0.36), Vector3(0, 0.34, 0), 0)
+			_blok(st, Vector3(0.04, 0.44, 0.26), Vector3(0.15, 0.33, 0), WIT)
+			_blok(st, Vector3(0.24, 0.22, 0.25), Vector3(0.02, 0.72, 0), 0)
+			_blok(st, Vector3(0.03, 0.1, 0.18), Vector3(0.14, 0.72, 0), WIT)
+			_blok(st, Vector3(0.13, 0.05, 0.08), Vector3(0.2, 0.7, 0), ORANJE)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.02, 0.04, 0.04), Vector3(0.16, 0.75, z * 0.05), ZWART)
+		Dieren.Soort.KAMEEL:
+			_poten(st, 0.6, 0.2, 1.05, 0.15, 0)
+			_blok(st, Vector3(1.6, 0.62, 0.6), Vector3(0, 1.32, 0), 0)
+			for x: float in [-0.38, 0.35]:                                                              # twee bulten
+				_blok(st, Vector3(0.46, 0.34, 0.42), Vector3(x, 1.75, 0), 0)
+				_blok(st, Vector3(0.26, 0.16, 0.26), Vector3(x, 1.98, 0), BRUIN)
+			_blok(st, Vector3(0.5, 0.22, 0.24), Vector3(0.95, 1.32, 0), 0)
+			_blok(st, Vector3(0.22, 0.85, 0.22), Vector3(1.16, 1.72, 0), 0)
+			_blok(st, Vector3(0.5, 0.26, 0.26), Vector3(1.34, 2.18, 0), 0)
+			_blok(st, Vector3(0.12, 0.18, 0.24), Vector3(1.6, 2.12, 0), ROZE)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.07, 0.1, 0.06), Vector3(1.14, 2.36, z * 0.1), 0)
+				_blok(st, Vector3(0.06, 0.06, 0.02), Vector3(1.4, 2.23, z * 0.14), ZWART)
+			_blok(st, Vector3(0.05, 0.6, 0.05), Vector3(-0.83, 1.2, 0), BRUIN, 1.0, Vector2(-0.83, 1.5))
+	return st.commit()
+
+
+## Vier poten die kruislings zwaaien.
+func _poten(st: SurfaceTool, x: float, z: float, lang: float, dik: float, kleur: int) -> void:
+	for kx: float in [-1.0, 1.0]:
+		for kz: float in [-1.0, 1.0]:
+			_blok(st, Vector3(dik, lang, dik), Vector3(x * kx, lang * 0.5, z * kz), kleur, kx * kz, Vector2(x * kx, lang))
+
+
+func _vogel(st: SurfaceTool, l: float, snavel: int, vleugel: int, span: float) -> void:
+	_blok(st, Vector3(l * 1.9, l * 0.75, l * 0.75), Vector3(0, l * 0.85, 0), 0)
+	_blok(st, Vector3(l * 0.6, l * 0.6, l * 0.55), Vector3(l * 1.0, l * 1.5, 0), 0)
+	_blok(st, Vector3(l * 0.4, l * 0.16, l * 0.18), Vector3(l * 1.45, l * 1.45, 0), snavel)
+	_blok(st, Vector3(l * 0.8, l * 0.15, l * 0.6), Vector3(-l * 1.2, l * 0.95, 0), vleugel)
+	for z: float in [-1.0, 1.0]:
+		_blok(st, Vector3(l * 0.12, l * 0.5, l * 0.12), Vector3(0, l * 0.25, z * l * 0.2), ORANJE, z, Vector2(0, l * 0.5))
+		_blok(st, Vector3(l * 1.1, l * 0.12, span), Vector3(0, l * 1.15, z * (l * 0.35 + span * 0.5)), vleugel, 2.0, Vector2(0, l * 1.15))
+
+
+func _blok(st: SurfaceTool, maat: Vector3, m: Vector3, kleur: int, zwaai := 0.0, scharnier := Vector2.ZERO) -> void:
+	st.set_uv(scharnier)
+	st.set_uv2(Vector2(zwaai, kleur))
+	var box := BoxMesh.new()
+	box.size = maat
+	var a := box.get_mesh_arrays()
+	var punten: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var normalen: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in a[Mesh.ARRAY_INDEX]:
+		st.set_normal(normalen[i])
+		st.add_vertex(punten[i] + m)

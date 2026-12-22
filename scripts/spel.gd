@@ -40,6 +40,7 @@ var gebouwen: Gebouwen
 var natuur: Natuur
 var speler := Poppetje.new()
 var voetgangers: Voetgangers
+var dieren: Dieren
 var verkeer: Verkeer
 var stoplichten: Stoplichten
 var buslijn: Buslijn
@@ -75,6 +76,7 @@ func _init() -> void:
 	natuur = Natuur.new(terrein, wegen, gebouwen)
 	wagenpark = Wagenpark.new(wegen, gebouwen)
 	voetgangers = Voetgangers.new(self)
+	dieren = Dieren.new(self)
 	verkeer = Verkeer.new(self)
 	stoplichten = Stoplichten.new(wegen, verkeer.banen)
 	buslijn = Buslijn.new(self)
@@ -172,6 +174,7 @@ func _physics_process(dt: float) -> void:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
+	dieren.tik(dt)
 	if VerreLanden.van(speler_pos()) != klimaat.land:
 		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)
@@ -261,6 +264,7 @@ func reis(land: int) -> void:
 	politie.laatst_gezien = speler.pos
 	zoek_zichtbare()
 	voetgangers.vul()
+	dieren.opnieuw()
 	verkeer.vul()
 	zoek_zichtbare()
 	verplaatst.emit()
@@ -387,6 +391,7 @@ func begin(d: Dictionary) -> void:
 	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
 	voetgangers.vul()
+	dieren.opnieuw()
 	verkeer.vul()
 	zoek_zichtbare()
 
@@ -460,8 +465,11 @@ func wissel_in_uit() -> void:
 			winkel_in.emit(winkel)
 	elif te_voet:
 		var a := instap_auto()
+		var dier := dieren.aaibaar()
 		if a:
 			_stap_in(a)
+		elif dier:
+			dieren.aai(dier)
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
 		melding.emit("Eerst landen!" if auto.vliegt and auto.in_lucht else "Eerst stoppen!")
 	else:

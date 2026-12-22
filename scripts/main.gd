@@ -47,6 +47,7 @@ func _ready() -> void:
 		in_3d = false
 	_toon_weergave()
 	spel.voetgangers.vul()
+	spel.dieren.opnieuw()
 	spel.verkeer.vul()
 	if "--meten" in OS.get_cmdline_user_args():
 		var meter: Node = preload("res://scripts/meten.gd").new()
@@ -59,6 +60,8 @@ func _pas_instellingen_toe() -> void:
 	spel.zoek_zichtbare()
 	spel.voetgangers.maximaal = roundi(40.0 * Instellingen.drukte)
 	spel.verkeer.maximaal = roundi(24.0 * Instellingen.drukte)
+	spel.dieren.maximaal = roundi(20.0 * Instellingen.drukte)
+	spel.dieren.afstand = minf(110.0, Instellingen.mensen_afstand)
 	spel.voetgangers.afstand = Instellingen.mensen_afstand
 
 

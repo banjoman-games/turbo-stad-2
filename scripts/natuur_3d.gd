@@ -15,6 +15,8 @@ uniform float afstand = 200.0;
 global uniform float sneeuw_dek;
 
 void vertex() {
+	// Blaadjes wuiven in de wind: hoe hoger, hoe meer. Elke boom op zijn eigen moment.
+	VERTEX.xz += vec2(1.0, 0.6) * sin(TIME * 1.6 + MODEL_MATRIX[3].x * 0.4 + MODEL_MATRIX[3].z * 0.3) * VERTEX.y * 0.018 * COLOR.a;
 	COLOR.rgb *= mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.85, 0.89, 0.95), smoothstep(0.1, 0.7, NORMAL.y) * sneeuw_dek * 0.85);
 	// Aan de rand van het zicht krimpt een boom weg (in plaats van ineens te verdwijnen),

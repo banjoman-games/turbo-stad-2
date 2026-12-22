@@ -129,6 +129,39 @@ def trein():
     bewaar("dingdong", x, 0.5)
 
 
+def roep(toon, helder, sec, ruw=0.0):
+    """Een dierenstem: `toon` = toonhoogte (Hz) die verloopt, `helder` = welke tonen de bek het hardst doorlaat (Hz)."""
+    t = tijd(sec)
+    f = np.interp(t / sec, np.linspace(0, 1, len(toon)), toon)
+    bek = np.interp(t / sec, np.linspace(0, 1, len(helder)), helder)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(k * fase) * np.exp(-((k * f - bek) / (0.45 * bek)) ** 2) + 0.12 * np.sin(k * fase) / k for k in range(1, 24))
+    x = x + ruw * ruis(sec, helder[0] * 0.6, helder[0] * 2.2) * np.abs(x).max()
+    return x * np.minimum(1, np.minimum(t / 0.02, (sec - t) / (0.25 * sec)))
+
+
+def achter_elkaar(*delen):
+    return np.concatenate([np.concatenate([d, np.zeros(int(0.07 * SR))]) for d in delen])
+
+
+def dieren():
+    blaf = roep([280, 430, 240], [700, 1100, 600], 0.15, 0.5)
+    bewaar("woef", np.tanh(achter_elkaar(blaf, blaf) * 1.5), 0.6)
+    bewaar("miauw", roep([520, 720, 760, 600, 460], [1100, 1900, 1700, 1200, 800], 0.7), 0.45)
+    bewaar("boe", roep([105, 135, 140, 135, 105], [230, 330, 480, 460, 300], 1.4, 0.08), 0.6)
+    t = tijd(0.8)
+    bewaar("beh", roep([330, 350, 340, 310], [900, 1300, 1300, 1000], 0.8, 0.1) * (1 + 0.6 * np.sin(2 * np.pi * 11 * t)), 0.5)
+    kwak = roep([300, 270, 220], [1300, 1500, 1100], 0.16, 0.25)
+    bewaar("kwak", np.tanh(achter_elkaar(kwak, kwak * 0.8, kwak * 0.6) * 2), 0.5)
+    kreet = roep([900, 1350, 1250, 950], [2300, 3000, 2700, 2100], 0.38, 0.15)
+    bewaar("meeuw", achter_elkaar(kreet, kreet * 0.8, kreet[:int(0.25 * SR)] * 0.6), 0.35)
+    t = tijd(0.75)
+    bewaar("koer", roep([330, 420, 380, 390, 320], [400, 450, 420, 430, 380], 0.75) * (1 + 0.5 * np.sin(2 * np.pi * 18 * t)), 0.35)
+    bewaar("toet", np.tanh(roep([240, 330, 300], [800, 1200, 900], 0.4, 0.15) * 1.5), 0.5)
+    t = tijd(1.1)
+    bewaar("kameel", roep([95, 130, 120, 80], [350, 600, 500, 300], 1.1, 0.25) * (1 + 0.5 * np.sin(2 * np.pi * 16 * t)), 0.55)
+
+
 # ---------------------------------------------------------------- muziek
 
 class Lied:
@@ -265,7 +298,7 @@ def boer_bas():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
+    delen = [effecten, trein, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

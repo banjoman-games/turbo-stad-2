@@ -11,6 +11,7 @@ var _schaduw_node: Node2D
 var _schaduw_van: Auto
 var _speler_node: Node2D
 var _mensen: Voetgangers2D
+var _dieren := Dieren2D.new()
 var _camera: Camera2D
 var _grond: Grond2D
 var _natuur: Natuur2D
@@ -80,6 +81,9 @@ func start(s: Spel) -> void:
 	_mensen.name = "Voetgangers"
 	add_child(_mensen)
 	_mensen.start(spel)
+	_dieren.name = "Dieren"
+	add_child(_dieren)
+	_dieren.start(spel)
 
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"
@@ -159,6 +163,8 @@ func _process(dt: float) -> void:
 	_winkels.focus = _grond.focus
 	_winkels.bereik = _grond.bereik
 	_mensen.focus = _grond.focus
+	_dieren.focus = _grond.focus
+	_dieren.bereik = _grond.bereik + 5.0
 	_mensen.bereik = _grond.bereik + 5.0
 	_natuur.bereik = _grond.bereik
 	_natuur.zet_auto(spel.speler_pos())

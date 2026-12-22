@@ -164,6 +164,8 @@ func _process(dt: float) -> void:
 			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = te koop: %s (€ %d)" % [w.naam, w.prijs]
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
+		elif spel.dieren.aaibaar():
+			tekst = "E = %s aaien" % Dieren.GEGEVENS[spel.dieren.aaibaar().soort].naam
 		else:
 			tekst = spel.speler.naam
 	elif spel.auto.turbo_actief:

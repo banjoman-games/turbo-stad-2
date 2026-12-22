@@ -106,6 +106,10 @@ func start(s: Spel) -> void:
 	mensen.name = "Voetgangers"
 	add_child(mensen)
 	mensen.start(spel)
+	var dieren := Dieren3D.new()
+	dieren.name = "Dieren"
+	add_child(dieren)
+	dieren.start(spel)
 	_speler_model = Poppetje3D.new()
 	_speler_model.name = "Speler"
 	add_child(_speler_model)
