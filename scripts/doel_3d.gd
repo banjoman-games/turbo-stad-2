@@ -38,11 +38,18 @@ func start(s: Spel) -> void:
 	_werk_bij()
 
 
+func _process(_dt: float) -> void:
+	var s := spel.missies.stap() if spel else {}
+	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai"):
+		_werk_bij()                    # dit doel verandert steeds
+
+
 func _werk_bij() -> void:
 	var s := spel.missies.stap()
-	visible = s.has("doel")
+	var p := spel.missies.wijs() if not s.is_empty() else Vector2.INF
+	visible = p != Vector2.INF
 	if visible:
-		var r: float = s.get("straal", 6.0) * 0.6
-		var p: Vector2 = s.doel
+		var r: float = (3.0 if s.has("aai") or not (s.has("doel") or s.has("doelen")) else s.get("straal", 6.0)) * 0.6
 		scale = Vector3(r, 1.0, r)
-		position = Vector3(p.x, maxf(s.get("boven", 0.0), spel.terrein.bereken(p.x, p.y)) + 14.5, p.y)
+		var h := spel.terrein.hoogte(p) if spel.terrein.is_klaar(p) else spel.terrein.bereken(p.x, p.y)
+		position = Vector3(p.x, maxf(s.get("boven", 0.0), h) + 14.5, p.y)

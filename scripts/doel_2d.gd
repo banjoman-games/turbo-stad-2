@@ -11,9 +11,10 @@ func start(s: Spel) -> void:
 
 func _process(_dt: float) -> void:
 	var s := spel.missies.stap() if spel else {}
-	visible = s.has("doel")
+	var p := spel.missies.wijs() if spel else Vector2.INF
+	visible = not s.is_empty() and p != Vector2.INF
 	if visible:
-		position = s.doel * Wereld2D.PX
+		position = p * Wereld2D.PX
 		queue_redraw()
 
 

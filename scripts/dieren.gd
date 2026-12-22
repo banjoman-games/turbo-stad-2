@@ -4,6 +4,8 @@ extends RefCounted
 ## tegenkomt hangt af van de plek: honden in de stad, koeien in de wei, pinguïns in Brrrland.
 ## Een dier raakt nooit gewond: het springt altijd op tijd weg (en een koe houdt je auto tegen!).
 
+signal geaaid(d: Dier)
+
 enum Soort {HOND, KAT, DUIF, EEND, MEEUW, KOE, SCHAAP, HERT, PINGUIN, KAMEEL}
 enum Staat {RUST, LOOP, VLUCHT, VLIEG, VOLG}
 
@@ -52,6 +54,7 @@ class Dier:
 	var kleur := Color.WHITE
 	var roep := ""
 	var roep_tijd := 0.0
+	var vast := false               ## hoort bij een missie: verdwijnt niet als je ver weg bent
 
 	func in_lucht() -> bool:
 		return staat == Staat.VLIEG
@@ -83,7 +86,7 @@ func tik(dt: float) -> void:
 	var p := _spel.speler_pos()
 	if _teller % 12 == 0:
 		for i in range(lijst.size() - 1, -1, -1):
-			if lijst[i].pos.distance_squared_to(p) > (afstand + 15.0) * (afstand + 15.0):
+			if not lijst[i].vast and lijst[i].pos.distance_squared_to(p) > (afstand + 15.0) * (afstand + 15.0):
 				lijst.remove_at(i)
 		if lijst.size() < maximaal:
 			_probeer_nieuw(afstand * 0.55)
@@ -380,3 +383,4 @@ func aai(d: Dier) -> void:
 	d.staat = Staat.VOLG if g.get("volgt", false) else Staat.RUST
 	d.tijd = VOLG_TIJD if d.staat == Staat.VOLG else 4.0
 	_spel.melding.emit(g.aai)
+	geaaid.emit(d)

@@ -22,6 +22,11 @@ class Bestuurder:
 	var kruispunt := -1                     ## dit kruispunt heeft hij "geclaimd"
 	var bocht: Rijbanen.Pad                 ## ...voor deze bocht
 
+	var haast := 0.0                        ## > 0: missie-auto (Doelwit): zoveel keer zo snel, en rood licht bestaat niet
+	var route: Array = []                   ## deze rijstroken komen eerst
+	var laatste: Rijbanen.Pad               ## hier eindigt de route...
+	var eind_s := 0.0                       ## ...na zoveel meter
+	var aangekomen := false
 	var lijn: Buslijn                       ## alleen een buschauffeur
 	var route_nr := 0                       ## hoe ver zijn planning is langs de route
 	var gestopt: Buslijn.Halte              ## bij deze halte is hij al geweest
@@ -78,7 +83,7 @@ func tik(dt: float) -> void:
 			var b := bestuurders[i]
 			var d := b.auto.pos.distance_to(p)
 			# Te ver weg, of hopeloos vast en jij kijkt er niet naar: weg ermee.
-			if d > ver or (b.wacht > 30.0 and d > 60.0):
+			if b.haast == 0.0 and (d > ver or (b.wacht > 30.0 and d > 60.0)):
 				weg_ermee(b)
 	if bestuurders.size() < _doel():
 		for i in 4:
@@ -109,13 +114,15 @@ func _probeer_nieuw(vanaf: float) -> void:
 
 
 ## Zet een auto met bestuurder op een rijstrook.
-func maak(pad: Rijbanen.Pad, s: float, a: Auto, lijn: Buslijn = null, route_nr := 0) -> Bestuurder:
+func maak(pad: Rijbanen.Pad, s: float, a: Auto, lijn: Buslijn = null, route_nr := 0, route := []) -> Bestuurder:
 	var p := pad.op(s)
 	var b := Bestuurder.new()
 	b.paden = [pad]
 	b.s = s
 	b.lijn = lijn
 	b.route_nr = route_nr
+	b.route = route.duplicate()
+	b.laatste = null if route.is_empty() else route[-1]
 	b.auto = a
 	b.auto.pos = p
 	b.auto.hoek = (b.plek(1.0) - p).angle()
@@ -152,7 +159,9 @@ func _plan(b: Bestuurder) -> void:
 		var strook := b.paden[-1]
 		var keuzes: Array = banen.uit[strook.naar].filter(func(q): return q != strook.tegen)
 		var volgende: Rijbanen.Pad = strook.tegen if keuzes.is_empty() else keuzes[_rng.randi() % keuzes.size()]
-		if b.lijn:
+		if not b.route.is_empty():
+			volgende = b.route.pop_front()
+		elif b.lijn:
 			b.route_nr = (b.route_nr + 1) % b.lijn.route.size()
 			volgende = b.lijn.route[b.route_nr]
 		b.paden.append(banen.kruising(strook, volgende))
@@ -163,9 +172,12 @@ func _plan(b: Bestuurder) -> void:
 
 func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	var a := b.auto
+	if b.aangekomen:
+		a.snelheid = move_toward(a.snelheid, 0.0, REMMEN * dt)
+		return
 	# Aangereden? Dan glijdt de auto (Spel regelt dat). Daarna even bijkomen en terug naar de rijstrook.
 	if a.glij != Vector2.ZERO or _spel._glijders.has(a):
-		b.schrik = 2.0
+		b.schrik = 2.0 if b.haast == 0.0 else 0.8
 		a.snelheid = 0.0
 		return
 	if b.schrik > 0.0:
@@ -173,7 +185,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 		if b.schrik <= 0.0 and a.pos.distance_to(b.plek(0.0)) > 0.3:
 			b.s = b.paden[0].dichtstbij(a.pos)
 			b.afwijking = a.pos - b.plek(0.0)
-			if b.afwijking.length() > 9.0:
+			if b.afwijking.length() > (9.0 if b.haast == 0.0 else 30.0):
 				stap_uit(b)                    # te ver van de weg: hij laat de auto staan
 		return
 
@@ -187,18 +199,24 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 					b.lijn.stopt(b, h)
 					return
 	var doel := b.paden[0].snelheid_op(b.s) * _spel.klimaat.rij_factor()
-	if b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
+	if b.haast > 0.0:
+		doel *= b.haast
+	elif b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
 		doel = minf(doel, 5.0)
 	doel = minf(doel, sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))
 	if b.ruimte < 1.7:
 		doel = 0.0
-	a.snelheid = move_toward(a.snelheid, doel, (OPTREKKEN if doel > a.snelheid else REMMEN) * dt)
+	a.snelheid = move_toward(a.snelheid, doel, ((OPTREKKEN if b.haast == 0.0 else 9.0) if doel > a.snelheid else REMMEN * (1.0 if b.haast == 0.0 else 2.0)) * dt)
 	var stap := a.snelheid * dt
 	b.s += stap
 	b.ruimte -= stap
 	b.uitwijken = maxf(0.0, b.uitwijken - stap)
 	b.wacht = b.wacht + dt if a.snelheid < 0.3 else 0.0
 
+	if b.laatste and b.paden[0] == b.laatste and b.s >= b.eind_s and b.route.is_empty():
+		b.aangekomen = true
+		b.laatste = null
+		return
 	if b.s >= b.paden[0].lengte:
 		b.s -= b.paden[0].lengte
 		b.paden.remove_at(0)
@@ -211,6 +229,9 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	var midden := b.plek(0.0)
 	var voor := (b.plek(1.3) - b.paden[0].op(b.s - 1.3)).normalized()
 	var links := voor.orthogonal()
+	if b.haast > 0.0 and b.wacht > 0.8 and b.uitwijken <= 0.0 and b.wacht_op is Auto and b.wacht_op != _spel.auto:
+		b.uitwijken = 14.0                     # een missie-auto wringt zich overal langs, ook bij rood licht
+		b.ruimte = 14.0
 	if b.wacht > 3.0 and b.uitwijken <= 0.0 and b.wacht_op is Auto and not b.paden[0].is_kruising \
 			and b.paden[0].lengte - b.s > 22.0 and van(b.wacht_op) == null and _vrij_ernaast(b, 3.4):
 		b.uitwijken = 15.0
@@ -222,7 +243,8 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	if stap > 0.0005:
 		var koers := voor if b.afwijking.is_equal_approx(wens) else (a.pos - oud).normalized().slerp(voor, 0.5)
 		a.hoek = rotate_toward(a.hoek, koers.angle(), (0.4 + a.snelheid * 0.5) * dt)
-		a.hoogte = _spel.terrein.hoogte(a.pos)
+		if b.haast == 0.0 or _spel.terrein.is_klaar(a.pos):      # een missie-auto kan ver weg zijn
+			a.hoogte = _spel.terrein.hoogte(a.pos)
 		_spel.wagenpark.verplaatst(a)
 
 	# Sta jij in de weg? Tuut!
@@ -239,6 +261,8 @@ func _kijk(b: Bestuurder) -> void:
 	var ver := a.snelheid * a.snelheid / 8.0 + 7.0
 	b.ruimte = 99.0
 	b.wacht_op = null
+	if b.haast > 0.0 and b.uitwijken > 0.0:
+		return
 	var links := (b.plek(1.0) - b.plek(0.0)).normalized().orthogonal()
 	var opzij := links * 3.4 if b.uitwijken > 0.0 else Vector2.ZERO
 	var midden := b.plek(neus + ver * 0.5)
@@ -265,7 +289,7 @@ func _kijk(b: Bestuurder) -> void:
 					b.wacht_op = m
 			d += 1.2
 	# Het kruispunt: alleen erop als het mag.
-	if not b.paden[0].is_kruising:
+	if not b.paden[0].is_kruising and b.haast == 0.0:
 		var tot := b.paden[0].lengte - b.s - neus
 		var k := b.paden[0].naar
 		if tot < ver and b.kruispunt != k and tot > -neus:

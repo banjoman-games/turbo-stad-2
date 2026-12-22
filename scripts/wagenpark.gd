@@ -74,6 +74,17 @@ func vul_fietsen(plekken: Array) -> void:
 		voeg_toe(a)
 
 
+## Bij het bureau staat altijd een politieauto geparkeerd.
+func vul_bureau(plek: Vector2, hoek: float) -> void:
+	if plek == Vector2.INF or not rond(plek, 4.0).is_empty():
+		return
+	var a := Auto.new(Auto.Soort.POLITIE, Color(0.95, 0.95, 0.97))
+	a.pos = plek
+	a.hoek = hoek
+	a.hoogte = NAN
+	voeg_toe(a)
+
+
 ## Sneeuwscooters in Brrrland en buggy's in Zandbak. Ze zijn te leen, dus instappen is geen stelen.
 func vul_verre_landen(plekken: Array) -> void:
 	for i in plekken.size():

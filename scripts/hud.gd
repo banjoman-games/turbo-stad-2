@@ -133,7 +133,7 @@ func _process(dt: float) -> void:
 		if _sms_tijd <= 0.0:
 			_sms_tijd = 180.0
 			var m := spel.missies.volgende()
-			if m and spel.klimaat.land == VerreLanden.Land.THUIS:
+			if m:
 				melding("Bericht van %s: %s?  (T = telefoon)" % [m.van, m.naam])
 				spel.geluid.emit("klik", spel.speler_pos(), 0.8)
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()]

@@ -83,8 +83,8 @@ func _draw() -> void:
 		lijn.append(hoek + p * schaal)
 	if lijn.size() > 1:
 		draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
-	if spel.missies.stap().has("doel"):
-		Minikaart.teken_letter(self, hoek + spel.missies.stap().doel * schaal, "!", Color(0.85, 0.6, 0.0))
+	if spel.missies.actief and spel.missies.wijs() != Vector2.INF:
+		Minikaart.teken_letter(self, hoek + spel.missies.wijs() * schaal, "!", Color(0.85, 0.6, 0.0))
 	Minikaart.teken_pijl(self, hoek + spel.speler_pos() * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
 	# Uitleg links
 	_tekst(Vector2(24, 60), "Turbo Stad", 34)

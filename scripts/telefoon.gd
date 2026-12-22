@@ -100,15 +100,33 @@ func _blad_begin() -> void:
 func _blad_missies() -> void:
 	_nieuw_blad("Missies", _blad_begin)
 	_schuifvak()
-	var eerste := true
-	for m in spel.missies.lijst:
+	var volgende := spel.missies.volgende()      # begin meteen bij de eerste die je nog niet deed
+	var vak := ""
+	for m in _op_volgorde():
+		if m.vak != vak:
+			vak = m.vak
+			_tekst(vak, 18, Color(1.0, 0.85, 0.2))
 		var af: bool = spel.missies.gedaan.has(m.id)
-		var b := _knop(("✓ " if af else "") + m.naam, _blad_missie.bind(m), eerste)
+		var dicht := spel.missies.slot(m) != ""
+		var b := _knop(("✓ " if af else "") + m.naam, _blad_missie.bind(m), m == volgende)
 		if af:
 			b.add_theme_color_override("font_color", Color(0.55, 0.8, 0.55))
-		eerste = false
+		elif dicht:
+			b.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
 	_ouder = _lijst
-	_knop("Terug", _blad_begin)
+	_knop("Terug", _blad_begin, volgende == null)
+
+
+## Alles van hetzelfde vak bij elkaar.
+func _op_volgorde() -> Array:
+	var vakken := []
+	for m in spel.missies.lijst:
+		if not vakken.has(m.vak):
+			vakken.append(m.vak)
+	var uit := []
+	for v in vakken:
+		uit.append_array(spel.missies.lijst.filter(func(m): return m.vak == v))
+	return uit
 
 
 func _blad_missie(m: Missies.Missie) -> void:
@@ -116,12 +134,14 @@ func _blad_missie(m: Missies.Missie) -> void:
 	_tekst("Van: " + m.van, 17, Color(0.65, 0.85, 1.0))
 	_tekst("\"%s\"" % m.uitleg, 19)
 	var af := spel.missies.gedaan.has(m.id)
+	if m.wie:
+		_tekst("Je speelt als %s" % spel.team.naam(m.wie), 17, Color(1.0, 0.8, 0.35))
 	if m.poppetje and not af:
 		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
 	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
-	var ver := spel.klimaat.land != VerreLanden.Land.THUIS
-	var sterren := spel.politie.sterren() > 0 or ver
-	var b := _knop("Vlieg eerst terug naar Turbo Stad" if ver else "Eerst de politie kwijtraken" if sterren else "Doen!", func():
+	var dicht := spel.missies.slot(m)
+	var sterren := spel.politie.sterren() > 0 or dicht != ""
+	var b := _knop(dicht if dicht else "Eerst de politie kwijtraken" if sterren else "Doen!", func():
 		sluit()
 		spel.missies.begin(m), true)
 	b.disabled = sterren
@@ -182,7 +202,7 @@ func _tekst(tekst: String, grootte: int, kleur := Color.WHITE) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", grootte)
 	l.add_theme_color_override("font_color", kleur)
-	_lijst.add_child(l)
+	(_ouder if _ouder else _lijst).add_child(l)
 
 
 func _knop(tekst: String, actie: Callable, eerste := false) -> Button:

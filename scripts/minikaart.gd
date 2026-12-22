@@ -132,8 +132,8 @@ func _teken() -> void:
 		_tekens.draw_circle(p, 3.5, Color(0.15, 0.3, 1.0))
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == _land:
 		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
-	if spel.missies.stap().has("doel"):
-		teken_letter(_tekens, _plek(spel.missies.stap().doel, true), "!", Color(0.85, 0.6, 0.0))
+	if spel.missies.actief and spel.missies.wijs() != Vector2.INF:
+		teken_letter(_tekens, _plek(spel.missies.wijs(), true), "!", Color(0.85, 0.6, 0.0))
 	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek
 	teken_pijl(_tekens, Vector2.ONE * MAAT * 0.5, kijk - _draai, 9.0)
 	_tekens.draw_string_outline(ThemeDB.fallback_font, _plek(spel.speler_pos() + Vector2(0, -STRAAL * 0.86)) + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color.BLACK)

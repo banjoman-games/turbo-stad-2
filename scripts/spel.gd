@@ -8,6 +8,7 @@ signal geluid(naam: String, plek: Vector2, sterkte: float)   ## een los geluid (
 signal winkel_in(winkel: Winkels.Winkel)
 signal gestunt(seconden: float)    ## geland na zoveel seconden in de lucht
 signal gebotst(kracht: float)      ## de auto van de speler raakt iets (m/s)
+signal geraakt(auto: Auto, kracht: float)   ## de speler rijdt tegen deze auto
 signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
@@ -58,6 +59,8 @@ var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
 var fietsplekken: Array = []       ## [plek, hoek]: hier staan fietsen en scooters
 var leenplekken: Array[Vector2] = []   ## hier staan de sneeuwscooters en buggy's
+var bureauplek := Vector2.INF       ## hier staat de politieauto bij het bureau
+var bureauhoek := 0.0
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
 var _moet_naar_bureau := false
 var te_voet := false               ## false = de speler zit in de auto
@@ -90,6 +93,7 @@ func _init() -> void:
 	missies = Missies.new(self)
 	_zoek_fietsplekken()
 	_zoek_leenplekken()
+	_zoek_bureauplek()
 
 
 func _ready() -> void:
@@ -105,6 +109,7 @@ func _ready() -> void:
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
+	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	zoek_zichtbare()
 
 
@@ -142,6 +147,23 @@ func _zoek_leenplekken() -> void:
 						and wagenpark.rond(p, 5.0).is_empty() and leenplekken.all(func(l): return l.distance_to(p) > 5.0):
 					leenplekken.append(p)
 					break
+
+
+func _zoek_bureauplek() -> void:
+	var pad := verkeer.banen.dichtstbij(politie.bureau_pos, Vector2.ZERO)
+	var s := pad.dichtstbij(politie.bureau_pos)
+	for i in 30:                                   # langs de stoeprand, steeds iets verder van de deur
+		var ver := s + (i / 2 + 2) * 2.0 * (1.0 if i % 2 == 0 else -1.0)
+		if ver < 3.0 or ver > pad.lengte - 3.0:
+			continue
+		var voor := (pad.op(ver + 1.0) - pad.op(ver - 1.0)).normalized()
+		var kant := signf((politie.bureau_pos - pad.op(ver)).dot(voor.orthogonal()))
+		for opzij: float in [3.8, 8.8]:            # die laatste als het bureau aan de overkant ligt
+			var p := pad.op(ver) + voor.orthogonal() * kant * opzij
+			if wegen.afstand_tot_weg(p) > 0.9 and gebouwen.vrij(p, 2.0) and natuur.botsing(p, 2.0, terrein.bereken(p.x, p.y)) == Vector2.ZERO and wagenpark.rond(p, 4.5).is_empty():
+				bureauplek = p
+				bureauhoek = voor.angle()
+				return
 
 
 func _fiets_past(p: Vector2) -> bool:
@@ -370,6 +392,7 @@ func begin(d: Dictionary) -> void:
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
+	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
@@ -722,10 +745,11 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 			geluid.emit("klap", punt, -vn / 16.0)
 			if a == auto and rijdt:
 				gebotst.emit(-vn)
+				geraakt.emit(b, -vn)
 		if a == auto and rijdt and vn < -6.0 and eigen > 5.0:
 			if b.soort == Auto.Soort.POLITIE:
 				politie.misdaad(0.5, true)
-			elif verkeer.van(b):
+			elif verkeer.van(b) and not (missies.wagen and missies.wagen.auto == b):     # een boef rammen mag
 				politie.misdaad(0.35)
 	return klap
 

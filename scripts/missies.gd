@@ -15,8 +15,24 @@ extends RefCounted
 ##   sterren   zoveel sterren krijg je aan het begin van deze stap
 ##   ontsnap   true: klaar als de politie je kwijt is
 ##   tijd      seconden vanaf deze stap (loopt door tot een stap met een nieuwe tijd; 0 = klok uit)
-##   voorzichtig  zo vaak mag je hard botsen
+##   voorzichtig  zo vaak mag je hard botsen (met `kapot` = wat er misgaat als het te vaak is)
 ##   klaar     melding als de stap gelukt is
+##   doelen    [Vector2, ...]: allemaal langsgaan, de volgorde maakt niet uit (in plaats van doel)
+##   vliegend  true: het doel telt ook in de lucht (anders moet je landen). Met `boven` = minstens zo hoog
+##   snelheid  zo hard moet je rijden (km/u), overal of bij het doel
+##   trein     true: je moet in de trein zitten
+##   geen_sterren  true: krijg je een ster, dan is de missie mislukt
+##   uur, weer     zet de klok (0..24) of het weer (Klimaat.Weer) aan het begin van deze stap
+##   dier, aai     Dieren.Soort en aantal: bij `doel` lopen er zoveel. Klaar als je ze allemaal hebt geaaid
+##   wagen     {soort, kleur, bij, tempo, naar}: er gaat een auto rijden (zie Doelwit). Hij blijft tot een stap
+##             met een nieuwe `wagen` of het eind van de missie. Zolang een stap ram/volg/schaduw heeft, wijst de zuil naar hem.
+##   ram       zo vaak moet je hem hard raken (of 4 seconden klemrijden)
+##   volg      zoveel seconden bij hem blijven (binnen `volg_max` m, standaard 60)
+##   schaduw   true: volg hem tot hij er is, niet dichterbij dan `volg_min` (12 m) en niet verder dan `volg_max` (90 m)
+##   race      true: jij moet bij het doel zijn voordat de wagen bij zijn `naar` is
+##
+## En in de missie zelf: vak (groep in de telefoon), land (VerreLanden.Land), wie (je speelt als dit teamlid),
+## na (id van de missie die je eerst gedaan moet hebben) en poppetje (speel je ermee vrij).
 
 class Missie:
 	var id: String
@@ -26,6 +42,10 @@ class Missie:
 	var beloning: int
 	var poppetje := ""              ## dit teamlid speel je ermee vrij (zie Team)
 	var stappen: Array[Dictionary] = []
+	var vak := "Turbo Stad"
+	var land := VerreLanden.Land.THUIS
+	var wie := ""
+	var na := ""
 
 signal veranderd                    ## andere stap, begonnen of gestopt
 
@@ -37,6 +57,12 @@ var tijd_over := 0.0                ## 0 = geen klok
 var botsingen := 0
 var gewacht := 0.0
 var route := PackedVector2Array()   ## weg naar het doel, voor de kaart
+var wagen: Doelwit                  ## de auto waar het om draait, of null
+var dieren: Array = []              ## de dieren van deze stap die je nog moet aaien
+var over: Array = []                ## nog te bezoeken `doelen`
+var _kwijt := 0.0
+var _dichtbij := 0.0
+var _klem := 0.0
 var _mag_botsen := -1
 var _route_tijd := 0.0
 var _spel: Spel
@@ -47,12 +73,13 @@ func _init(spel: Spel) -> void:
 	spel.gestunt.connect(_bij_stunt)
 	spel.gebotst.connect(_bij_botsing)
 	spel.politie.gepakt.connect(func(): mislukt("Je bent gepakt!"))
+	spel.dieren.geaaid.connect(func(d): dieren.erase(d))
 	_schrijf_missies()
 
 
 # ---------------------------------------------------------------- de missies zelf
 
-func _nieuw(id: String, naam: String, van: String, beloning: int, uitleg: String, stappen: Array[Dictionary]) -> void:
+func _nieuw(id: String, naam: String, van: String, beloning: int, uitleg: String, stappen: Array[Dictionary]) -> Missie:
 	var m := Missie.new()
 	m.id = id
 	m.naam = naam
@@ -61,6 +88,7 @@ func _nieuw(id: String, naam: String, van: String, beloning: int, uitleg: String
 	m.uitleg = uitleg
 	m.stappen = stappen
 	lijst.append(m)
+	return m
 
 
 func _schrijf_missies() -> void:
@@ -98,6 +126,9 @@ func _schrijf_missies() -> void:
 		{"tekst": "Rijd naar de top van Mount Puf", "doel": _top(), "straal": 14.0, "klaar": "Wat een uitzicht! En nu naar beneden..."},
 		{"tekst": "Maak een sprong van minstens 1,2 seconde", "sprong": 1.2, "tijd": 120.0, "klaar": "WOEHOE!"}])
 	_schrijf_teammissies(platzak, gym)
+	MissiesStad.schrijf(self)
+	MissiesBoef.schrijf(self)
+	MissiesReis.schrijf(self)
 
 
 ## Met deze vijf speel je de rest van het team vrij.
@@ -148,7 +179,7 @@ func _schrijf_teammissies(platzak: Vector2, gym: Vector2) -> void:
 	_nieuw("oma", "Oma's Gehaktballen", "Oma Snelvoet", 150, "Lieverd, mijn gehakt ligt nog in City Platzak, en de bus is te langzaam. Neem een scooter. Maar niet vallen, anders wordt het soep!", [
 		{"tekst": "Regel een scooter (bij een bushalte of winkel)", "soort": Auto.Soort.SCOOTER, "klaar": "Tuf tuf!"},
 		{"tekst": "Haal het gehakt op bij City Platzak", "doel": platzak, "soort": Auto.Soort.SCOOTER, "stop": true, "klaar": "Twee kilo. Van de goede."},
-		{"tekst": "Breng het gehakt naar oma in Rijtjesdorp (niet botsen!)", "doel": huis, "soort": Auto.Soort.SCOOTER, "stop": true, "voorzichtig": 2, "tijd": _reistijd([platzak, huis], 7.0, 25.0), "klaar": "\"Wat ben jij een schat!\""}])
+		{"tekst": "Breng het gehakt naar oma in Rijtjesdorp (niet botsen!)", "doel": huis, "soort": Auto.Soort.SCOOTER, "stop": true, "kapot": "Het gehakt ligt op straat. De katten zijn er blij mee.", "voorzichtig": 2, "tijd": _reistijd([platzak, huis], 7.0, 25.0), "klaar": "\"Wat ben jij een schat!\""}])
 	_team("oma")
 
 
@@ -261,12 +292,48 @@ func stap() -> Dictionary:
 ## De volgende missie die je nog niet gedaan hebt, of null.
 func volgende() -> Missie:
 	for m in lijst:
-		if not gedaan.has(m.id):
+		if not gedaan.has(m.id) and slot(m) == "":
 			return m
 	return null
 
 
+## Waarom kan deze missie nu nog niet? "" = hij kan.
+func slot(m: Missie) -> String:
+	if m.na and not gedaan.has(m.na):
+		for v in lijst:
+			if v.id == m.na:
+				return "Doe eerst: %s" % v.naam
+	if m.wie and not _spel.team.vrij.has(m.wie):
+		return "Hiervoor heb je %s nodig" % _spel.team.naam(m.wie)
+	if m.land != _spel.klimaat.land:
+		return "Vlieg eerst naar %s" % VerreLanden.NAMEN[m.land] if m.land else "Vlieg eerst terug naar Turbo Stad"
+	return ""
+
+
+## Waar moet je nu heen? Vector2.INF = nergens speciaal.
+func wijs() -> Vector2:
+	var s := stap()
+	if wagen and (s.has("ram") or s.has("volg") or s.has("schaduw")):
+		return wagen.auto.pos
+	var p := _spel.speler_pos()
+	if s.has("aai") and not dieren.is_empty() and p.distance_to(s.doel) < 40.0:
+		return _dichtste(dieren.map(func(d): return d.pos), p)
+	if s.has("doelen"):
+		return _dichtste(over, p)
+	return s.get("doel", Vector2.INF)
+
+
+static func _dichtste(punten: Array, p: Vector2) -> Vector2:
+	var beste := Vector2.INF
+	for q: Vector2 in punten:
+		if q.distance_squared_to(p) < beste.distance_squared_to(p):
+			beste = q
+	return beste
+
+
 func begin(m: Missie) -> void:
+	if m.wie and _spel.team.wie != m.wie:
+		_spel.team.wissel(m.wie)
 	actief = m
 	nr = 0
 	tijd_over = 0.0
@@ -284,12 +351,53 @@ func _begin_stap() -> void:
 	_mag_botsen = s.get("voorzichtig", -1)
 	botsingen = 0
 	gewacht = 0.0
+	_kwijt = 0.0
+	_dichtbij = 0.0
+	_klem = 0.0
+	over = s.get("doelen", []).duplicate()
+	if s.has("uur"):
+		_spel.klimaat.uur = s.uur
+	if s.has("weer"):
+		_spel.klimaat.zet_weer(s.weer)
+	if s.has("wagen"):
+		_wagen_weg()
+		wagen = Doelwit.new(_spel, s.wagen)
+	_dieren_weg()
+	if s.has("aai"):
+		_zet_dieren(s)
 	route = PackedVector2Array()
 	_route_tijd = 0.0
 	veranderd.emit()
 
 
+func _wagen_weg() -> void:
+	if wagen:
+		wagen.laat_los()
+		wagen = null
+
+
+func _dieren_weg() -> void:
+	for d in dieren:
+		d.vast = false
+	dieren.clear()
+
+
+## Precies `aai` dieren rond het doel, op plekken waar ze kunnen staan.
+func _zet_dieren(s: Dictionary) -> void:
+	for i in 400:
+		if dieren.size() >= s.aai:
+			return
+		var p: Vector2 = s.doel + Vector2.from_angle(i * 2.4) * (1.5 + i * 0.06)
+		if (i % 7 == 0 or i > 60) and _spel.dieren._past(s.dier, p):
+			var d := _spel.dieren.maak(s.dier, p)
+			d.vast = true
+			dieren.append(d)
+			_spel.dieren.lijst.append(d)
+
+
 func stop() -> void:
+	_wagen_weg()
+	_dieren_weg()
 	actief = null
 	tijd_over = 0.0
 	route = PackedVector2Array()
@@ -314,7 +422,7 @@ func _stap_klaar() -> void:
 	var eerste := not gedaan.has(m.id)
 	gedaan[m.id] = true
 	stop()
-	_spel.verdien(m.beloning if eerste else m.beloning / 4, "%s gelukt!" % m.naam)
+	_spel.verdien(m.beloning if eerste else m.beloning / 4, ("%s gelukt!\n%s" % [m.naam, s.get("klaar", "")]).strip_edges())
 	if m.poppetje and not _spel.team.vrij.has(m.poppetje):
 		_spel.team.speel_vrij(m.poppetje)
 		_spel.melding.emit("Nieuw in je team: %s!  (wisselen: T = telefoon)" % _spel.team.naam(m.poppetje))
@@ -329,20 +437,43 @@ func tik(dt: float) -> void:
 			mislukt("de tijd is op")
 			return
 	var s := stap()
-	if s.has("doel"):
-		_werk_route_bij(dt, s.doel)
+	if wijs() != Vector2.INF:
+		_werk_route_bij(dt, wijs())
+	if s.get("geen_sterren", false) and _spel.politie.sterren() > 0:
+		mislukt("de politie heeft je door")
+		return
+	if wagen:
+		wagen.tik(dt)
+		if s.get("race", false) and wagen.aangekomen():
+			mislukt("de ander was eerder!")
+			return
+		if (s.has("ram") or s.has("volg") or s.has("schaduw")) and not _tik_wagen(s, dt):
+			return
+	if s.has("doelen"):
+		for q: Vector2 in over.duplicate():
+			if _er_is(s, q):
+				over.erase(q)
+				if not over.is_empty():
+					_spel.melding.emit("Nog %d te gaan" % over.size())
+		if not over.is_empty():
+			return
+	if s.has("aai") and not dieren.is_empty():
+		return
+	if s.get("trein", false) and _spel.trein == null:
+		return
+	if s.has("snelheid") and (_spel.te_voet or _spel.auto.km_u() < s.snelheid):
+		return
 	if s.has("sprong"):
 		return                                     # wacht op _bij_stunt
 	if s.has("soort") and not in_goede_auto():
 		return
+	if s.has("aai"):
+		_stap_klaar()
+		return
 	if s.has("ontsnap") and _spel.politie.sterren() > 0:
 		return
-	if s.has("doel") and _spel.speler_pos().distance_to(s.doel) > s.get("straal", 6.0):
+	if s.has("doel") and not _er_is(s, s.doel):
 		return
-	if s.has("doel") and _spel.trein:
-		return                                     # eerst uitstappen
-	if s.has("doel") and not _spel.te_voet and _spel.auto.vliegt and _spel.auto.in_lucht:
-		return                                     # eroverheen vliegen telt niet: eerst landen
 	if s.get("te_voet", false) and (not _spel.te_voet or _spel.trein):
 		return
 	if s.has("boven") and (_spel.speler.hoogte if _spel.te_voet else _spel.auto.hoogte) < s.boven:
@@ -356,6 +487,55 @@ func tik(dt: float) -> void:
 	_stap_klaar()
 
 
+## Ben je bij plek q, op de manier die deze stap vraagt?
+func _er_is(s: Dictionary, q: Vector2) -> bool:
+	if _spel.speler_pos().distance_to(q) > s.get("straal", 6.0):
+		return false
+	if _spel.trein and not s.get("trein", false):
+		return false                               # eerst uitstappen
+	if s.has("doelen"):                            # bij `doel` kijkt tik() hier zelf naar
+		if not in_goede_auto() or (s.get("te_voet", false) and not _spel.te_voet):
+			return false
+		if s.has("boven") and (_spel.speler.hoogte if _spel.te_voet else _spel.auto.hoogte) < s.boven:
+			return false
+	# Eroverheen vliegen telt niet: eerst landen.
+	return s.get("vliegend", false) or _spel.te_voet or not (_spel.auto.vliegt and _spel.auto.in_lucht)
+
+
+## De boef rammen, of iemand volgen. Geeft true als het gelukt is.
+func _tik_wagen(s: Dictionary, dt: float) -> bool:
+	var d := wagen.auto.pos.distance_to(_spel.speler_pos())
+	if s.has("ram"):
+		# Klemgereden telt ook: hij staat stil en jij staat er vlak naast.
+		_klem = _klem + dt if d < 7.0 and absf(wagen.auto.snelheid) < 1.0 and wagen.raak > 0 else 0.0
+		if wagen.raak >= s.ram or _klem > 4.0 or not wagen.rijdt():
+			wagen.bestuurder.aangekomen = true     # hij geeft het op
+			return true
+	elif not wagen.rijdt():
+		mislukt("hij is gestopt")
+		return false
+	if wagen.aangekomen():
+		if s.get("schaduw", false):
+			return true
+		mislukt("hij is ontsnapt")
+		return false
+	var ver: float = s.get("volg_max", 220.0 if s.has("ram") else 90.0 if s.has("schaduw") else 60.0)
+	_kwijt = _kwijt + dt if d > ver else 0.0
+	if _kwijt > 6.0:                               # even te ver mag: hij rijdt eerst van je weg
+		mislukt("je bent hem kwijt")
+		return false
+	if s.get("schaduw", false):
+		_dichtbij = _dichtbij + dt if d < s.get("volg_min", 12.0) else maxf(0.0, _dichtbij - dt * 0.5)
+		if _dichtbij > 3.0:
+			mislukt("hij heeft je gezien")
+		return false
+	if s.has("volg"):
+		if d <= ver:
+			gewacht += dt
+		return gewacht >= s.volg
+	return false
+
+
 func in_goede_auto() -> bool:
 	return not stap().has("soort") or (not _spel.te_voet and _spel.auto.soort == stap().soort)
 
@@ -365,20 +545,33 @@ func tekst() -> String:
 	var s := stap()
 	if s.is_empty():
 		return ""
-	if s.has("doel") and not in_goede_auto():
+	if (s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong")) and not in_goede_auto():
 		return "Stap weer in: %s" % Auto.NAMEN[s.soort]
 	var t: String = s.tekst
 	if s.get("te_voet", false) and not _spel.te_voet:
 		t += "  (te voet)"
 	if s.has("wacht") and gewacht > 0.0:
 		t += "  %d%%" % mini(99, int(100.0 * gewacht / s.wacht))
+	if s.has("doelen"):
+		t += "  (%d van %d)" % [s.doelen.size() - over.size(), s.doelen.size()]
+	if s.has("aai"):
+		t += "  (%d van %d)" % [s.aai - dieren.size(), s.aai]
+	if wagen:
+		if s.has("ram"):
+			t += "  (%d van %d keer geraakt)" % [wagen.raak, s.ram]
+		elif s.has("volg"):
+			t += "  %d%%" % mini(99, int(100.0 * gewacht / s.volg))
+		if _dichtbij > 0.5:
+			t += "\nNiet zo dichtbij!"
+		elif _kwijt > 1.0:
+			t += "\nJe raakt hem kwijt!"
 	if _mag_botsen >= 0 and botsingen > 0:
 		t += "  (gebotst: %d van %d)" % [botsingen, _mag_botsen]
 	return t
 
 
 func _bij_stunt(seconden: float) -> void:
-	if actief and stap().has("sprong"):
+	if actief and stap().has("sprong") and in_goede_auto():
 		if seconden >= stap().sprong:
 			_stap_klaar()
 		elif seconden > 0.5:
@@ -389,7 +582,7 @@ func _bij_botsing(kracht: float) -> void:
 	if actief and _mag_botsen >= 0 and kracht > 4.0:
 		botsingen += 1
 		if botsingen > _mag_botsen:
-			mislukt("\"Ik ben misselijk, ik ga wel lopen!\"")
+			mislukt(stap().get("kapot", "\"Ik ben misselijk, ik ga wel lopen!\""))
 
 
 ## De route over de weg, voor de minikaart. Eens per 2 seconden is genoeg.
