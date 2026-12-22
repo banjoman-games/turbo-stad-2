@@ -49,6 +49,7 @@ var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
 var bezit: Bezit
+var team: Team
 var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
@@ -80,6 +81,8 @@ func _init() -> void:
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
 	bezit = Bezit.new(self)
+	team = Team.new(self)
+	speler = team.maak("tim")
 	missies = Missies.new(self)
 	_zoek_fietsplekken()
 
@@ -135,6 +138,7 @@ func _physics_process(dt: float) -> void:
 		speeltijd += dt
 	if mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
+	team.tik(dt)
 	_tik_auto(dt)
 	wagenpark.verplaatst(auto)
 	_tik_glijders(dt)
@@ -163,6 +167,7 @@ func _physics_process(dt: float) -> void:
 	missies.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = trein == null and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+	in_bosje = in_bosje or (trein == null and team.onzichtbaar())
 
 
 ## Ben je op het geheime eiland, of zelfs bij de schatkist?
@@ -270,6 +275,7 @@ func bewaar() -> Dictionary:
 		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
 		"auto": Bezit.auto_bewaar(auto).merged({"plek": [plek.x, plek.y, auto.hoogte, auto.hoek]}, true),
 		"bezit": bezit.bewaar(),
+		"team": team.bewaar(),
 	}
 
 
@@ -313,8 +319,7 @@ func begin(d: Dictionary) -> void:
 	wagenpark.vul_fietsen(fietsplekken)
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
-	speler = Poppetje.new()
-	speler.zet_uiterlijk(d.get("uiterlijk", speler.uiterlijk()))
+	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
 	geld = int(d.get("geld", START_GELD))
 	geheim = clampi(int(d.get("geheim", 0)), 0, 2)
 	geheim_veranderd.emit()
@@ -373,9 +378,12 @@ func _stap_in(a: Auto) -> void:
 	if not a.van_speler:
 		a.van_speler = true
 		politie.gestolen(a)
+		if bestuurder == null and team.steelt_stil():
+			melding.emit("Gekraakt: %s! Niemand merkte iets" % a.naam())
 		var ernst := 1.0 if bestuurder else 0.3 if a.tweewieler else 0.6
-		politie.misdaad(ernst + (0.5 if a.soort == Auto.Soort.POLITIE else 0.0), bestuurder != null)
-		melding.emit("Gestolen: %s!" % a.naam())
+		if bestuurder != null or not team.steelt_stil():
+			politie.misdaad(ernst + (0.5 if a.soort == Auto.Soort.POLITIE else 0.0), bestuurder != null)
+			melding.emit("Gestolen: %s!" % a.naam())
 	te_voet = false
 	speler.snelheid = 0.0
 	geluid.emit("klik" if a.tweewieler else "deur", a.pos, 0.6)
@@ -484,6 +492,8 @@ func _tik_speler(dt: float) -> void:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
 			s.tik_draaien(dt, voor, opzij, rennen)
+	if team.is_sterk() and s.snelheid > 3.0:
+		_duw_auto_weg(s)
 	s.pos += _duw_speler(s.pos, s.hoogte)
 	s.pos = s.pos.clamp(Vector2.ONE * 5.0, Vector2.ONE * (Terrein.GROOTTE - 5.0))
 
@@ -500,6 +510,19 @@ func _tik_speler(dt: float) -> void:
 	if not s.in_lucht:
 		s.hoogte = g
 		s.vz = 0.0
+
+
+## Bas rent tegen een stilstaande auto: die schuift opzij. Een bus gaat maar langzaam.
+func _duw_auto_weg(s: Poppetje) -> void:
+	for a in wagenpark.rond(s.pos, 6.0):
+		if a.vaart or a.in_lucht or absf(a.snelheid) > 1.0 or not absf(s.hoogte - a.hoogte) < 1.5 or _van_auto_af(a, s.pos).length() > Poppetje.STRAAL + 0.2:
+			continue
+		if (a.pos - s.pos).dot(s.vooruit()) > 0.0 and a.glij.length() < 2.0:
+			a.glij = s.vooruit() * clampf(7.0 / maxf(a.massa, 1.0), 1.5, 6.0)
+			a.glij_draai = clampf((s.pos - a.pos).cross(s.vooruit()) * 0.25, -1.0, 1.0)
+			if not _glijders.has(a):
+				_glijders.append(a)
+			geluid.emit("klap", s.pos, 0.25)
 
 
 ## Hoeveel moet een poppetje op p verschuiven om niet in een muur, boom of de auto te staan?

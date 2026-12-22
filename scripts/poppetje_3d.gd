@@ -14,6 +14,7 @@ var _armen: Array[Node3D] = []
 
 func start(p: Poppetje) -> void:
 	pop = p
+	scale = p.vorm
 	for kant: float in [-1.0, 1.0]:
 		var been := _scharnier(Vector3(0, 0.85, kant * 0.12))
 		_blok(been, Vector3(0.18, 0.75, 0.18), Vector3(0, -0.4, 0), p.broek)
@@ -26,8 +27,27 @@ func start(p: Poppetje) -> void:
 	_blok(self, Vector3(0.26, 0.6, 0.48), Vector3(0, 1.13, 0), p.shirt)
 	_blok(self, Vector3(0.28, 0.3, 0.27), Vector3(0.01, 1.6, 0), p.huid)
 	_maak_haar(p)
+	_maak_extra(p)
 	for kant: float in [-1.0, 1.0]:
-		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.155, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12))
+		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.165, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12) if p.extra != "masker" else Color.WHITE)
+
+
+func _maak_extra(p: Poppetje) -> void:
+	var donker := Color(0.08, 0.08, 0.1)
+	match p.extra:
+		"baard":
+			_blok(self, Vector3(0.12, 0.16, 0.28), Vector3(0.12, 1.5, 0), p.haar)
+		"bril":
+			for kant: float in [-1.0, 1.0]:
+				_blok(self, Vector3(0.02, 0.09, 0.1), Vector3(0.15, 1.63, kant * 0.07), Color(0.75, 0.85, 0.95))
+			_blok(self, Vector3(0.16, 0.16, 0.16), Vector3(-0.08, 2.05, 0), p.haar)       # knotje
+		"pilotenbril":
+			_blok(self, Vector3(0.32, 0.05, 0.31), Vector3(0.0, 1.73, 0), donker)
+			for kant: float in [-1.0, 1.0]:
+				_blok(self, Vector3(0.04, 0.09, 0.12), Vector3(0.16, 1.74, kant * 0.07), Color(0.45, 0.75, 0.9))
+			_blok(self, Vector3(0.3, 0.1, 0.5), Vector3(0.0, 1.42, 0), Color(0.9, 0.3, 0.2))     # sjaal
+		"masker":
+			_blok(self, Vector3(0.02, 0.1, 0.275), Vector3(0.152, 1.63, 0), donker)
 
 
 ## Kapsels: zie Poppetje.KAPSELS.
@@ -75,7 +95,7 @@ func _process(dt: float) -> void:
 ## Op de fiets (trappen) of scooter (benen naar voren), handen aan het stuur.
 func _zit(dt: float) -> void:
 	var fiets := op_auto.soort == Auto.Soort.FIETS
-	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.42, 0.0, 0))
+	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.42, 0.0, 0)) * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
 	_trap = wrapf(_trap + op_auto.snelheid * dt * 1.3, 0.0, TAU)
 	for i in 2:
 		var kant := 1.0 if i == 0 else -1.0

@@ -31,6 +31,9 @@ var zijslip := 0.0       ## m/s zijwaarts: zorgt voor een beetje driften in boch
 var stuur := 0.0         ## -1..1, beweegt vloeiend naar wat de speler stuurt
 var turbo_actief := false
 static var weg_grip := 1.0         ## 1 = droog, minder bij regen en sneeuw (Spel zet dit)
+var stuur_talent := 1.0  ## van het poppetje achter het stuur (Team zet deze drie)
+var vlieg_talent := 1.0
+var vaar_talent := 1.0
 var op_weg := true       ## naast de weg (gras, zand) ga je langzamer en glijd je meer
 var kleur := Color(0.85, 0.12, 0.1)
 
@@ -192,17 +195,17 @@ func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float
 	zijslip = move_toward(zijslip, 0.0, 6.0 * dt)
 	var wil: float                              # gewenste snelheid omhoog
 	if soort == Soort.HELI:
-		snelheid = move_toward(snelheid, gas * 38.0 - rem * 14.0, 14.0 * dt)
-		hoek = wrapf(hoek + stuur * 1.5 * dt, -PI, PI)
+		snelheid = move_toward(snelheid, (gas * 38.0 - rem * 14.0) * vlieg_talent, 14.0 * vlieg_talent * dt)
+		hoek = wrapf(hoek + stuur * 1.5 * vlieg_talent * dt, -PI, PI)
 		wil = stijgen * 9.0
 	else:
 		if gas > 0.0:
-			snelheid = move_toward(snelheid, 58.0, 9.0 * gas * dt)
+			snelheid = move_toward(snelheid, 58.0 * vlieg_talent, 9.0 * vlieg_talent * gas * dt)
 		elif rem > 0.0:
 			snelheid = move_toward(snelheid, 0.0, 9.0 * rem * dt)
 		else:
 			snelheid = move_toward(snelheid, 36.0, 4.0 * dt)
-		hoek = wrapf(hoek + stuur * 0.85 * dt, -PI, PI)
+		hoek = wrapf(hoek + stuur * 0.85 * vlieg_talent * dt, -PI, PI)
 		var draag := smoothstep(14.0, 23.0, snelheid)       # te langzaam: de vleugels dragen niet meer
 		wil = stijgen * 12.0 * draag - 14.0 * (1.0 - draag)
 	wil = minf(wil, (PLAFOND - hoogte) * 0.5)
@@ -224,6 +227,8 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	stuur = move_toward(stuur, sturen, dt * 5.0)
 	turbo_actief = turbo and gas > 0.1
 	var top := turbo_snelheid if turbo_actief else max_snelheid
+	if vaart:
+		top *= vaar_talent
 	if not op_weg:
 		top *= NAAST_WEG_SNELHEID
 
@@ -244,10 +249,10 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	# Sturen werkt pas als je rijdt, en iets minder bij hoge snelheid.
 	var v := absf(snelheid)
 	var stuur_factor := clampf(v / draai_vanaf, 0.0, 1.0) * (1.0 - 0.35 * clampf(v / turbo_snelheid, 0.0, 1.0))
-	hoek = wrapf(hoek + stuur * stuurkracht * stuur_factor * signf(snelheid) * dt, -PI, PI)
+	hoek = wrapf(hoek + stuur * stuurkracht * stuur_talent * stuur_factor * signf(snelheid) * dt, -PI, PI)
 
 	# In een bocht duwt de middelpuntvliedende kracht de auto naar buiten.
 	zijslip -= stuur * stuur_factor * snelheid * 0.3 * dt
-	zijslip -= zijslip * minf(1.0, grip * weg_grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
+	zijslip -= zijslip * minf(1.0, grip * stuur_talent * weg_grip * (1.0 if op_weg else NAAST_WEG_GRIP) * dt)
 
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt

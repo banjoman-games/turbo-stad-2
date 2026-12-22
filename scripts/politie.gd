@@ -73,7 +73,7 @@ func misdaad(ernst: float, altijd_gezien := false) -> void:
 	if not altijd_gezien and not _is_getuige():
 		return
 	var oud := sterren()
-	hitte = minf(hitte + ernst, MAX_STERREN)
+	hitte = minf(hitte + ernst * _spel.team.ster_factor(), MAX_STERREN)
 	if sterren() > oud:
 		laatst_gezien = _spel.speler_pos()
 		kwijt = 0.0

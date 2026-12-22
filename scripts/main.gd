@@ -31,6 +31,7 @@ func _ready() -> void:
 	add_child(winkelscherm)
 	winkelscherm.start(spel)
 	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
+	spel.team.gewisseld.connect(wereld_3d.nieuwe_speler)
 	telefoon.name = "Telefoon"
 	add_child(telefoon)
 	menu.name = "Menu"

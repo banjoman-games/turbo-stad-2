@@ -87,7 +87,7 @@ func start(s: Spel) -> void:
 
 func open(w: Winkels.Winkel) -> void:
 	_winkel = w
-	_pop = Poppetje.new()
+	_pop = spel.team.maak(spel.team.wie)
 	_pop.zet_uiterlijk(spel.speler.uiterlijk())
 	_pop.hoek = PI * 0.5                    # met het gezicht naar de camera
 	_kijker.render_target_update_mode = SubViewport.UPDATE_ALWAYS

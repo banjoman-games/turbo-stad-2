@@ -15,7 +15,10 @@ var hoek := 0.0
 var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)
 var stap := 0.0                 ## loopt op met de afgelegde afstand: de weergaven zwaaien hiermee armen en benen
 
-# Eigenschappen. Later krijgt elk poppetje zijn eigen waarden (talent).
+# Eigenschappen (zie Team voor de talenten)
+var ren_basis := 6.5
+var vorm := Vector3.ONE         ## breed en lang of juist klein
+var extra := ""                 ## baard, bril, pilotenbril of masker
 var loop_snelheid := 2.2
 var ren_snelheid := 6.5
 var draai_snelheid := 3.2       ## rad/s in 3D
@@ -32,7 +35,7 @@ var conditie := 0               ## 0..5, van de sportschool
 
 func zet_conditie(c: int) -> void:
 	conditie = c
-	ren_snelheid = 6.5 + 0.4 * c
+	ren_snelheid = ren_basis + 0.4 * c
 
 
 ## Alles wat je in de winkels kunt veranderen, om te bewaren of te passen.

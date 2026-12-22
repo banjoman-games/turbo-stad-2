@@ -2,7 +2,7 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16 (fiets, scooter en trein) is ook klaar. Stap 17 (huizen, garages, upgrades en eigen voertuigen) is ook klaar. Volgende: stap 18 (poppetjes vrijspelen en wisselen).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16 (fiets, scooter en trein) is ook klaar. Stap 17 (huizen, garages, upgrades en eigen voertuigen) is ook klaar. Stap 18 (poppetjes vrijspelen en wisselen) is ook klaar. Volgende: stap 19 (verre eilanden met ticket).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
 - 15b: haven met kade, kranen en vrachtschip, vier steigers (H op de kaart: Haven, Verstopwoud, Palmpje, Hete Hoed) met elk twee speedboten. Uitstappen kan op een steiger of vlak bij een strand. Gemeten: stad 3D 93 / 73 / 35, 2D 98 FPS; haven 3D 99 / 81 / 39, 2D 136 FPS.
 - 15a: drie eilanden in het zuiden. Palmpje (palmen, strandhutjes), Hete Hoed (vulkaan met lava en rook) en een geheim eiland dat pas op de kaart komt als je het vindt. Daar ligt een schatkist met € 500. Gemeten in de stad: 3D 95 / 73 / 35, 2D 102 FPS.
 - 14b: vliegtuig en heli besturen. Spatie = omhoog, Shift = omlaag (controller: linkerstick indrukken). Een vliegtuig heeft eerst vaart nodig; een heli kan overal opstijgen en landen, ook op daken. Vliegen levert geen stuntgeld op, en een missiedoel telt pas na de landing. Gemeten in de stad: 3D 95 / 74 / 36, 2D 104 FPS; tijdens een snelle vlucht (Middel) steeds 60 FPS, de grens van het scherm.
@@ -151,6 +151,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - 17a (klaar): zes huizen te koop (W op de kaart) met samen 13 garageplekken, slapen tot 8 uur, eigen auto's laten klaarzetten, gestolen auto op je naam zetten (halve prijs), autozaak Blik op Wielen (D) om te kopen en te verkopen (40%).
     - 17b (klaar): werkplaats Sleutel & Zoon (G; in de stad en in Containerdam) met motor, remmen en banden in 3 niveaus (€ 150/300/450) en overspuiten (€ 60); Vleugels van Wim op het vliegveld (heli € 2500, vliegtuig € 3000) en Boten van Bonnie op de kade (€ 900). Gemeten met de editor open: 84 / 67 / 32, 2D 84 FPS; stap 16 onder dezelfde omstandigheden 87 / 67 / 33, 86.
 18. Poppetjes vrijspelen en wisselen.
+    - (klaar): zes poppetjes met eigen uiterlijk en talent, wisselen via "Mijn team" in de telefoon (niet met sterren), en vijf missies om ze vrij te spelen: De Kat in de Wolken (Pien), Kabeljauw Overboord (Kees), Kluis zonder Sleutel (Sanne), Rennen met Bas (Bas) en Oma's Gehaktballen (Oma). Er zijn nu 10 missies. Gemeten: 90 / 70 / 34, 2D 90 FPS, 154-165 MB.
 19. Verre eilanden met ticket (Brrrland, Zandbak).
 
 **Deel D – Afmaken**

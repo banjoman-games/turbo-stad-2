@@ -7,6 +7,7 @@ var spel: Spel
 var _toestel := PanelContainer.new()
 var _lijst := VBoxContainer.new()
 var _terug := Callable()
+var _ouder: Container               ## hier komen de knoppen in (de lijst, of een vak dat kan schuiven)
 
 
 func start(m: Node) -> void:
@@ -72,6 +73,7 @@ func _nieuw_blad(titel: String, terug: Callable) -> void:
 		_lijst.remove_child(k)
 		k.queue_free()
 	_terug = terug
+	_ouder = _lijst
 	_tekst("%s   %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]], 15, Color(0.65, 0.72, 0.85))
 	_tekst(titel, 30, Color(1.0, 0.85, 0.2))
 
@@ -84,6 +86,7 @@ func _blad_begin() -> void:
 	if m.actief:
 		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
 	_knop("Missies", _blad_missies, true)
+	_knop("Mijn team", _blad_team)
 	if m.actief:
 		_knop("Missie stoppen", func():
 			m.stop()
@@ -96,6 +99,7 @@ func _blad_begin() -> void:
 
 func _blad_missies() -> void:
 	_nieuw_blad("Missies", _blad_begin)
+	_schuifvak()
 	var eerste := true
 	for m in spel.missies.lijst:
 		var af: bool = spel.missies.gedaan.has(m.id)
@@ -103,6 +107,7 @@ func _blad_missies() -> void:
 		if af:
 			b.add_theme_color_override("font_color", Color(0.55, 0.8, 0.55))
 		eerste = false
+	_ouder = _lijst
 	_knop("Terug", _blad_begin)
 
 
@@ -111,6 +116,8 @@ func _blad_missie(m: Missies.Missie) -> void:
 	_tekst("Van: " + m.van, 17, Color(0.65, 0.85, 1.0))
 	_tekst("\"%s\"" % m.uitleg, 19)
 	var af := spel.missies.gedaan.has(m.id)
+	if m.poppetje and not af:
+		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
 	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
 	var sterren := spel.politie.sterren() > 0
 	var b := _knop("Eerst de politie kwijtraken" if sterren else "Doen!", func():
@@ -118,6 +125,54 @@ func _blad_missie(m: Missies.Missie) -> void:
 		spel.missies.begin(m), true)
 	b.disabled = sterren
 	_knop("Terug", _blad_missies)
+
+
+## Vanaf nu komen de knoppen in een vak dat kan schuiven, voor lange lijsten.
+func _schuifvak() -> void:
+	var schuif := ScrollContainer.new()
+	schuif.custom_minimum_size.y = 370.0
+	schuif.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	schuif.follow_focus = true
+	_lijst.add_child(schuif)
+	var vak := VBoxContainer.new()
+	vak.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vak.add_theme_constant_override("separation", 9)
+	schuif.add_child(vak)
+	_ouder = vak
+
+
+func _blad_team() -> void:
+	_nieuw_blad("Mijn team", _blad_begin)
+	var eerste := true
+	for id: String in Team.LEDEN:
+		var vrij := spel.team.vrij.has(id)
+		var b := _knop(("● " if id == spel.team.wie else "") + (spel.team.naam(id) if vrij else "???"), _blad_lid.bind(id), eerste)
+		if not vrij:
+			b.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
+		eerste = false
+	_knop("Terug", _blad_begin)
+
+
+func _blad_lid(id: String) -> void:
+	if not spel.team.vrij.has(id):
+		_nieuw_blad("???", _blad_team)
+		for m in spel.missies.lijst:
+			if m.poppetje == id:
+				_tekst("Speel eerst de missie \"%s\"." % m.naam, 19)
+				_knop("Naar de missie", _blad_missie.bind(m), true)
+	else:
+		_nieuw_blad(spel.team.naam(id), _blad_team)
+		_tekst(Team.LEDEN[id].talent, 19)
+		if id == spel.team.wie:
+			_tekst("Hiermee speel je nu.", 17, Color(0.6, 0.95, 0.6))
+		else:
+			var sterren := spel.politie.sterren() > 0
+			var b := _knop("Eerst de politie kwijtraken" if sterren else "Speel met dit poppetje", func():
+				spel.team.wissel(id)
+				spel.melding.emit("Je bent nu %s" % spel.team.naam(id))
+				sluit(), not sterren)
+			b.disabled = sterren
+	_knop("Terug", _blad_team)
 
 
 func _tekst(tekst: String, grootte: int, kleur := Color.WHITE) -> void:
@@ -137,7 +192,7 @@ func _knop(tekst: String, actie: Callable, eerste := false) -> Button:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if actie.is_valid():
 		b.pressed.connect(actie)
-	_lijst.add_child(b)
+	_ouder.add_child(b)
 	if eerste:
 		(func(): if is_instance_valid(b) and b.is_inside_tree(): b.grab_focus()).call_deferred()
 	return b

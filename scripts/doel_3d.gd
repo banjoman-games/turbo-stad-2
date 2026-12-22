@@ -45,4 +45,4 @@ func _werk_bij() -> void:
 		var r: float = s.get("straal", 6.0) * 0.6
 		var p: Vector2 = s.doel
 		scale = Vector3(r, 1.0, r)
-		position = Vector3(p.x, spel.terrein.bereken(p.x, p.y) + 14.5, p.y)
+		position = Vector3(p.x, maxf(s.get("boven", 0.0), spel.terrein.bereken(p.x, p.y)) + 14.5, p.y)
