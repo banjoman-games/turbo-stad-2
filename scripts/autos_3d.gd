@@ -14,6 +14,8 @@ var _materiaal := StandardMaterial3D.new()
 
 func start(s: Spel) -> void:
 	spel = s
+	if s.bezit and not s.bezit.overgespoten.is_connected(_andere_kleur):
+		s.bezit.overgespoten.connect(_andere_kleur)
 	_materiaal.vertex_color_use_as_albedo = true
 	_materiaal.vertex_color_is_srgb = true
 	_materiaal.roughness = 0.7
@@ -27,6 +29,13 @@ func node(a: Auto) -> Node3D:
 		add_child(n)
 		_zet_neer(a, n)
 	return _nodes[a]
+
+
+func _andere_kleur(a: Auto) -> void:
+	if _nodes.get(a) is MeshInstance3D:
+		var nieuw := _maak(a) as MeshInstance3D
+		(_nodes[a] as MeshInstance3D).mesh = nieuw.mesh
+		nieuw.free()
 
 
 func _process(dt: float) -> void:

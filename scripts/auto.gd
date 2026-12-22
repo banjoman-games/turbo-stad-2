@@ -43,6 +43,9 @@ var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var draai_vanaf := 6.0       ## vanaf deze snelheid (m/s) stuurt hij volledig
 var grip := 7.0              ## hoe snel het driften weer stopt
+var upgrades := {"motor": 0, "remmen": 0, "banden": 0}   ## 0..MAX_UPGRADE, uit de werkplaats
+const MAX_UPGRADE := 3
+var _fabriek := []                   ## de waarden zonder upgrades
 const NAAST_WEG_SNELHEID := 0.75
 const NAAST_WEG_GRIP := 0.55
 
@@ -142,6 +145,18 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5
+	_fabriek = [max_snelheid, turbo_snelheid, versnelling, remkracht, grip]
+
+
+## Alles rekent vanaf de fabriekswaarden, dus twee keer zetten telt niet dubbel.
+func zet_upgrades(u: Dictionary) -> void:
+	for k: String in upgrades:
+		upgrades[k] = clampi(int(u.get(k, 0)), 0, MAX_UPGRADE)
+	max_snelheid = _fabriek[0] * (1.0 + 0.06 * upgrades.motor)
+	turbo_snelheid = _fabriek[1] * (1.0 + 0.06 * upgrades.motor)
+	versnelling = _fabriek[2] * (1.0 + 0.15 * upgrades.motor)
+	remkracht = _fabriek[3] * (1.0 + 0.2 * upgrades.remmen)
+	grip = _fabriek[4] * (1.0 + 0.2 * upgrades.banden)
 
 
 func naam() -> String:

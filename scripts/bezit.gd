@@ -4,9 +4,13 @@ extends RefCounted
 ## waar je het ook laat staan, en bij je huis kun je het weer klaar laten zetten.
 
 signal veranderd
+signal overgespoten(a: Auto)
 
 const PRIJZEN := {Auto.Soort.FIETS: 60, Auto.Soort.SCOOTER: 180, Auto.Soort.GEWOON: 400, Auto.Soort.TAXI: 450,
-	Auto.Soort.BESTEL: 500, Auto.Soort.SPORT: 1200, Auto.Soort.BUS: 1500, Auto.Soort.POLITIE: 1400}
+	Auto.Soort.BESTEL: 500, Auto.Soort.SPORT: 1200, Auto.Soort.BUS: 1500, Auto.Soort.POLITIE: 1400,
+	Auto.Soort.BOOT: 900, Auto.Soort.HELI: 2500, Auto.Soort.VLIEGTUIG: 3000}
+const UPGRADE_PRIJS := 150          ## keer het nieuwe niveau
+const SPUIT_PRIJS := 60
 const PAPIEREN := 0.5               ## een gestolen auto op jouw naam zetten kost dit deel van de prijs
 const INRUIL := 0.4                 ## en dit krijg je als je hem verkoopt
 const EIGEN_KLEUR := Color(0.15, 0.65, 0.25)
@@ -63,6 +67,28 @@ func past(a: Auto) -> bool:
 	return not heeft_garage_nodig(a) or bezet() < plekken()
 
 
+func upgrade(a: Auto, wat: String) -> bool:
+	if a.upgrades[wat] >= Auto.MAX_UPGRADE or not _spel.betaal(upgrade_prijs(a, wat)):
+		return false
+	var u := a.upgrades.duplicate()
+	u[wat] += 1
+	a.zet_upgrades(u)
+	return true
+
+
+static func upgrade_prijs(a: Auto, wat: String) -> int:
+	return UPGRADE_PRIJS * (a.upgrades[wat] + 1)
+
+
+## Een andere kleur; de weergaven horen het via `overgespoten`.
+func spuit(a: Auto, kleur: Color) -> bool:
+	if not _spel.betaal(SPUIT_PRIJS):
+		return false
+	a.kleur = kleur
+	overgespoten.emit(a)
+	return true
+
+
 static func prijs(a: Auto) -> int:
 	return PRIJZEN.get(a.soort, 0)
 
@@ -97,8 +123,10 @@ func plek_vrij(a: Auto, w: Winkels.Winkel) -> bool:
 
 func _vrije_plek(a: Auto, w: Winkels.Winkel) -> Array:
 	for p in w.parkeer:
+		if p.size() > 3 and not a.soort in p[3]:       # het vliegveld heeft vaste plekken per soort
+			continue
 		# Een auto van een ander wordt weggesleept, een auto van jou niet.
-		if _spel.wagenpark.rond(p[0], 4.0).all(func(b: Auto): return b == a or not (b.van_speler or _spel.verkeer.van(b) != null)):
+		if _spel.wagenpark.rond(p[0], 3.5).all(func(b: Auto): return b == a or not (b.van_speler or _spel.verkeer.van(b) != null)):
 			return p
 	return []
 
@@ -108,7 +136,7 @@ func zet_klaar(a: Auto, w: Winkels.Winkel) -> bool:
 	var p := _vrije_plek(a, w)
 	if p.is_empty():
 		return false
-	for b in _spel.wagenpark.rond(p[0], 4.0):
+	for b in _spel.wagenpark.rond(p[0], 3.5):
 		if b != a:
 			_spel.wagenpark.verwijder(b)
 	a.pos = p[0]
@@ -132,12 +160,13 @@ func zet_klaar(a: Auto, w: Winkels.Winkel) -> bool:
 
 static func auto_bewaar(a: Auto) -> Dictionary:
 	return {"soort": a.soort, "kleur": a.kleur.to_html(false),
-		"plek": [a.pos.x, a.pos.y, null if is_nan(a.hoogte) else a.hoogte, a.hoek]}
+		"upgrades": a.upgrades.duplicate(), "plek": [a.pos.x, a.pos.y, null if is_nan(a.hoogte) else a.hoogte, a.hoek]}
 
 
 static func auto_laad(d: Dictionary) -> Auto:
 	var a := Auto.new(clampi(int(d.get("soort", 0)), 0, Auto.Soort.size() - 1) as Auto.Soort,
 			Color.from_string("#" + str(d.get("kleur", "d91f1a")), Color(0.85, 0.12, 0.1)))
+	a.zet_upgrades(d.get("upgrades", {}))
 	a.van_speler = true
 	return a
 

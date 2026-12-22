@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer
@@ -50,6 +50,16 @@ func _init(spel: Spel) -> void:
 	_maak_huizen()
 	_nieuw(Soort.AUTOZAAK, "Blik op Wielen", "D", Color(0.8, 0.2, 0.15), spel.voordeur(_gebouw_bij(Vector2(745, 840), [Gebouwen.Soort.FLAT])))
 	winkels[-1].parkeer = _zoek_parkeer(winkels[-1].pos, 4)
+	var soorten := [Gebouwen.Soort.FLAT, Gebouwen.Soort.LOODS, Gebouwen.Soort.FABRIEK]
+	for plek: Vector2 in [Vector2(520, 700), Vector2(1760, 1090)]:
+		_nieuw(Soort.WERKPLAATS, "Sleutel & Zoon", "G", Color(0.85, 0.5, 0.1), spel.voordeur(_gebouw_bij(plek, soorten)))
+	# Aan de platformkant van de terminal, en op de kade. Eigen vliegtuigen, heli's en boten hebben daar hun plek.
+	var a := Auto.Soort
+	_nieuw(Soort.VLIEGZAAK, "Vleugels van Wim", "V", Color(0.1, 0.45, 0.55), Vliegveld.TERMINAL + Vector2(-10.6, 12))
+	winkels[-1].parkeer = [[Vector2(2226, 1052), PI, 0.0, [a.VLIEGTUIG]], [Vector2(2222, 945), PI, 0.0, [a.HELI]], [Vector2(2250, 1110), PI, 0.0, [a.HELI]]]
+	_nieuw(Soort.BOTENZAAK, "Boten van Bonnie", "H", Color(0.1, 0.25, 0.5), Vector2(1821, 1398))
+	var s: Haven.Steiger = g.steigers[0]
+	winkels[-1].parkeer = [[s.begin + Vector2(4.2, 14), PI * 0.5 - 0.35, 0.0, [a.BOOT]], [s.begin + Vector2(-4.2, 14), PI * 0.5 + 0.35, 0.0, [a.BOOT]]]
 
 
 func _nieuw(soort: Soort, naam: String, letter: String, kleur: Color, pos: Vector2) -> void:

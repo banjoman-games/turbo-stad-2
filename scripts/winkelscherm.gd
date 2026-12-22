@@ -29,11 +29,13 @@ var _kijker := SubViewport.new()
 var _titel := Label.new()
 var _lijst := VBoxContainer.new()
 var _koop: Button
+var _leeg := Button.new()           ## staat nergens: als er niets te kopen valt
 var _beeld := TextureRect.new()
 
 
 func start(s: Spel) -> void:
 	spel = s
+	_leeg.disabled = true
 	_bouwer.start(s)
 	layer = 15
 	process_mode = PROCESS_MODE_ALWAYS
@@ -146,6 +148,12 @@ func _vul() -> void:
 			_vul_huis()
 		Winkels.Soort.AUTOZAAK:
 			_vul_autozaak()
+		Winkels.Soort.WERKPLAATS:
+			_vul_werkplaats()
+		Winkels.Soort.VLIEGZAAK:
+			_vul_speciaal([Auto.Soort.HELI, Auto.Soort.VLIEGTUIG], func(v): return v.vliegt)
+		Winkels.Soort.BOTENZAAK:
+			_vul_speciaal([Auto.Soort.BOOT], func(v): return v.vaart)
 	_tekst("Je hebt € %d" % spel.geld)
 	var weg := _knop("Naar buiten", sluit)
 	(func(): if weg.is_inside_tree(): (weg if _koop.disabled else _koop).grab_focus()).call_deferred()
@@ -153,6 +161,7 @@ func _vul() -> void:
 
 func _exit_tree() -> void:
 	_bouwer.free()
+	_leeg.free()
 
 
 # ---------------------------------------------------------------- huizen en voertuigen
@@ -172,7 +181,7 @@ func _vul_huis() -> void:
 		spel.melding.emit("Goedemorgen!")
 		sluit())
 	var a := spel.auto
-	if not b.voertuigen.has(a) and Bezit.prijs(a) > 0 and a.pos.distance_to(_winkel.pos) < DICHTBIJ:
+	if not b.voertuigen.has(a) and not (a.vliegt or a.vaart) and a.pos.distance_to(_winkel.pos) < DICHTBIJ:
 		var kosten := roundi(Bezit.prijs(a) * Bezit.PAPIEREN)
 		var knop := _knop("Zet deze %s op mijn naam (€ %d)" % [a.naam(), kosten], func():
 			if b.past(a) and spel.betaal(kosten):
@@ -183,12 +192,57 @@ func _vul_huis() -> void:
 		knop.disabled = not b.past(a) or spel.geld < kosten
 	var lijst := b.voertuigen.filter(func(v): return not (v.vliegt or v.vaart))
 	if not lijst.is_empty() and not _winkel.parkeer.is_empty():
-		_kies_eigen(lijst, "Laat klaarzetten", _zet_klaar)
+		_kies_eigen(lijst, {"Laat klaarzetten": _zet_klaar})
 
 
 func _vul_autozaak() -> void:
-	var soorten := Bezit.PRIJZEN.keys().filter(func(s): return s != Auto.Soort.POLITIE)
+	var soorten := Bezit.PRIJZEN.keys().filter(func(s): return not s in [Auto.Soort.POLITIE, Auto.Soort.BOOT, Auto.Soort.HELI, Auto.Soort.VLIEGTUIG])
 	_vul_verkoop(soorten, true)
+
+
+## Vliegtuigen, heli's en boten: kopen, of je eigen laten klaarleggen.
+func _vul_speciaal(soorten: Array, welke: Callable) -> void:
+	_vul_verkoop(soorten, false)
+	var lijst := spel.bezit.voertuigen.filter(welke)
+	if not lijst.is_empty():
+		_kies_eigen(lijst, {"Laat klaarzetten": _zet_klaar, "Verkopen": _verkoop})
+
+
+## Upgrades en een nieuwe kleur voor de auto die voor de deur staat.
+func _vul_werkplaats() -> void:
+	var a := spel.auto
+	_koop = _leeg
+	if a.vliegt or a.vaart or a.pos.distance_to(_winkel.pos) > DICHTBIJ:
+		_tekst("Zet je auto (of fiets) voor de deur,\ndan maken we hem sneller!")
+		return
+	_nieuw_voertuig(a)
+	_tekst("Jouw %s%s" % [a.naam(), "" if spel.bezit.voertuigen.has(a) else "  (let op: niet op jouw naam)"])
+	for u in [["motor", "Motor"], ["remmen", "Remmen"], ["banden", "Banden"]]:
+		var niveau: int = a.upgrades[u[0]]
+		var sterren := "●".repeat(niveau) + "○".repeat(Auto.MAX_UPGRADE - niveau)
+		var prijs_nu := Bezit.upgrade_prijs(a, u[0])
+		var knop := _knop("%s  %s   %s" % [u[1], sterren, "klaar!" if niveau == Auto.MAX_UPGRADE else "€ %d" % prijs_nu], func():
+			spel.bezit.upgrade(a, u[0])
+			_vul())
+		knop.disabled = niveau == Auto.MAX_UPGRADE or prijs_nu > spel.geld
+		if _koop == _leeg and not knop.disabled:
+			_koop = knop
+	_tekst("Top: %d km/u, met turbo %d km/u" % [roundi(a.max_snelheid * 3.6), roundi(a.turbo_snelheid * 3.6)])
+	var nu := 0
+	for i in LAK.size():
+		if _gelijk(LAK[i][1], a.kleur):
+			nu = i
+	var keuze := [nu]
+	var spuit := [null]
+	_blader("Kleur", LAK.map(func(k): return k[0]), nu, func(i):
+		keuze[0] = i
+		var proef := Auto.new(a.soort, LAK[i][1])
+		_nieuw_voertuig(proef)
+		spuit[0].disabled = _gelijk(LAK[i][1], a.kleur) or spel.geld < Bezit.SPUIT_PRIJS)
+	spuit[0] = _knop("Overspuiten (€ %d)" % Bezit.SPUIT_PRIJS, func():
+		spel.bezit.spuit(a, LAK[keuze[0]][1])
+		_vul())
+	spuit[0].disabled = true
 
 
 ## Nieuwe voertuigen: kies een model en een kleur. Daaronder: je eigen voertuigen inruilen.
@@ -220,18 +274,22 @@ func _vul_verkoop(soorten: Array, inruilen: bool) -> void:
 	toon.call()
 	var lijst := b.voertuigen.filter(func(v): return v.soort in Bezit.PRIJZEN and not (v.vliegt or v.vaart))
 	if inruilen and not lijst.is_empty():
-		_kies_eigen(lijst, "Verkopen", func(a):
-			b.verkoop(a)
-			_vul())
+		_kies_eigen(lijst, {"Verkopen": _verkoop})
 
 
-## Bladeren door je eigen voertuigen, met één knop eronder.
-func _kies_eigen(lijst: Array, tekst: String, actie: Callable) -> void:
+func _verkoop(a: Auto) -> void:
+	spel.bezit.verkoop(a)
+	_vul()
+
+
+## Bladeren door je eigen voertuigen, met knoppen eronder (tekst -> wat hij doet).
+func _kies_eigen(lijst: Array, knoppen: Dictionary) -> void:
 	var keuze := [lijst[0]]
 	_blader("Van jou", lijst.map(func(a): return _omschrijving(a)), 0, func(i):
 		keuze[0] = lijst[i]
 		_nieuw_voertuig(keuze[0]))
-	_knop(tekst, func(): actie.call(keuze[0]))
+	for tekst: String in knoppen:
+		_knop(tekst, func(): knoppen[tekst].call(keuze[0]))
 
 
 func _omschrijving(a: Auto) -> String:

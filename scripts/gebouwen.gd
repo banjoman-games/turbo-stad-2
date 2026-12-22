@@ -554,6 +554,14 @@ func _maak_haven() -> void:
 			d += 7.0
 
 
+	# De kiosk van de botenwinkel.
+	var kiosk := _havending(Vector2(1824.5, 1398), y0, Color(0.95, 0.93, 0.85))
+	kiosk.lagen.append(_laag(kiosk.pos, 0.0, Vector2(4.0, 4.6), false, y0, y0 + 2.6))
+	var luifel := _laag(kiosk.pos, 0.0, Vector2(5.0, 5.4), false, y0 + 2.6, y0 + 2.9)
+	luifel.kleur = Color(0.12, 0.35, 0.65)
+	kiosk.lagen.append(luifel)
+
+
 func _havending(p: Vector2, basis: float, kleur: Color) -> Gebouw:
 	var g := _vast(p, Ramen.GEEN, kleur, kleur.darkened(0.12))
 	g.soort = Soort.HAVEN

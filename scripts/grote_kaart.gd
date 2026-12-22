@@ -46,21 +46,25 @@ func _draw() -> void:
 	if spel.gebouwen.winkelcentrum:
 		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
 	var y := 285.0
+	var gehad := {}
 	for w in spel.winkels.winkels:
+		if w.soort >= Winkels.Soort.VLIEGZAAK:            # die staan bij de V en de H
+			continue
 		if w.soort >= Winkels.Soort.SPORTSCHOOL:
 			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
-		if w.soort == Winkels.Soort.HUIS:
+		if w.soort == Winkels.Soort.HUIS or gehad.has(w.naam):
 			continue
+		gehad[w.naam] = true
 		Minikaart.teken_letter(self, Vector2(36, y), w.letter, w.kleur)
 		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort >= Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
 		y += 35.0
 	Minikaart.teken_letter(self, hoek + Vliegveld.TERMINAL * schaal, "V", Color(0.1, 0.45, 0.55))
 	Minikaart.teken_letter(self, Vector2(36, y), "V", Color(0.1, 0.45, 0.55))
-	_tekst(Vector2(60, y + 6), "Vliegveld", 17)
+	_tekst(Vector2(60, y + 6), "Vliegveld (vliegtuig en heli kopen)", 17)
 	for s in spel.gebouwen.steigers:
 		Minikaart.teken_letter(self, hoek + s.eind * schaal, "H", Color(0.1, 0.25, 0.5))
 	Minikaart.teken_letter(self, Vector2(36, y + 35), "H", Color(0.1, 0.25, 0.5))
-	_tekst(Vector2(60, y + 41), "Steiger met boten", 17)
+	_tekst(Vector2(60, y + 41), "Steiger met boten (te koop in de haven)", 17)
 	for s in spel.spoor.stations:
 		Minikaart.teken_letter(self, hoek + spel.spoor.pos(s.s) * schaal, "T", Color(0.75, 0.5, 0.0))
 	Minikaart.teken_letter(self, Vector2(36, y + 70), "T", Color(0.75, 0.5, 0.0))

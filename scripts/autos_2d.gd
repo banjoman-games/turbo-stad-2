@@ -11,6 +11,9 @@ var _nodes := {}            ## Auto -> Node2D
 
 func start(s: Spel) -> void:
 	spel = s
+	spel.bezit.overgespoten.connect(func(a):
+		if _nodes.has(a):
+			_nodes[a].queue_redraw())
 
 
 func node(a: Auto) -> Node2D:
