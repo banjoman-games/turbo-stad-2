@@ -5,8 +5,12 @@ extends Node
 
 signal melding(tekst: String)
 signal geluid(naam: String, plek: Vector2, sterkte: float)   ## een los geluid (zie Geluid)
+signal winkel_in(winkel: Winkels.Winkel)
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
+const START_GELD := 50
+const STUNT_TIJD := 0.9            ## zo lang moet je in de lucht zijn voor een stuntbonus (s)
+const BOETE := 0.1                 ## dit deel van je geld ben je kwijt als je gepakt wordt
 const ZWAARTEKRACHT := 9.8
 const LUCHT_ZWAARTEKRACHT := 13.0  ## iets sterker dan echt: sprongen voelen dan strakker
 const HELLING_INVLOED := 0.75      ## hoe sterk een helling de auto afremt of versnelt (1 = echt)
@@ -36,6 +40,9 @@ var stoplichten: Stoplichten
 var buslijn: Buslijn
 var politie: Politie
 var klimaat := Klimaat.new()
+var winkels: Winkels
+var geld := START_GELD
+var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
 var _moet_naar_bureau := false
@@ -60,6 +67,7 @@ func _init() -> void:
 	lantaarns = Lantaarns.new(wegen, gebouwen)
 	politie = Politie.new(self)
 	politie.gepakt.connect(_gepakt)
+	winkels = Winkels.new(self)
 
 
 func _ready() -> void:
@@ -90,6 +98,7 @@ func _physics_process(dt: float) -> void:
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
 	klimaat.tik(dt)
+	winkels.tik(dt)
 	Auto.weg_grip = klimaat.grip()
 	verkeer.tik(dt)
 	buslijn.tik(dt)
@@ -118,6 +127,10 @@ func _gepakt() -> void:
 func _naar_bureau() -> void:
 	_moet_naar_bureau = false
 	politie.wis()
+	var boete := ceili(geld * BOETE)
+	geld -= boete
+	if boete > 0:
+		melding.emit("Boete: € %d" % boete)
 	auto.snelheid = 0.0
 	auto.zijslip = 0.0
 	te_voet = true
@@ -131,6 +144,37 @@ func _naar_bureau() -> void:
 	verplaatst.emit()
 
 
+# ---------------------------------------------------------------- geld
+
+func verdien(bedrag: int, waarmee: String) -> void:
+	geld += bedrag
+	melding.emit("+ € %d  %s" % [bedrag, waarmee])
+	geluid.emit("geld", speler_pos(), 0.6)
+
+
+## Betaal als je genoeg hebt; geeft terug of het gelukt is.
+func betaal(bedrag: int) -> bool:
+	if bedrag > geld:
+		return false
+	geld -= bedrag
+	geluid.emit("geld", speler_pos(), 0.6)
+	return true
+
+
+## Het vrije plekje rond een gebouw dat het dichtst bij de straat ligt.
+func voordeur(g: Gebouwen.Gebouw) -> Vector2:
+	var beste := g.pos
+	var kortst := INF
+	var l := g.lagen[0]
+	for i in 24:
+		var p := l.pos + Vector2.from_angle(i * TAU / 24.0) * (l.maat.length() * 0.5 + 1.0)
+		var d := wegen.afstand_tot_weg(p)
+		if d > 1.0 and d < kortst and gebouwen.vrij(p, 0.6) and natuur.botsing(p, 0.6, terrein.bereken(p.x, p.y)) == Vector2.ZERO:
+			kortst = d
+			beste = p
+	return beste
+
+
 # ---------------------------------------------------------------- opslaan en laden
 
 func bewaar() -> Dictionary:
@@ -140,6 +184,8 @@ func bewaar() -> Dictionary:
 		"versie": 1,
 		"speeltijd": speeltijd,
 		"sterren": politie.hitte,
+		"geld": geld,
+		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
 		"dag": klimaat.dag,
 		"weer": klimaat.weer,
@@ -187,6 +233,9 @@ func begin(d: Dictionary) -> void:
 	_laatste_land = auto.pos
 	politie.laatst_gezien = auto.pos
 	speler = Poppetje.new()
+	speler.zet_uiterlijk(d.get("uiterlijk", speler.uiterlijk()))
+	geld = int(d.get("geld", START_GELD))
+	_lucht_tijd = 0.0
 	var s: Array = d.get("speler", [])
 	te_voet = d.get("te_voet", false) and s.size() == 4
 	if te_voet:
@@ -244,7 +293,13 @@ func _stap_in(a: Auto) -> void:
 
 
 func wissel_in_uit() -> void:
-	if te_voet:
+	var winkel := winkels.bij(speler.pos) if te_voet else null
+	if winkel:
+		if politie.sterren() > 0:
+			melding.emit("Eerst de politie afschudden!")
+		else:
+			winkel_in.emit(winkel)
+	elif te_voet:
 		var a := instap_auto()
 		if a:
 			_stap_in(a)
@@ -493,6 +548,7 @@ func grond_onder(p: Vector2, h: float) -> float:
 func _verticaal(dt: float) -> void:
 	var grond := grond(auto.pos)
 	if auto.in_lucht:
+		_lucht_tijd += dt
 		auto.vz -= LUCHT_ZWAARTEKRACHT * dt
 		auto.hoogte += auto.vz * dt
 		if auto.hoogte <= grond:
@@ -521,6 +577,9 @@ func _land(grond: float) -> void:
 	var normaal := terrein.normaal(auto.pos) if grond < terrein.hoogte(auto.pos) + 0.3 else Vector3.UP   # op een dak: vlak
 	auto.klap = maxf(0.0, -v3.dot(normaal))
 	auto.klap_teller += 1
+	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not Terrein.is_water(grond + 0.3):
+		verdien(roundi(_lucht_tijd * _lucht_tijd * 15.0), "stunt! (%.1f s in de lucht)" % _lucht_tijd)
+	_lucht_tijd = 0.0
 	if auto.klap > 2.0:
 		geluid.emit("landing", auto.pos, auto.klap / 12.0)
 	auto.hoogte = grond

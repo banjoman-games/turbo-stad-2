@@ -20,11 +20,32 @@ var loop_snelheid := 2.2
 var ren_snelheid := 6.5
 var draai_snelheid := 3.2       ## rad/s in 3D
 
-# Uiterlijk (later te koop bij de kapper en de kledingwinkel)
+# Uiterlijk (te koop bij de kapper en de kledingwinkel)
 var huid := Color(0.93, 0.73, 0.58)
 var haar := Color(0.35, 0.2, 0.1)
 var shirt := Color(0.95, 0.75, 0.1)
 var broek := Color(0.2, 0.3, 0.6)
+const KAPSELS := ["Kort", "Lang", "Hanenkam", "Krullen", "Pet", "Kaal"]
+var kapsel := 0
+var conditie := 0               ## 0..5, van de sportschool
+
+
+func zet_conditie(c: int) -> void:
+	conditie = c
+	ren_snelheid = 6.5 + 0.4 * c
+
+
+## Alles wat je in de winkels kunt veranderen, om te bewaren of te passen.
+func uiterlijk() -> Dictionary:
+	return {"haar": haar.to_html(false), "shirt": shirt.to_html(false), "broek": broek.to_html(false), "kapsel": kapsel, "conditie": conditie}
+
+
+func zet_uiterlijk(d: Dictionary) -> void:
+	for veld: String in ["haar", "shirt", "broek"]:
+		if d.has(veld):
+			set(veld, Color.from_string("#" + str(d[veld]), get(veld)))
+	kapsel = clampi(int(d.get("kapsel", 0)), 0, KAPSELS.size() - 1)
+	zet_conditie(clampi(int(d.get("conditie", 0)), 0, 5))
 
 
 func vooruit() -> Vector2:

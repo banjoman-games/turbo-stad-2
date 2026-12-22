@@ -37,6 +37,10 @@ func start(s: Spel) -> void:
 		add_child(naam)
 		naam.position = wc.pos * PX - naam.get_combined_minimum_size() * 0.5
 
+	var winkels := Winkels2D.new()
+	winkels.name = "Winkels"
+	add_child(winkels)
+	winkels.start(spel)
 	var haltes := Haltes2D.new()
 	haltes.name = "Haltes"
 	add_child(haltes)

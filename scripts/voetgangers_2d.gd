@@ -58,5 +58,17 @@ static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt 
 		op.draw_circle(Vector2.ZERO, 3.8, s.shirt)
 		op.draw_set_transform(plek, hoek)
 		op.draw_circle(Vector2(0.5, 0), 2.0, s.huid)
-		op.draw_circle(Vector2(-0.2, 0), 1.9, s.haar)
+		match s.kapsel:
+			0:
+				op.draw_circle(Vector2(-0.2, 0), 1.9, s.haar)
+			1:
+				op.draw_circle(Vector2(-0.4, 0), 2.1, s.haar)
+				op.draw_rect(Rect2(-3.2, -1.7, 2.6, 3.4), s.haar)
+			2:
+				op.draw_rect(Rect2(-2.2, -0.5, 4.2, 1.0), s.haar)
+			3:
+				op.draw_circle(Vector2(-0.3, 0), 2.7, s.haar)
+			4:
+				op.draw_rect(Rect2(0.6, -1.6, 2.6, 3.2), s.shirt.darkened(0.35))
+				op.draw_circle(Vector2(-0.1, 0), 2.0, s.shirt.darkened(0.2))
 	op.draw_set_transform(Vector2.ZERO)

@@ -1,0 +1,37 @@
+class_name Winkels2D
+extends Node2D
+## Winkeldeuren en briefjes geld van bovenaf.
+
+const PX := Wereld2D.PX
+
+var spel: Spel
+var _stand := -1
+
+
+func start(s: Spel) -> void:
+	spel = s
+
+
+func _process(_dt: float) -> void:
+	if spel and _stand != spel.winkels.stand:
+		_stand = spel.winkels.stand
+		queue_redraw()
+
+
+func _draw() -> void:
+	if spel == null:
+		return
+	for b in spel.winkels.briefjes:
+		if b.weg <= 0.0:
+			draw_set_transform(b.pos * PX, b.pos.x)
+			draw_rect(Rect2(-6, -3.4, 12, 6.8), Color(0.75, 0.95, 0.7))
+			draw_rect(Rect2(-5.2, -2.6, 10.4, 5.2), Color(0.12, 0.62, 0.25))
+			draw_circle(Vector2.ZERO, 1.7, Color(0.75, 0.95, 0.7))
+	draw_set_transform(Vector2.ZERO)
+	var font := ThemeDB.fallback_font
+	for w in spel.winkels.winkels:
+		draw_arc(w.pos * PX, 11.0, 0.0, TAU, 24, w.kleur.lightened(0.3), 2.5)
+		var breed := font.get_string_size(w.naam, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var p := w.pos * PX + Vector2(-breed * 0.5, 28)
+		draw_string_outline(font, p, w.naam, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, w.kleur.darkened(0.4))
+		draw_string(font, p, w.naam, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)

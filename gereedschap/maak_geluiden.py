@@ -78,6 +78,12 @@ def effecten():
     bewaar("plons", plons, 0.8)
     t = tijd(0.22)
     bewaar("oef", np.tanh(3 * np.sin(2 * np.pi * (260 * t - 260 * t * t))) * np.sin(np.pi * t / 0.22) + 0.2 * ruis(0.22, 400, 1500), 0.6)
+    x = np.zeros(int(0.5 * SR))                      # ka-tsjing
+    for start, f in ((0.0, 1568), (0.09, 2093)):
+        n = sum(np.sin(2 * np.pi * f * k * tijd(0.4)) / k for k in (1, 2.76)) * uitsterven(0.4, 9)
+        a = int(start * SR)
+        x[a:a + len(n)] += n[:len(x) - a]
+    bewaar("geld", x, 0.5)
     bewaar("klik", np.sin(2 * np.pi * 880 * tijd(0.06)) * uitsterven(0.06, 60), 0.4)
 
     x = np.zeros(int(1.8 * SR))

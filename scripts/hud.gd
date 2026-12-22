@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Snelheidsmeter, hint, minikaart, grote kaart en de naam van het gebied. Later ook geld en sterren.
+## Snelheidsmeter, hint, minikaart, grote kaart en de naam van het gebied. Ook geld en sterren.
 
 var spel: Spel
 var _snelheid: Label
@@ -17,6 +17,7 @@ var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam 
 var _gebied_tijd := 0.0
 var grote_kaart: GroteKaart
 var _klok: Label
+var _geld: Label
 var _zwart: ColorRect             ## "GEPAKT!"
 
 
@@ -36,6 +37,12 @@ func start(s: Spel) -> void:
 	_meter.anchor_left = 1.0
 	_meter.anchor_right = 1.0
 	_meter.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+	_geld = _label(30, Vector2(-24, 36), HORIZONTAL_ALIGNMENT_RIGHT)
+	_geld.anchor_left = 1.0
+	_geld.anchor_right = 1.0
+	_geld.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_geld.add_theme_color_override("font_color", Color(0.55, 0.95, 0.5))
 
 	# Melding in het midden (bv. "Kwaliteit: Hoog")
 	_melding = _label(28, Vector2(0, 90), HORIZONTAL_ALIGNMENT_CENTER)
@@ -111,6 +118,7 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	_toon_gebied(dt)
+	_geld.text = "€ %d" % spel.geld
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), Klimaat.WEER_NAMEN[spel.klimaat.weer]]
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
@@ -125,7 +133,10 @@ func _process(dt: float) -> void:
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
 	if spel.te_voet:
 		var a := spel.instap_auto()
-		if a:
+		var w := spel.winkels.bij(spel.speler.pos)
+		if w:
+			tekst = "E = %s in" % w.naam
+		elif a:
 			tekst = "E = instappen" if a.van_speler else "E = %s stelen" % a.naam()
 		else:
 			tekst = spel.speler.naam

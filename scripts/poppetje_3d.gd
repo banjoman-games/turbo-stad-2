@@ -22,10 +22,32 @@ func start(p: Poppetje) -> void:
 		_armen.append(arm)
 	_blok(self, Vector3(0.26, 0.6, 0.48), Vector3(0, 1.13, 0), p.shirt)
 	_blok(self, Vector3(0.28, 0.3, 0.27), Vector3(0.01, 1.6, 0), p.huid)
-	_blok(self, Vector3(0.31, 0.1, 0.3), Vector3(-0.01, 1.77, 0), p.haar)
-	_blok(self, Vector3(0.08, 0.26, 0.3), Vector3(-0.13, 1.64, 0), p.haar)
+	_maak_haar(p)
 	for kant: float in [-1.0, 1.0]:
 		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.155, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12))
+
+
+## Kapsels: zie Poppetje.KAPSELS.
+func _maak_haar(p: Poppetje) -> void:
+	match p.kapsel:
+		0, 1:
+			_blok(self, Vector3(0.31, 0.1, 0.3), Vector3(-0.01, 1.77, 0), p.haar)
+			_blok(self, Vector3(0.08, 0.26, 0.3), Vector3(-0.13, 1.64, 0), p.haar)
+			if p.kapsel == 1:
+				_blok(self, Vector3(0.09, 0.5, 0.34), Vector3(-0.16, 1.42, 0), p.haar)
+				for kant: float in [-1.0, 1.0]:
+					_blok(self, Vector3(0.18, 0.4, 0.05), Vector3(-0.05, 1.56, kant * 0.155), p.haar)
+		2:
+			_blok(self, Vector3(0.3, 0.2, 0.06), Vector3(-0.01, 1.84, 0), p.haar)
+			_blok(self, Vector3(0.06, 0.3, 0.06), Vector3(-0.15, 1.7, 0), p.haar)
+		3:
+			_blok(self, Vector3(0.4, 0.2, 0.42), Vector3(-0.03, 1.83, 0), p.haar)
+			_blok(self, Vector3(0.2, 0.32, 0.42), Vector3(-0.13, 1.68, 0), p.haar)
+			_blok(self, Vector3(0.28, 0.1, 0.3), Vector3(-0.03, 1.96, 0), p.haar)
+		4:
+			_blok(self, Vector3(0.32, 0.12, 0.31), Vector3(-0.01, 1.79, 0), p.shirt.darkened(0.2))
+			_blok(self, Vector3(0.18, 0.03, 0.27), Vector3(0.22, 1.745, 0), p.shirt.darkened(0.35))
+			_blok(self, Vector3(0.06, 0.16, 0.29), Vector3(-0.13, 1.63, 0), p.haar)
 
 
 func _process(_dt: float) -> void:

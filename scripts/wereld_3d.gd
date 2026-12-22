@@ -60,6 +60,10 @@ func start(s: Spel) -> void:
 	bureau.position = Vector3(spel.politie.bureau.pos.x, spel.politie.bureau.lagen[0].top + 1.6, spel.politie.bureau.pos.y)
 	bureau.visibility_range_end = 160.0
 	add_child(bureau)
+	var winkels := Winkels3D.new()
+	winkels.name = "Winkels"
+	add_child(winkels)
+	winkels.start(spel)
 	_autos = Autos3D.new()
 	_autos.name = "Autos"
 	add_child(_autos)

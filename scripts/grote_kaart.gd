@@ -43,6 +43,13 @@ func _draw() -> void:
 		_tekst(hoek + (g[1] as Vector2) * schaal, g[0], 19, true)
 	if spel.gebouwen.winkelcentrum:
 		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
+	var y := 285.0
+	for w in spel.winkels.winkels:
+		if w.soort == Winkels.Soort.SPORTSCHOOL:
+			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
+		Minikaart.teken_letter(self, Vector2(36, y), w.letter, w.kleur)
+		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort == Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
+		y += 35.0
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))

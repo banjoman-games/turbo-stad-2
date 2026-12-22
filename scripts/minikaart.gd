@@ -83,6 +83,9 @@ func _teken() -> void:
 			_tekens.draw_circle(p, 3.0, Buslijn.KLEUR)
 	if spel.gebouwen.winkelcentrum:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
+	for w in spel.winkels.winkels:
+		if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:
+			teken_letter(_tekens, _plek(w.pos), w.letter, w.kleur)
 	for w in spel.politie.wagens:
 		_tekens.draw_circle(_plek(w.auto.pos, true), 5.0, Color.WHITE)
 		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))

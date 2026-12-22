@@ -332,14 +332,6 @@ func _kies_bureau() -> void:
 			beste = d
 			bureau = g
 	bureau.kleur = Color(0.32, 0.45, 0.72)
-	# Voor de deur: het vrije plekje rond het gebouw dat het dichtst bij de straat ligt.
-	var kortst := INF
-	var l := bureau.lagen[0]
-	for i in 24:
-		var p := l.pos + Vector2.from_angle(i * TAU / 24.0) * (l.maat.length() * 0.5 + 1.0)
-		var d := _spel.wegen.afstand_tot_weg(p)
-		if d > 1.0 and d < kortst and _spel.gebouwen.vrij(p, 0.6) and _spel.natuur.botsing(p, 0.6, _spel.terrein.bereken(p.x, p.y)) == Vector2.ZERO:
-			kortst = d
-			bureau_pos = p
+	bureau_pos = _spel.voordeur(bureau)
 	for a in _spel.wagenpark.rond(bureau_pos, 4.0):
 		_spel.wagenpark.verwijder(a)

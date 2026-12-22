@@ -11,6 +11,7 @@ var _sneeuw := 0.0
 var _nat := 0.0
 var menu := Menu.new()
 var geluid := Geluid.new()
+var winkelscherm := Winkelscherm.new()
 
 
 func _ready() -> void:
@@ -25,6 +26,10 @@ func _ready() -> void:
 	add_child(geluid)
 	geluid.start(spel)
 	geluid.zender_gekozen.connect(func(naam): hud.melding("♪ " + naam))
+	winkelscherm.name = "Winkelscherm"
+	add_child(winkelscherm)
+	winkelscherm.start(spel)
+	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
 	menu.name = "Menu"
 	add_child(menu)
 	menu.start(self)
