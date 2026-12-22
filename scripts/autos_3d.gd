@@ -38,9 +38,34 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
+		if a.soort == Auto.Soort.POLITIE:
+			_zwaai(n, a.zwaailicht)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
 		if a != spel.auto and (n.position.x != a.pos.x or n.position.z != a.pos.y or n.position.y != a.hoogte):
 			_zet_neer(a, n)
+
+
+## Twee blauwe lampen op het dak die om de beurt oplichten.
+func _zwaai(n: Node3D, aan: bool) -> void:
+	if n.get_node_or_null("Zwaai") == null:
+		var houder := Node3D.new()
+		houder.name = "Zwaai"
+		n.add_child(houder)
+		for z: float in [-0.38, 0.38]:
+			var box := BoxMesh.new()
+			box.size = Vector3(0.3, 0.16, 0.42)
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			box.material = mat
+			var mi := MeshInstance3D.new()
+			mi.mesh = box
+			mi.position = Vector3(-0.45, 1.64, z)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			houder.add_child(mi)
+	var links := Time.get_ticks_msec() % 360 < 180
+	for i in 2:
+		var mat: StandardMaterial3D = (n.get_node("Zwaai").get_child(i) as MeshInstance3D).mesh.surface_get_material(0)
+		mat.albedo_color = Color(0.3, 0.55, 1.0) if aan and links == (i == 0) else Color(0.03, 0.06, 0.3)
 
 
 func _zet_neer(a: Auto, n: Node3D) -> void:
@@ -95,6 +120,11 @@ func _bouw(a: Auto) -> Mesh:
 		_:
 			_kist(st, 0.28, 0.95, Vector4(-l, l, -l, l * 0.96), b, b * 0.96, k, k)
 			_kist(st, 0.95, 1.5, Vector4(-l * 0.75, l * 0.4, -l * 0.55, l * 0.12), b * 0.9, b * 0.74, GLAS, k)
+			if a.soort == Auto.Soort.POLITIE:
+				_kist(st, 1.5, 1.56, Vector4(-0.65, -0.25, -0.65, -0.25), 0.62, 0.62, ZWART, ZWART)
+				for zij: float in [-1.0, 1.0]:                                        # blauwe en rode streep
+					_kist(st, 0.62, 0.8, Vector4(-l * 0.95, l * 0.92, -l * 0.95, l * 0.92), 0.015, 0.015, Color(0.1, 0.25, 0.75), ZWART, zij * b)
+					_kist(st, 0.5, 0.58, Vector4(-l * 0.95, l * 0.92, -l * 0.95, l * 0.92), 0.015, 0.015, Color(0.85, 0.15, 0.1), ZWART, zij * b)
 			if a.soort == Auto.Soort.TAXI:
 				_kist(st, 1.5, 1.72, Vector4(-0.65, -0.2, -0.6, -0.25), 0.42, 0.38, Color.WHITE, Color.WHITE)
 				for zij: float in [-1.0, 1.0]:                                        # zwarte band

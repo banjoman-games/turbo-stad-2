@@ -112,6 +112,26 @@ func boze_bestuurder(p: Vector2, h: float, weg: int, tekst: String) -> void:
 	mensen.push_front(v)          # vooraan: die verdwijnt niet als het te druk is
 
 
+## Een agent stapt uit zijn politieauto en rent achter je aan.
+func agent(a: Auto) -> Voetganger:
+	var v := Voetganger.new(_rng)
+	v.pos = a.pos - a.rechts() * (a.breedte * 0.5 + 0.8)
+	v.pos += _spel._duw_speler(v.pos, a.hoogte)
+	v.hoogte = a.hoogte
+	v.grond = a.hoogte
+	v.shirt = Color(0.12, 0.2, 0.5)
+	v.broek_nr = 1
+	v.broek = Voetganger.BROEKEN[1]
+	v.haar_nr = 0
+	v.haar = Voetganger.HAREN[0]
+	v.ren_snelheid = 5.7                  # net iets langzamer dan jij
+	v.staat = Voetganger.Staat.AGENT
+	op_weg_bij(v, _spel.verkeer.banen.dichtstbij(v.pos, Vector2.ZERO).weg)
+	v.zeg(["Halt! Politie!", "Staan blijven!", "Hier komen jij!"][_rng.randi() % 3])
+	mensen.push_front(v)
+	return v
+
+
 ## Zoek op welk punt en aan welke kant van deze weg v staat, zodat hij vanaf daar kan gaan lopen.
 func op_weg_bij(v: Voetganger, weg: int) -> void:
 	v.weg = weg
@@ -167,6 +187,24 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 				v.tijd = 2.0
 				v.hoek = (_spel.speler_pos() - v.pos).angle()
 				v.zeg(BOOS[_rng.randi() % BOOS.size()])
+		Voetganger.Staat.AGENT:
+			var naar := _spel.speler_pos() - v.pos
+			# Jij weer in een auto, of te ver weg: hij gaat terug (en verdwijnt).
+			if not _spel.te_voet or naar.length() > 45.0 or _spel.politie.sterren() == 0:
+				v.weg_ermee = true
+			# Komt hij niet vooruit (auto of muur in de weg), dan loopt hij er omheen.
+			if _teller % 30 == 0:
+				if naar.length() > 1.1 and v.pos.distance_to(v.ijkpunt) < 0.8:
+					if v.omweg > 0.0:
+						v.omweg_kant = -v.omweg_kant       # deze kant lukt ook niet
+					v.omweg = 1.1
+				v.ijkpunt = v.pos
+			v.omweg -= dt
+			var kant := naar.normalized()
+			if v.omweg > 0.0:
+				kant = kant.orthogonal() * v.omweg_kant
+			v.tik_richting(dt, kant if naar.length() > 0.8 else Vector2.ZERO, true)
+			controle = controle or _teller % 2 == 0
 		Voetganger.Staat.WACHT:
 			v.tik_richting(dt, Vector2.ZERO, false)
 		Voetganger.Staat.INSTAP:
@@ -203,7 +241,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		v.hoogte = lerpf(v.hoogte, v.grond, 0.25)
 
 	# Loopt de speler tegen hem aan, dan stapt hij opzij.
-	if _spel.te_voet and v.staat != Voetganger.Staat.LIGT:
+	if _spel.te_voet and v.staat != Voetganger.Staat.LIGT and v.staat != Voetganger.Staat.AGENT:
 		var weg := v.pos - _spel.speler.pos
 		var d := weg.length()
 		if d < 0.75 and absf(v.hoogte - _spel.speler.hoogte) < 1.5:
@@ -271,10 +309,11 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			v.zeg("Oef!")
 			if a == _spel.auto:
 				a.snelheid *= 0.93
+				_spel.politie.misdaad(1.0)
 			continue
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())
-		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and v.staat != Voetganger.Staat.VLUCHT:
+		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and v.staat != Voetganger.Staat.VLUCHT and v.staat != Voetganger.Staat.AGENT:
 			v.staat = Voetganger.Staat.VLUCHT
 			v.tijd = 0.9
 			v.vlucht = voor.orthogonal() * (1.0 if opzij >= 0.0 else -1.0)

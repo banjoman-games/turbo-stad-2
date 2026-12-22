@@ -17,6 +17,7 @@ func _ready() -> void:
 	wereld_3d.start(spel)
 	hud.start(spel)
 	spel.melding.connect(hud.melding)
+	spel.verplaatst.connect(_toon_weergave)
 	menu.name = "Menu"
 	add_child(menu)
 	menu.start(self)

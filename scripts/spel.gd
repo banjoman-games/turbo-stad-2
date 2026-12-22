@@ -4,6 +4,7 @@ extends Node
 ## Draait 60 keer per seconde in _physics_process.
 
 signal melding(tekst: String)
+signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const ZWAARTEKRACHT := 9.8
 const LUCHT_ZWAARTEKRACHT := 13.0  ## iets sterker dan echt: sprongen voelen dan strakker
@@ -32,6 +33,9 @@ var voetgangers: Voetgangers
 var verkeer: Verkeer
 var stoplichten: Stoplichten
 var buslijn: Buslijn
+var politie: Politie
+var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
+var _moet_naar_bureau := false
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
@@ -50,6 +54,8 @@ func _init() -> void:
 	verkeer = Verkeer.new(self)
 	stoplichten = Stoplichten.new(wegen, verkeer.banen)
 	buslijn = Buslijn.new(self)
+	politie = Politie.new(self)
+	politie.gepakt.connect(_gepakt)
 
 
 func _ready() -> void:
@@ -67,7 +73,7 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if bediening:
 		speeltijd += dt
-	if bediening and Input.is_action_just_pressed("in_uitstappen"):
+	if mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
 	_tik_auto(dt)
 	wagenpark.verplaatst(auto)
@@ -81,16 +87,52 @@ func _physics_process(dt: float) -> void:
 	voetgangers.tik(dt)
 	verkeer.tik(dt)
 	buslijn.tik(dt)
+	if gepakt_tijd <= 0.0:
+		politie.tik(dt)
+	if gepakt_tijd > 0.0:
+		gepakt_tijd -= dt
+		if gepakt_tijd <= 1.0 and _moet_naar_bureau:
+			_naar_bureau()
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+
+
+## Doet jouw toetsenbord mee? Niet in het startmenu en niet als je net gepakt bent.
+func mag_sturen() -> bool:
+	return bediening and gepakt_tijd <= 0.0
+
+
+## Gepakt: even zwart beeld, en dan sta je zonder auto voor het politiebureau.
+func _gepakt() -> void:
+	gepakt_tijd = 3.0
+	_moet_naar_bureau = true
+
+
+func _naar_bureau() -> void:
+	_moet_naar_bureau = false
+	politie.wis()
+	auto.snelheid = 0.0
+	auto.zijslip = 0.0
+	te_voet = true
+	speler.pos = politie.bureau_pos
+	speler.hoogte = terrein.hoogte(speler.pos)
+	speler.hoek = (politie.bureau_pos - politie.bureau.pos).angle()
+	speler.snelheid = 0.0
+	speler.vz = 0.0
+	speler.in_lucht = false
+	zoek_zichtbare()
+	verplaatst.emit()
 
 
 # ---------------------------------------------------------------- opslaan en laden
 
 func bewaar() -> Dictionary:
+	if _moet_naar_bureau:
+		_naar_bureau()             # niet ontsnappen door snel op te slaan
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
+		"sterren": politie.hitte,
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
 		"speler": [speler.pos.x, speler.pos.y, speler.hoogte, speler.hoek],
@@ -102,6 +144,11 @@ func bewaar() -> Dictionary:
 func begin(d: Dictionary) -> void:
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
+	politie.wis()
+	politie.hitte = clampf(d.get("sterren", 0.0), 0.0, Politie.MAX_STERREN)
+	gepakt_tijd = 0.0
+	_moet_naar_bureau = false
+	in_bosje = false
 	voetgangers.mensen.clear()
 	_glijders.clear()
 	for a in wagenpark.autos.duplicate():
@@ -125,6 +172,7 @@ func begin(d: Dictionary) -> void:
 		wagenpark.verwijder(a)
 	wagenpark.voeg_toe(auto)
 	_laatste_land = auto.pos
+	politie.laatst_gezien = auto.pos
 	speler = Poppetje.new()
 	var s: Array = d.get("speler", [])
 	te_voet = d.get("te_voet", false) and s.size() == 4
@@ -173,6 +221,9 @@ func _stap_in(a: Auto) -> void:
 		verkeer.stap_uit(bestuurder)
 	if not a.van_speler:
 		a.van_speler = true
+		politie.gestolen(a)
+		var ernst := 1.0 if bestuurder else 0.6
+		politie.misdaad(ernst + (0.5 if a.soort == Auto.Soort.POLITIE else 0.0), bestuurder != null)
 		melding.emit("Gestolen: %s!" % a.naam())
 	te_voet = false
 	speler.snelheid = 0.0
@@ -215,9 +266,9 @@ func _tik_speler(dt: float) -> void:
 	if s.in_lucht:
 		s.pos += s.vooruit() * s.snelheid * dt
 	else:
-		var rennen := bediening and Input.is_action_pressed("turbo")
-		var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if bediening else 0.0
-		var opzij := Input.get_axis("links", "rechts") if bediening else 0.0
+		var rennen := mag_sturen() and Input.is_action_pressed("turbo")
+		var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if mag_sturen() else 0.0
+		var opzij := Input.get_axis("links", "rechts") if mag_sturen() else 0.0
 		if van_boven:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
@@ -345,6 +396,7 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 		punt += n * (BOTS_STRAAL - d)
 		var v := a.vooruit() * a.snelheid + a.rechts() * a.zijslip if rijdt else a.glij
 		var vb := b.glij + b.vooruit() * b.snelheid      # rijdend verkeer telt ook mee
+		var eigen := -v.dot(n)                           # hoe hard rijd jij er zelf tegenaan?
 		var vn := (v - vb).dot(n)
 		if vn >= 0.0:
 			continue
@@ -362,6 +414,11 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 		if not _glijders.has(b):
 			_glijders.append(b)
 		klap = maxf(klap, -vn)
+		if a == auto and rijdt and vn < -6.0 and eigen > 5.0:
+			if b.soort == Auto.Soort.POLITIE:
+				politie.misdaad(0.5, true)
+			elif verkeer.van(b):
+				politie.misdaad(0.35)
 	return klap
 
 
@@ -378,7 +435,7 @@ func _tik_auto(dt: float) -> void:
 			auto.zijslip = 0.0
 			auto.turbo_actief = false
 			return                             # geparkeerd: niets te doen
-	elif bediening:
+	elif mag_sturen():
 		gas = Input.get_action_strength("gas")
 		rem = Input.get_action_strength("rem")
 		sturen = Input.get_axis("links", "rechts")
@@ -392,7 +449,7 @@ func _tik_auto(dt: float) -> void:
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
 		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
-		auto.tik(dt, gas, rem, sturen, bediening and not te_voet and Input.is_action_pressed("turbo"))
+		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
 		_bots()

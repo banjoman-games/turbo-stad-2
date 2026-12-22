@@ -63,46 +63,16 @@ func _maak_route() -> void:
 	route = [laatste]
 	for i in range(1, via.size() + 1):
 		if i == via.size():
-			for p in _zoek(laatste, -1, eerste):       # terug naar het allereerste pad: rondje rond
+			for p in banen.zoek(laatste, -1, eerste):       # terug naar het allereerste pad: rondje rond
 				route.append(p)
 			route.pop_back()
 		else:
-			for p in _zoek(laatste, via[i], null):
+			for p in banen.zoek(laatste, via[i], null):
 				route.append(p)
 			laatste = route[-1]
 	for p in route:
 		_begin.append(_lengte)
 		_lengte += p.lengte + 18.0
-
-
-## Kortste reeks rijstroken na `van`, tot een kruispunt of tot een bepaald pad (dat dan de laatste is).
-func _zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad) -> Array:
-	var kosten := {van: 0.0}
-	var vorige := {}
-	var open := [van]
-	while not open.is_empty():
-		var p: Rijbanen.Pad = open[0]
-		for q in open:
-			if kosten[q] < kosten[p]:
-				p = q
-		open.erase(p)
-		if p != van and (p == tot or p.naar == kruispunt):
-			var uit := []
-			while p != van:
-				uit.push_front(p)
-				p = vorige[p]
-			return uit
-		for q: Rijbanen.Pad in _spel.verkeer.banen.uit[p.naar]:
-			if q == p.tegen or q == van:
-				continue
-			var k: float = kosten[p] + q.lengte + 18.0
-			if k < kosten.get(q, INF):
-				kosten[q] = k
-				vorige[q] = p
-				if not open.has(q):
-					open.append(q)
-	push_warning("Buslijn: geen route gevonden")
-	return []
 
 
 func _maak_haltes() -> void:

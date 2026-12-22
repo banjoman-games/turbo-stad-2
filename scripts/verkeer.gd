@@ -39,7 +39,7 @@ var maximaal := 17                  ## Main zet dit naar de kwaliteit
 var banen: Rijbanen
 var _spel: Spel
 var _rng := RandomNumberGenerator.new()
-var _plekken := []                  ## [Pad, s, positie]: hier kan een auto beginnen
+var plekken := []                   ## [Pad, s, positie]: hier kan een auto beginnen
 var _op_kruispunt := {}             ## kruispunt-nummer -> Array[Bestuurder]
 var _teller := 0
 var _toeter := 0.0
@@ -52,7 +52,7 @@ func _init(spel: Spel) -> void:
 	for p in banen.stroken:
 		var s := 6.0
 		while s < p.lengte - 14.0:
-			_plekken.append([p, s, p.op(s)])
+			plekken.append([p, s, p.op(s)])
 			s += 12.0
 
 
@@ -83,8 +83,9 @@ func tik(dt: float) -> void:
 	if bestuurders.size() < _doel():
 		for i in 4:
 			_probeer_nieuw(_spel.auto_afstand * 0.6)
-	for i in bestuurders.size():
-		_rijd(bestuurders[i], dt, (_teller + i) % KIJK == 0)
+	var allemaal := bestuurders.duplicate()        # een kopie: wie uitstapt, verdwijnt uit de lijst
+	for i in allemaal.size():
+		_rijd(allemaal[i], dt, (_teller + i) % KIJK == 0)
 
 
 ## Auto en bestuurder verdwijnen allebei.
@@ -96,7 +97,7 @@ func weg_ermee(b: Bestuurder) -> void:
 
 
 func _probeer_nieuw(vanaf: float) -> void:
-	var plek: Array = _plekken[_rng.randi() % _plekken.size()]
+	var plek: Array = plekken[_rng.randi() % plekken.size()]
 	var p: Vector2 = plek[2]
 	var d := p.distance_to(_spel.speler_pos())
 	if d < vanaf or d > _spel.auto_afstand or not _spel.terrein.is_klaar(p):
@@ -124,6 +125,17 @@ func maak(pad: Rijbanen.Pad, s: float, a: Auto, lijn: Buslijn = null, route_nr :
 	_spel.wagenpark.voeg_toe(b.auto)
 	bestuurders.append(b)
 	return b
+
+
+## Een auto die ergens rondrijdt (politie na een achtervolging) wordt gewoon verkeer.
+func neem_over(a: Auto) -> void:
+	var b := Bestuurder.new()
+	b.auto = a
+	b.paden = [banen.dichtstbij(a.pos, a.vooruit())]
+	b.schrik = 0.5                      # daarna zoekt hij vanzelf zijn rijstrook op
+	a.snelheid = 0.0
+	_plan(b)
+	bestuurders.append(b)
 
 
 ## De bestuurder van deze auto, of null.

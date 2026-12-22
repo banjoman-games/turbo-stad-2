@@ -16,6 +16,7 @@ var _gebied_nieuw := ""
 var _gebied_teller := 0.0       ## pas na even in een nieuw gebied komt de naam in beeld
 var _gebied_tijd := 0.0
 var grote_kaart: GroteKaart
+var _zwart: ColorRect             ## "GEPAKT!"
 
 
 func start(s: Spel) -> void:
@@ -51,6 +52,11 @@ func start(s: Spel) -> void:
 	_gebied.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
 	_gebied.modulate.a = 0.0
 
+	var sterren := Sterren.new()
+	sterren.name = "Sterren"
+	add_child(sterren)
+	sterren.start(spel)
+
 	var kaart := Kaart.new()
 	kaart.name = "Kaart"
 	add_child(kaart)
@@ -63,6 +69,21 @@ func start(s: Spel) -> void:
 	grote_kaart.name = "GroteKaart"
 	add_child(grote_kaart)
 	grote_kaart.start(spel, kaart)
+
+	_zwart = ColorRect.new()
+	_zwart.color = Color(0.02, 0.03, 0.08)
+	_zwart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_zwart)
+	_zwart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var gepakt := Label.new()
+	gepakt.text = "GEPAKT!"
+	gepakt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gepakt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gepakt.add_theme_font_size_override("font_size", 90)
+	gepakt.add_theme_color_override("font_color", Color(0.45, 0.65, 1.0))
+	_zwart.add_child(gepakt)
+	gepakt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_zwart.visible = false
 
 	Instellingen.veranderd.connect(_werk_meter_bij.bind(true))
 	_werk_meter_bij(true)
@@ -83,6 +104,8 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	_toon_gebied(dt)
+	_zwart.visible = spel.gepakt_tijd > 0.0
+	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
 	_meter_tijd -= dt

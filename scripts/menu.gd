@@ -57,6 +57,7 @@ func bewaar() -> bool:
 func open_start() -> void:
 	_in_start = true
 	vak = 0
+	main.spel.politie.wis()
 	main.spel.bediening = false
 	get_tree().paused = false
 	main.hud.visible = false

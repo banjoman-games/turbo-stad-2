@@ -43,6 +43,7 @@ func _draw() -> void:
 		_tekst(hoek + (g[1] as Vector2) * schaal, g[0], 19, true)
 	if spel.gebouwen.winkelcentrum:
 		Minikaart.teken_letter(self, hoek + spel.gebouwen.winkelcentrum.pos * schaal, "P", Color(0.9, 0.2, 0.35))
+	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
 	Minikaart.teken_pijl(self, hoek + spel.speler_pos() * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
@@ -57,6 +58,8 @@ func _draw() -> void:
 	draw_circle(Vector2(36, 215), 5.0, Color.WHITE)
 	draw_circle(Vector2(36, 215), 3.8, Buslijn.KLEUR)
 	_tekst(Vector2(60, 221), "Bushalte", 17)
+	Minikaart.teken_letter(self, Vector2(36, 250), "B", Color(0.15, 0.3, 0.8))
+	_tekst(Vector2(60, 256), "Politiebureau", 17)
 	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
 
 

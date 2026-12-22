@@ -83,6 +83,9 @@ func _teken() -> void:
 			_tekens.draw_circle(p, 3.0, Buslijn.KLEUR)
 	if spel.gebouwen.winkelcentrum:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
+	for w in spel.politie.wagens:
+		_tekens.draw_circle(_plek(w.auto.pos, true), 5.0, Color.WHITE)
+		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))
 	if spel.te_voet:
 		teken_letter(_tekens, _plek(spel.auto.pos, true), "A", spel.auto.kleur.darkened(0.1))
 	var kijk := spel.speler.hoek if spel.te_voet else spel.auto.hoek

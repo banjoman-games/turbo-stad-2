@@ -4,14 +4,15 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS}
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE}
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto"]
 
 var soort := Soort.GEWOON
 var lengte := 4.4
 var breedte := 2.0
 var massa := 1.2         ## ton: een zware auto duwt een lichte makkelijk weg
 var van_speler := false  ## hierin heb je al gereden (anders is instappen stelen)
+var zwaailicht := false
 var glij := Vector2.ZERO ## een aangereden auto glijdt weg (m/s), los van zijn rijrichting
 var glij_draai := 0.0    ## en draait daarbij (rad/s)
 var pos := Vector2.ZERO
@@ -62,6 +63,13 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			remkracht = 18.0
 			stuurkracht = 1.8
 			grip = 5.0
+		Soort.POLITIE:
+			massa = 1.5
+			max_snelheid = 38.0
+			turbo_snelheid = 46.0
+			versnelling = 14.0
+			remkracht = 28.0
+			grip = 8.5
 		Soort.BUS:         # log en loodzwaar
 			lengte = 9.0
 			breedte = 2.5

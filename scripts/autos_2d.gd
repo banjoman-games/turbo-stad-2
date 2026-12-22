@@ -32,6 +32,8 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
+		if a.zwaailicht:
+			n.queue_redraw()
 		if a != spel.auto:          # die van de speler zet Wereld2D neer
 			n.position = a.pos * PX
 			n.rotation = a.hoek
@@ -71,6 +73,15 @@ func _teken(n: Node2D, a: Auto) -> void:
 			n.draw_rect(Rect2(-l * 0.22, -b * 0.4, l * 0.4, b * 0.8), k.darkened(0.15))
 			n.draw_rect(Rect2(l * 0.18, -b * 0.38, l * 0.1, b * 0.76), ruit)
 			n.draw_rect(Rect2(-l * 0.3, -b * 0.36, l * 0.08, b * 0.72), ruit.darkened(0.2))
+			if a.soort == Auto.Soort.POLITIE:
+				for y: float in [-b * 0.46, b * 0.38]:
+					n.draw_rect(Rect2(-l * 0.48, y, l * 0.94, b * 0.08), Color(0.1, 0.25, 0.75))
+				var links := a.zwaailicht and Time.get_ticks_msec() % 360 < 180
+				var rechts := a.zwaailicht and not links
+				n.draw_rect(Rect2(-l * 0.1, -b * 0.36, l * 0.07, b * 0.36), Color(0.35, 0.6, 1.0) if links else Color(0.05, 0.1, 0.4))
+				n.draw_rect(Rect2(-l * 0.1, 0.0, l * 0.07, b * 0.36), Color(0.35, 0.6, 1.0) if rechts else Color(0.05, 0.1, 0.4))
+				if a.zwaailicht:
+					n.draw_circle(Vector2(-l * 0.07, -b * 0.2 if links else b * 0.2), 22.0, Color(0.3, 0.55, 1.0, 0.25))
 			if a.soort == Auto.Soort.TAXI:
 				n.draw_rect(Rect2(-l * 0.08, -b * 0.22, l * 0.1, b * 0.44), Color.WHITE)
 				n.draw_rect(Rect2(-l * 0.08, -b * 0.22, l * 0.1, b * 0.44), ZWART, false, 1.0)

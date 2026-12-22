@@ -139,3 +139,54 @@ func kruising(van: Pad, naar: Pad) -> Pad:
 		p.punten.append(a.bezier_interpolate(b, c, d, i / 10.0))
 	p.reken(9.0, 9.0)
 	return p
+
+
+## Kortste reeks rijstroken na `van`, tot een kruispunt of tot een bepaald pad (dat dan de laatste is).
+## Met `keren` mag je op een kruispunt ook omdraaien (politie).
+func zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad, keren := false) -> Array:
+	var kosten := {van: 0.0}
+	var schat := {van: 0.0}              # kosten + rechte afstand tot het doel: zoekt meteen de goede kant op
+	var vorige := {}
+	var open := [van]
+	while not open.is_empty():
+		var p: Rijbanen.Pad = open[0]
+		for q in open:
+			if schat[q] < schat[p]:
+				p = q
+		open.erase(p)
+		if p != van and (p == tot or p.naar == kruispunt):
+			var lijst := []
+			while p != van:
+				lijst.push_front(p)
+				p = vorige[p]
+			return lijst
+		for q: Rijbanen.Pad in uit[p.naar]:
+			if (q == p.tegen and not keren) or q == van:
+				continue
+			var k: float = kosten[p] + q.lengte + 18.0
+			if k < kosten.get(q, INF):
+				kosten[q] = k
+				schat[q] = k + (maxf(0.0, q.punten[-1].distance_to(tot.punten[0]) - 18.0) if tot and q != tot else 0.0)
+				vorige[q] = p
+				if not open.has(q):
+					open.append(q)
+	push_warning("Rijbanen: geen route gevonden")
+	return []
+
+
+## De rijstrook het dichtst bij p; als `voor` niet nul is, liefst eentje die die kant op gaat.
+func dichtstbij(p: Vector2, voor: Vector2) -> Pad:
+	var beste: Pad = null
+	var beste_d := INF
+	for s in stroken:
+		if s.punten[0].distance_to(p) - s.lengte > beste_d:
+			continue                           # kan nooit dichterbij zijn
+		for i in range(0, s.punten.size() - 1, 2):
+			var d := s.punten[i].distance_to(p)
+			if d < beste_d + 8.0:
+				if voor != Vector2.ZERO and (s.punten[i + 1] - s.punten[i]).dot(voor) < 0.0:
+					d += 8.0                   # verkeerde kant op
+				if d < beste_d:
+					beste_d = d
+					beste = s
+	return beste

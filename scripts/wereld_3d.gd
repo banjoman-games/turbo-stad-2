@@ -43,6 +43,18 @@ func start(s: Spel) -> void:
 	_natuur.name = "Natuur"
 	add_child(_natuur)
 	_natuur.start(spel.natuur)
+	var bureau := Label3D.new()
+	bureau.name = "BordPolitie"
+	bureau.text = "POLITIE"
+	bureau.font_size = 120
+	bureau.outline_size = 24
+	bureau.pixel_size = 0.018
+	bureau.modulate = Color(0.85, 0.92, 1.0)
+	bureau.outline_modulate = Color(0.05, 0.12, 0.4)
+	bureau.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	bureau.position = Vector3(spel.politie.bureau.pos.x, spel.politie.bureau.lagen[0].top + 1.6, spel.politie.bureau.pos.y)
+	bureau.visibility_range_end = 160.0
+	add_child(bureau)
 	_autos = Autos3D.new()
 	_autos.name = "Autos"
 	add_child(_autos)

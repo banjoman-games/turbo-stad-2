@@ -2,7 +2,8 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 7 zijn klaar (gepusht): deel A is af! Volgende: deel B, stap 8 (politie).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 8 zijn klaar (gepusht). Volgende: stap 9 (dag en nacht, weer).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+- 8: politie. Sterren (max 5) voor stelen, mensen aanrijden en botsen, als iemand het ziet. Per ster een politieauto met zwaailicht die je over de weg achtervolgt; agenten stappen uit als je te voet bent. Achter een gebouw of in een bosje raken ze je kwijt: dan zoeken ze, het balkje onder de sterren loopt leeg. Klemgezet = gepakt, en dan sta je voor het politiebureau (B op de grote kaart). Sterren worden bewaard. Gemeten (zonder achtervolging): 3D 98 / 73 / 35, 2D 97 FPS; een achtervolging met 3 wagens kost ongeveer 0,3 ms per tik extra. Heli en wegversperringen komen bij stap 20.
 - 7: laadscherm, startmenu (de stad leeft op de achtergrond), 3 opslagvakken (ook automatisch elke minuut en bij afsluiten), pauzemenu (Esc, controller Start), instellingen (kwaliteit, volledig scherm, FPS-meter, geluid) en eigen toetsen kiezen. Gemeten: 3D 97 / 75 / 36, 2D 97 FPS.
 - 6: ronde minikaart (draait mee in 3D), grote kaart (M, controller Back; het spel staat dan stil) en gebiedsnamen in beeld: Hoogbouwhausen, Rijtjesdorp, Villa Vervelingen, Mount Puf, Meer van Minder, Boskop-Bibber, Verstopwoud, Niksveld. Gemeten: 3D 97 / 75 / 36, 2D 96 FPS.
 - 5c: buslijn 1 met 3 bussen, een ronde van 1,5 km en 9 haltes met bushokje en naam. Mensen wachten, stappen in en uit. Je kunt de bus ook stelen ("stadsbus"). Gemeten: 3D 105 / 80 / 37, 2D 102 FPS.
@@ -122,7 +123,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 7. ✅ Startmenu, 3 opslagvakken, pauzemenu, instellingen.
 
 **Deel B – Een levende stad**
-8. Politie: sterren, zichtlijn, zoeken, verstoppen in bosjes.
+8. ✅ Politie: sterren, zichtlijn, zoeken, verstoppen in bosjes.
 9. Dag en nacht + weer (regen = minder mensen, paraplu's).
 10. Geluid en muziek (gratis geluiden, radio).
 11. Geld + City Platzak (met het bord), kapper, kleding, sportschool.
