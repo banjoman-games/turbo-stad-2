@@ -4,6 +4,7 @@ extends Node
 ## De uitkomst komt in de terminal. Met  -- --meten --foto  komt er per meting ook een screenshot in user://.
 ## Je eigen instelling wordt daarna teruggezet.
 ## Met  -- --meten --pos=x,y[,hoek]  wordt alleen een 3D- en 2D-foto op die plek gemaakt (voor testen).
+## Met  --lopen  erbij stapt het poppetje eerst uit.
 ## Met  --cam=x,y,hoogte  erbij kijkt de 3D-camera vanaf die plek naar de auto.
 
 const MEET_TIJD := 5.0
@@ -49,6 +50,8 @@ func _maak_fotos(hoek_graden: float) -> void:
 	a.pos = _foto_pos
 	a.hoek = deg_to_rad(hoek_graden)
 	a.hoogte = main.spel.terrein.hoogte(a.pos)
+	if "--lopen" in OS.get_cmdline_user_args():
+		main.spel.wissel_in_uit()
 	main.wereld_3d.zet_actief(true)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cam="):

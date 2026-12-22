@@ -1,0 +1,52 @@
+class_name Poppetje
+extends RefCounted
+## Een poppetje dat loopt of rent. Alles in meters en seconden; assen en hoeken net als bij Auto.
+## Botsen, grond en zwaartekracht regelt Spel; dit script gaat alleen over het lopen zelf.
+
+const STRAAL := 0.35            ## voor botsingen
+const LENGTE := 1.8
+
+var naam := "Turbo Tim"
+var pos := Vector2.ZERO
+var hoogte := 0.0
+var vz := 0.0
+var in_lucht := false
+var hoek := 0.0
+var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)
+var stap := 0.0                 ## loopt op met de afgelegde afstand: de weergaven zwaaien hiermee armen en benen
+
+# Eigenschappen. Later krijgt elk poppetje zijn eigen waarden (talent).
+var loop_snelheid := 2.2
+var ren_snelheid := 6.5
+var draai_snelheid := 3.2       ## rad/s in 3D
+
+# Uiterlijk (later te koop bij de kapper en de kledingwinkel)
+var huid := Color(0.93, 0.73, 0.58)
+var haar := Color(0.35, 0.2, 0.1)
+var shirt := Color(0.95, 0.75, 0.1)
+var broek := Color(0.2, 0.3, 0.6)
+
+
+func vooruit() -> Vector2:
+	return Vector2.from_angle(hoek)
+
+
+## 3D: de camera hangt achter je. Links/rechts draait, vooruit/achteruit loopt.
+func tik_draaien(dt: float, voor: float, sturen: float, rennen: bool) -> void:
+	hoek = wrapf(hoek + sturen * draai_snelheid * dt, -PI, PI)
+	var doel := voor * (ren_snelheid if rennen else loop_snelheid)
+	_loop(dt, doel if voor > 0.0 else voor * loop_snelheid * 0.7)
+
+
+## 2D: je kijkt van boven. Je loopt gewoon de kant op die je indrukt.
+func tik_richting(dt: float, richting: Vector2, rennen: bool) -> void:
+	var kracht := minf(richting.length(), 1.0)
+	if kracht > 0.05:
+		hoek = rotate_toward(hoek, richting.angle(), 14.0 * dt)
+	_loop(dt, kracht * (ren_snelheid if rennen else loop_snelheid))
+
+
+func _loop(dt: float, doel: float) -> void:
+	snelheid = move_toward(snelheid, doel, 22.0 * dt)
+	pos += vooruit() * snelheid * dt
+	stap += snelheid * dt

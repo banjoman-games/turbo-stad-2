@@ -11,6 +11,7 @@ const ZON_SCHADUW_CORRECTIE := 0.33
 
 var spel: Spel
 var _auto_model: Node3D
+var _speler_model: Poppetje3D
 var _camera: Camera3D
 var _cam_hoek := 0.0
 var _zon: DirectionalLight3D
@@ -46,6 +47,10 @@ func start(s: Spel) -> void:
 	_natuur.start(spel.natuur)
 	_auto_model = _maak_auto()
 	add_child(_auto_model)
+	_speler_model = Poppetje3D.new()
+	_speler_model.name = "Speler"
+	add_child(_speler_model)
+	_speler_model.start(spel.speler)
 	_schaduwvlek = _maak_schaduwvlek()
 	_auto_model.add_child(_schaduwvlek)
 	_camera = Camera3D.new()
@@ -79,8 +84,8 @@ func zet_actief(aan: bool) -> void:
 	_camera.current = aan
 	process_mode = Node.PROCESS_MODE_INHERIT if aan else Node.PROCESS_MODE_DISABLED
 	if aan:
-		_cam_hoek = spel.auto.hoek
-		_grond.focus = spel.auto.pos
+		_cam_hoek = spel.speler.hoek if spel.te_voet else spel.auto.hoek
+		_grond.focus = spel.speler_pos()
 		_grond.laad_alles()
 		_process(1.0)
 		_natuur.laad_dichtbij()
@@ -90,8 +95,11 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	var a := spel.auto
-	_grond.focus = a.pos
-	_natuur.focus = a.pos
+	var volg_pos := spel.speler_pos()
+	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
+	_grond.focus = volg_pos
+	_natuur.focus = volg_pos
+	_speler_model.visible = spel.te_voet
 	_natuur.camera_pos = _camera.position
 
 	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
@@ -114,29 +122,33 @@ func _process(dt: float) -> void:
 	_auto_model.position = Vector3(a.pos.x, a.hoogte + _veer, a.pos.y)
 
 	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
-	_cam_hoek = lerp_angle(_cam_hoek, a.hoek, minf(1.0, dt * 4.0))
+	_cam_hoek = lerp_angle(_cam_hoek, spel.speler.hoek if spel.te_voet else a.hoek, minf(1.0, dt * 4.0))
 	if camera_vast != Vector3.INF:
 		_camera.position = camera_vast
 		_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
 		return
 
 	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.
-	var afstand := 9.0
+	# Te voet hangt de camera dichterbij en lager.
+	var normaal := 4.5 if spel.te_voet else 9.0
+	var omhoog := 2.0 if spel.te_voet else 4.2
+	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
-	for i in range(2, 19):
-		var q := a.pos + achteruit * (i * 0.5)
-		if spel.gebouwen.botsing(q, 0.6, a.hoogte + 3.0) != Vector2.ZERO:
+	for i in range(2, int(normaal * 2.0) + 1):
+		var q := volg_pos + achteruit * (i * 0.5)
+		if spel.gebouwen.botsing(q, 0.6, volg_hoogte + omhoog * 0.7) != Vector2.ZERO:
 			afstand = maxf(i * 0.5 - 0.8, 1.0)
 			break
-	var cam_xy := a.pos + achteruit * afstand
-	var cam_y := maxf(a.hoogte + 4.2 * minf(1.0, afstand / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + 1.5)
+	var kijk := Vector3(volg_pos.x, volg_hoogte + (1.4 if spel.te_voet else 1.0), volg_pos.y)
+	var cam_xy := volg_pos + achteruit * afstand
+	var cam_y := maxf(volg_hoogte + omhoog * minf(1.0, afstand / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + (1.0 if spel.te_voet else 1.5))
 	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)
-	if dt >= 1.0 or afstand < 9.0 and doel.distance_to(Vector3(a.pos.x, a.hoogte, a.pos.y)) < _camera.position.distance_to(Vector3(a.pos.x, a.hoogte, a.pos.y)):
+	if dt >= 1.0 or afstand < normaal and doel.distance_to(kijk) < _camera.position.distance_to(kijk):
 		_camera.position = doel        # meteen ervoor, nooit even door de muur heen
 	else:
 		_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0))
 	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
-	_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
+	_camera.look_at(kijk)
 
 
 func _maak_omgeving() -> void:

@@ -12,6 +12,8 @@ const LOSKOMEN := 0.08             ## zoveel meter moet de grond onder de auto w
 const HARDE_KLAP := 9.0            ## landen sneller dan dit (m/s omlaag) kost snelheid
 const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en achter) met deze straal
 const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
+const INSTAP_AFSTAND := 2.0        ## zo dicht moet je bij de auto staan (m vanaf de carrosserie)
+const UITSTAP_SNELHEID := 3.0      ## alleen uitstappen als de auto (bijna) stilstaat (m/s)
 const STUITER := 0.35              ## hoeveel van de botssnelheid terugkaatst (0 = plof, 1 = superbal)
 
 var terrein := Terrein.new()
@@ -19,7 +21,10 @@ var wegen := Wegen.new(terrein)
 var auto := Auto.new()
 var gebouwen: Gebouwen
 var natuur: Natuur
-var in_bosje := false              ## de auto staat in een bosje: daar kun je je verstoppen
+var speler := Poppetje.new()
+var te_voet := false               ## false = de speler zit in de auto
+var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
+var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
 var botsen := true                 ## de meetstand zet dit uit, zodat de testauto overal door kan
 var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
 
@@ -38,9 +43,130 @@ func _ready() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	var gas := Input.get_action_strength("gas")
-	var rem := Input.get_action_strength("rem")
-	var sturen := Input.get_axis("links", "rechts")
+	if Input.is_action_just_pressed("in_uitstappen"):
+		wissel_in_uit()
+	_tik_auto(dt)
+	if te_voet:
+		_tik_speler(dt)
+	var p := speler.pos if te_voet else auto.pos
+	in_bosje = not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+
+
+# ---------------------------------------------------------------- te voet
+
+## Waar de speler nu is: het poppetje, of de auto waar hij in zit. Voor camera's en later de politie.
+func speler_pos() -> Vector2:
+	return speler.pos if te_voet else auto.pos
+
+
+## Kun je hier in de auto stappen?
+func kan_instappen() -> bool:
+	if not te_voet or auto.in_lucht or absf(speler.hoogte - auto.hoogte) > 1.5:
+		return false
+	return _van_auto_af(speler.pos).length() < INSTAP_AFSTAND
+
+
+func wissel_in_uit() -> void:
+	if te_voet:
+		if kan_instappen():
+			te_voet = false
+			speler.snelheid = 0.0
+	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
+		melding.emit("Eerst stoppen!")
+	else:
+		_stap_uit()
+
+
+## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.
+func _stap_uit() -> void:
+	var opzij := auto.rechts() * (Auto.BREEDTE * 0.5 + 0.7)
+	var langs := auto.vooruit() * (Auto.LENGTE * 0.5 + 0.7)
+	for o: Vector2 in [-opzij, opzij, -langs, langs]:
+		var p := auto.pos + o
+		var h := grond_onder(p, auto.hoogte)
+		if absf(h - auto.hoogte) > 1.0 or Terrein.is_water(h) or _duw_speler(p, h) != Vector2.ZERO:
+			continue
+		speler.pos = p
+		speler.hoogte = h
+		speler.hoek = auto.hoek
+		speler.snelheid = 0.0
+		speler.vz = 0.0
+		speler.in_lucht = false
+		te_voet = true
+		return
+	melding.emit("Geen plek om uit te stappen")
+
+
+func _tik_speler(dt: float) -> void:
+	var s := speler
+	var oud := s.pos
+	if s.in_lucht:
+		s.pos += s.vooruit() * s.snelheid * dt
+	else:
+		var rennen := Input.is_action_pressed("turbo")
+		var voor := Input.get_axis("loop_achteruit", "loop_vooruit")
+		var opzij := Input.get_axis("links", "rechts")
+		if van_boven:
+			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
+		else:
+			s.tik_draaien(dt, voor, opzij, rennen)
+	s.pos += _duw_speler(s.pos, s.hoogte)
+	s.pos = s.pos.clamp(Vector2.ONE * 5.0, Vector2.ONE * (Terrein.GROOTTE - 5.0))
+
+	var g := grond_onder(s.pos, s.hoogte)
+	# Zwemmen kan (nog) niet, en in een hoek geklemd kom je nooit door een muur.
+	if Terrein.is_water(g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
+		s.pos = oud
+		s.snelheid = 0.0
+		g = grond_onder(oud, s.hoogte)
+	if s.in_lucht or g < s.hoogte - 0.6:       # van een dak gestapt
+		s.vz -= LUCHT_ZWAARTEKRACHT * dt
+		s.hoogte += s.vz * dt
+		s.in_lucht = s.hoogte > g
+	if not s.in_lucht:
+		s.hoogte = g
+		s.vz = 0.0
+
+
+## Hoeveel moet een poppetje op p verschuiven om niet in een muur, boom of de auto te staan?
+func _duw_speler(p: Vector2, h: float) -> Vector2:
+	var duw := gebouwen.botsing(p, Poppetje.STRAAL, h)
+	duw += natuur.botsing(p + duw, Poppetje.STRAAL, h)
+	if absf(h - auto.hoogte) < 1.5:
+		var v := _van_auto_af(p + duw)
+		var d := v.length()
+		if d < 0.001:                          # midden in de auto: opzij eruit
+			var kant := signf((p + duw - auto.pos).dot(auto.rechts()))
+			duw += auto.rechts() * (kant if kant != 0.0 else -1.0) * Poppetje.STRAAL
+		elif d < Poppetje.STRAAL:
+			duw += v / d * (Poppetje.STRAAL - d)
+	return duw
+
+
+## De kortste lijn van de carrosserie naar p (nul = p is in de auto).
+func _van_auto_af(p: Vector2) -> Vector2:
+	var q := (p - auto.pos).rotated(-auto.hoek)
+	var half := Vector2(Auto.LENGTE, Auto.BREEDTE) * 0.5
+	return (q - q.clamp(-half, half)).rotated(auto.hoek)
+
+
+# ---------------------------------------------------------------- de auto
+
+func _tik_auto(dt: float) -> void:
+	var gas := 0.0
+	var rem := 0.0
+	var sturen := 0.0
+	if te_voet:
+		auto.snelheid = move_toward(auto.snelheid, 0.0, 10.0 * dt)   # handrem
+		if absf(auto.snelheid) < 0.1 and not auto.in_lucht:
+			auto.snelheid = 0.0
+			auto.zijslip = 0.0
+			auto.turbo_actief = false
+			return                             # geparkeerd: niets te doen
+	else:
+		gas = Input.get_action_strength("gas")
+		rem = Input.get_action_strength("rem")
+		sturen = Input.get_axis("links", "rechts")
 	var oud := auto.pos
 
 	if auto.in_lucht:
@@ -51,12 +177,11 @@ func _physics_process(dt: float) -> void:
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / Auto.LENGTE
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
 		auto.op_weg = wegen.afstand_tot_weg(auto.pos) < 0.5
-		auto.tik(dt, gas, rem, sturen, Input.is_action_pressed("turbo"))
+		auto.tik(dt, gas, rem, sturen, not te_voet and Input.is_action_pressed("turbo"))
 		_blijf_op_land(oud)
 	if botsen:
 		_bots()
-	in_bosje = not auto.in_lucht and natuur.in_bosje(auto.pos)
-	if in_bosje and botsen:
+	if botsen and not auto.in_lucht and natuur.in_bosje(auto.pos):
 		auto.snelheid -= (auto.snelheid - clampf(auto.snelheid, -BOSJE_SNELHEID, BOSJE_SNELHEID)) * minf(1.0, 4.0 * dt)
 
 	_verticaal(dt)
@@ -64,13 +189,18 @@ func _physics_process(dt: float) -> void:
 		auto.pos = oud
 
 
-## Omhoog en omlaag: op de grond volgt de auto de grond. Valt de grond sneller weg dan de auto
-## kan "vallen" (over een heuveltop), dan komt hij los en vliegt hij een stukje.
 ## De grond onder p: het landschap, of een plat dak waar de auto bovenop staat of vliegt.
 func grond(p: Vector2) -> float:
-	return maxf(terrein.hoogte(p), gebouwen.dak(p, auto.hoogte + 0.8))
+	return grond_onder(p, auto.hoogte)
 
 
+## Hetzelfde voor iets anders dat nu op hoogte h is (bv. het poppetje).
+func grond_onder(p: Vector2, h: float) -> float:
+	return maxf(terrein.hoogte(p), gebouwen.dak(p, h + 0.8))
+
+
+## Omhoog en omlaag: op de grond volgt de auto de grond. Valt de grond sneller weg dan de auto
+## kan "vallen" (over een heuveltop), dan komt hij los en vliegt hij een stukje.
 func _verticaal(dt: float) -> void:
 	var grond := grond(auto.pos)
 	if auto.in_lucht:

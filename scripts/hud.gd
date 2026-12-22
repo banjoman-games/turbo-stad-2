@@ -46,7 +46,7 @@ func melding(tekst: String) -> void:
 
 
 func zet_weergave(naam: String) -> void:
-	_info.text = "Weergave: %s   (V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
+	_info.text = "Weergave: %s   (E = in/uitstappen,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
 
 
 func _process(dt: float) -> void:
@@ -59,7 +59,9 @@ func _process(dt: float) -> void:
 		_melding_tijd -= dt
 		_melding.modulate.a = clampf(_melding_tijd / 0.5, 0.0, 1.0)
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
-	if spel.auto.turbo_actief:
+	if spel.te_voet:
+		tekst = "E = instappen" if spel.kan_instappen() else spel.speler.naam
+	elif spel.auto.turbo_actief:
 		tekst = "TURBO  " + tekst
 	if spel.in_bosje:
 		tekst = "Verstopt!   " + tekst

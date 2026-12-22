@@ -35,6 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toon_weergave() -> void:
+	spel.van_boven = not in_3d
 	wereld_3d.zet_actief(in_3d)
 	wereld_2d.zet_actief(not in_3d)
 	hud.zet_weergave("3D" if in_3d else "2D")
