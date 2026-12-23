@@ -81,6 +81,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var cellen := Gevangenis2D.new()
+	cellen.name = "Gevangenis"
+	add_child(cellen)
+	cellen.start(spel)
 	var rook := Rook2D.new()
 	rook.name = "Rook"
 	add_child(rook)

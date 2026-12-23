@@ -165,7 +165,7 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = "€ %d" % spel.geld
-	_opdracht.text = spel.missies.tekst()
+	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else spel.missies.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
@@ -204,7 +204,9 @@ func _process(dt: float) -> void:
 		var w := spel.winkels.bij(spel.speler.pos)
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
-		if spel.trein:
+		if spel.gevangenis.zit:
+			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (€ %d)" % spel.gevangenis.borg()
+		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]
 		elif klaar:

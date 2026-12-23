@@ -73,6 +73,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	_maak_vliegveld()
 	_maak_hutjes()
 	_maak_haven()
+	_maak_gevangenis()
 	for land in VerreLanden.LANDEN:
 		_maak_ver_land(land)
 	for g in gebouwen:
@@ -736,6 +737,15 @@ func _maak_grot() -> void:
 		g.lagen.append(_laag(m + Vector2(kant * (half + 9.5), 3.0), kant * 0.5, Vector2(6, 6), false, y0 - 3.0, y0 + 3.6))
 	g.lagen.append(_laag(m + Vector2(0, 16.0), 0.0, Vector2(22, 4), false, y0 - 3.0, y0 + 9.5))
 	g.lagen.append(_laag(m + Vector2(0, 0.6), 0.04, Vector2(15, 3), false, y0 + 5.2, y0 + 8.4))
+
+
+func _maak_gevangenis() -> void:
+	var y0 := Gevangenis.VLOER
+	var g := _havending(Gevangenis.MIDDEN, y0 - 2.0, Color(0.66, 0.6, 0.52))
+	for l: Array in Gevangenis.lagen():
+		var laag := _laag(Gevangenis.plek(l[0]), 0.0, l[1], l[2], y0 + l[3], y0 + l[4])
+		laag.kleur = l[5]
+		g.lagen.append(laag)
 
 
 func _havending(p: Vector2, basis: float, kleur: Color) -> Gebouw:

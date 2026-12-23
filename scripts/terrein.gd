@@ -90,6 +90,7 @@ func _haveneiland(x: float, y: float) -> float:
 	var h := HAVEN_HOOGTE + _detail.get_noise_2d(x, y) * 0.4 + duin * (_heuvels.get_noise_2d(x * 2.0, y * 2.0) + 1.0) * 9.0
 	h = lerpf(h, 1.2, smoothstep(0.74, 0.86, d))
 	h = lerpf(HAVEN_HOOGTE, h, smoothstep(0.0, 45.0, Vliegveld.buiten(Vliegveld.VLAK, p)))   # het vliegveld: vlak
+	h = lerpf(HAVEN_HOOGTE, h, smoothstep(0.0, 9.0, Vliegveld.buiten(Gevangenis.TERREIN, p)))
 	return Haven.hoogte(p, lerpf(ZEEBODEM, h, land))
 
 

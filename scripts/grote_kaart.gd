@@ -77,6 +77,7 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(36, y + 105), "W", Bezit.TE_KOOP_KLEUR)
 	_tekst(Vector2(60, y + 111), "Huis te koop (groen = van jou)", 17)
 	Minikaart.teken_letter(self, hoek + spel.gezond.ziekenhuis_pos * schaal, "Z", Color(0.8, 0.1, 0.15))
+	Minikaart.teken_letter(self, hoek + Gevangenis.MIDDEN * schaal, "C", Color(0.3, 0.3, 0.33))
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
@@ -97,6 +98,8 @@ func _draw() -> void:
 	_tekst(Vector2(60, 256), "Politiebureau", 17)
 	Minikaart.teken_letter(self, Vector2(200, 250), "Z", Color(0.8, 0.1, 0.15))
 	_tekst(Vector2(224, 256), "Ziekenhuis", 17)
+	Minikaart.teken_letter(self, Vector2(200, 215), "C", Color(0.3, 0.3, 0.33))
+	_tekst(Vector2(224, 221), "Gevangenis (cel)", 17)
 	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
 
 

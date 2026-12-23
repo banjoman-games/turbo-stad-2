@@ -57,6 +57,7 @@ var winkels: Winkels
 var missies: Missies
 var bezit: Bezit
 var team: Team
+var gevangenis: Gevangenis
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
@@ -96,6 +97,7 @@ func _init() -> void:
 	politie = Politie.new(self)
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
+	gevangenis = Gevangenis.new(self)
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
 	bezit = Bezit.new(self)
@@ -233,6 +235,7 @@ func _physics_process(dt: float) -> void:
 		if gepakt_tijd <= 1.0 and _moet_naar_ziekenhuis:
 			_naar_ziekenhuis()
 	gezond.tik(dt)
+	gevangenis.tik(dt)
 	missies.tik(dt)
 	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
@@ -260,7 +263,7 @@ func mag_sturen() -> bool:
 	return bediening and gepakt_tijd <= 0.0
 
 
-## Gepakt: even zwart beeld, en dan sta je zonder auto voor het politiebureau.
+## Gepakt: even zwart beeld, en dan zit je in de gevangenis.
 func _gepakt() -> void:
 	gepakt_tekst = "GEPAKT!"
 	gepakt_tijd = 3.0
@@ -277,6 +280,7 @@ func _knock_out() -> void:
 
 
 func _naar_ziekenhuis() -> void:
+	gevangenis.weg()
 	_moet_naar_ziekenhuis = false
 	politie.wis()
 	var rekening := ceili(geld * BOETE)
@@ -288,22 +292,9 @@ func _naar_ziekenhuis() -> void:
 
 func _naar_bureau() -> void:
 	_moet_naar_bureau = false
+	var aantal := politie.sterren()
 	politie.wis()
-	var boete := ceili(geld * BOETE)
-	geld -= boete
-	if boete > 0:
-		melding.emit("Boete: € %d" % boete)
-	_auto_aan_de_grond()
-	trein = null
-	te_voet = true
-	speler.pos = politie.bureau_pos
-	speler.hoogte = terrein.hoogte(speler.pos)
-	speler.hoek = (politie.bureau_pos - politie.bureau.pos).angle()
-	speler.snelheid = 0.0
-	speler.vz = 0.0
-	speler.in_lucht = false
-	zoek_zichtbare()
-	verplaatst.emit()
+	gevangenis.opsluiten(aantal)
 
 
 ## Zet de speler te voet op plek p (ook op een dak); de camera springt mee.
@@ -422,6 +413,7 @@ func bewaar() -> Dictionary:
 		"sterren": politie.hitte,
 		"geld": geld,
 		"leven": gezond.leven,
+		"gevangenis": gevangenis.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"missiepunt": missies.verder.duplicate(),
@@ -501,6 +493,7 @@ func begin(d: Dictionary) -> void:
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
 	kraak.uit_de_grot()
+	gevangenis.begin(d.get("gevangenis", {}))
 	klimaat.land = VerreLanden.van(speler_pos())
 	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
@@ -565,6 +558,9 @@ func _stap_in(a: Auto) -> void:
 
 
 func wissel_in_uit() -> void:
+	if gevangenis.zit and not gevangenis.vlucht:
+		gevangenis.betaal_borg()
+		return
 	if trein:
 		_verlaat_trein()
 		return
