@@ -185,8 +185,19 @@ func _exit_tree() -> void:
 
 func _vul_huis() -> void:
 	var b := spel.bezit
+	var wie := spel.team.wie
+	if b.verkocht(_winkel) and not b.van_mij(_winkel):
+		_tekst("Hier woont %s.\n\"Kom erin! Koffie?\"" % spel.team.naam(b.huizen[_winkel.id]))
+		_koop = _leeg
+		_vul_garage()
+		return
 	if not b.van_mij(_winkel):
 		_tekst("Dit huis is te koop!")
+		var al := b.huis_van(wie)
+		if al:
+			_tekst("%s woont al in\n%s.\nVerkoop dat eerst, of kom terug\nmet een ander poppetje." % [spel.team.naam(wie), al.naam])
+			_koop = _leeg
+			return
 		_tekst("Garage voor %d auto's" % _winkel.garage if _winkel.garage != 1 else "Garage voor 1 auto")
 		_koop_voor(_winkel.prijs, func(): return b.koop_huis(_winkel))
 		return
@@ -209,6 +220,23 @@ func _vul_huis() -> void:
 		spel.gezond.beter()
 		spel.melding.emit("Goedemorgen!")
 		sluit())
+	_vul_garage()
+	var terug := roundi(_winkel.prijs * Bezit.HUIS_TERUG)
+	var zeker := [false]
+	var weg: Array[Button] = [null]
+	weg[0] = _knop("Verhuizen: dit huis verkopen (€ %d)" % terug if b.kan_weg(_winkel) else "Verkopen kan niet: de garage staat vol", func():
+		if zeker[0]:
+			b.verkoop_huis(_winkel)
+			_vul()
+		zeker[0] = true
+		if is_instance_valid(weg[0]):
+			weg[0].text = "Zeker weten? Druk nog een keer")
+	weg[0].disabled = not b.kan_weg(_winkel)
+
+
+## De garages zijn van het hele team: bij elk huis kun je een voertuig klaar laten zetten.
+func _vul_garage() -> void:
+	var b := spel.bezit
 	var a := spel.auto
 	if not b.voertuigen.has(a) and not (a.vliegt or a.vaart) and a.pos.distance_to(_winkel.pos) < DICHTBIJ:
 		var kosten := roundi(Bezit.prijs(a) * Bezit.PAPIEREN)

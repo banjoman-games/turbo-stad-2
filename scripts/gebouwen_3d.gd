@@ -10,8 +10,10 @@ render_mode cull_back;
 uniform float nacht = 0.0;
 global uniform float sneeuw_dek;
 varying float wit;
+varying flat vec3 deur;                         // x = plek langs de muur (0 = geen deur), y = hoogte van de stoep, z = soort
 
 void vertex() {
+	deur = vec3(UV2.y, COLOR.a * 8.0, UV2.x);
 	wit = smoothstep(0.35, 0.7, NORMAL.y);      // alleen op daken
 }
 
@@ -42,6 +44,11 @@ void fragment() {
 		// Ver weg (veel ramen per pixel): het gemiddelde, anders gaat het flikkeren.
 		float ver = clamp(max(b.x, b.y) * 2.0 - 0.4, 0.0, 1.0);
 		r = mix(r, raam.x * raam.y * 0.8, ver);
+		if (deur.x > 0.0) {                    // geen raam achter de deur
+			vec2 raam_midden = (floor(f) + 0.5) * cel;
+			vec2 naast = abs(raam_midden - vec2(deur.x, deur.y + 1.2)) - (soort > 1.5 ? vec2(1.4, 1.9) : vec2(2.5, 2.4));
+			r *= step(0.0, max(naast.x, naast.y));
+		}
 		c = mix(c, glas, r * 0.85);
 		// 's Nachts brandt in een deel van de ramen licht (elk gebouw anders, door de muurkleur).
 		if (nacht > 0.01) {
@@ -50,6 +57,36 @@ void fragment() {
 			float brandt = mix(step(toeval, soort > 2.5 ? 1.0 : 0.42), 0.42, ver);
 			EMISSION = mix(vec3(1.0, 0.62, 0.25), vec3(0.95, 0.8, 0.55), fract(toeval * 7.0)) * r * brandt * nacht * 0.75;
 		}
+	}
+	if (deur.x > 0.0) {
+		vec2 q = vec2(UV.x - deur.x, UV.y - deur.y);            // meters vanaf het midden onderaan de deur
+		vec2 maat = deur.z > 1.5 ? vec2(1.15, 2.15) : deur.z > 0.5 ? vec2(2.6, 2.6) : vec2(4.2, 3.8);
+		float rand = deur.z > 0.5 ? 0.14 : 0.22;
+		vec2 b = fwidth(q);
+		vec2 kozijn = smoothstep(maat * vec2(0.5, 1.0) + rand + b, maat * vec2(0.5, 1.0) + rand - b, vec2(abs(q.x), q.y));
+		vec2 blad = smoothstep(maat * vec2(0.5, 1.0) + b, maat * vec2(0.5, 1.0) - b, vec2(abs(q.x), q.y));
+		float in_kozijn = kozijn.x * kozijn.y * step(-0.6, q.y);
+		float in_deur = blad.x * blad.y * step(0.0, q.y);
+		vec3 verf;
+		float ruit = 0.0;
+		if (deur.z > 1.5) {                                      // huisdeur: elke deur zijn eigen kleur
+			float k = fract(sin(dot(floor(COLOR.rgb * 61.0), vec3(12.9898, 78.233, 37.7))) * 43758.5453);
+			verf = k < 0.25 ? vec3(0.45, 0.04, 0.04) : k < 0.5 ? vec3(0.03, 0.13, 0.3) : k < 0.75 ? vec3(0.03, 0.2, 0.08) : vec3(0.22, 0.09, 0.03);
+			ruit = step(abs(q.x), 0.3) * step(1.35, q.y) * step(q.y, 1.85);
+			verf = mix(verf, vec3(0.9, 0.7, 0.2), step(length(q - vec2(0.42, 1.0)), 0.07));       // klink
+			verf *= 1.0 - 0.35 * step(abs(abs(q.x) - 0.3), 0.025) * step(0.25, q.y) * step(q.y, 1.1);
+		} else if (deur.z > 0.5) {                               // glazen dubbele deur
+			verf = vec3(0.09, 0.1, 0.12);
+			ruit = step(0.07, abs(q.x)) * step(abs(q.x), 1.2) * step(0.25, q.y) * step(q.y, 2.45);
+			ruit *= 1.0 - step(abs(abs(q.x) - 0.2), 0.035) * step(0.9, q.y) * step(q.y, 1.5);    // handgrepen
+		} else {                                                 // roldeur
+			verf = vec3(0.2, 0.22, 0.25) * (0.75 + 0.25 * step(0.12, fract(q.y / 0.4)));
+		}
+		verf = mix(verf, glas * 1.3, ruit);
+		c = mix(c, vec3(0.8), in_kozijn);
+		c = mix(c, verf, in_deur);
+		c = mix(c, vec3(0.35), kozijn.x * step(-0.6, q.y) * step(q.y, 0.0));                     // stoepje
+		EMISSION = mix(EMISSION, vec3(1.0, 0.75, 0.4) * ruit * nacht * 0.7, in_kozijn);
 	}
 	ALBEDO = mix(c, vec3(0.85, 0.89, 0.95), wit * sneeuw_dek * 0.92);
 	ROUGHNESS = 0.85;
@@ -126,7 +163,11 @@ func _blok(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw, plat_da
 	for o in [Vector2(-h.x, -h.y), Vector2(-h.x, h.y), Vector2(h.x, h.y), Vector2(h.x, -h.y)]:
 		hoeken.append(l.pos + (o as Vector2).rotated(l.hoek))
 	for i in 4:
-		m.muur(hoeken[i], hoeken[(i + 1) % 4], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN)
+		var u := 0.0
+		if g.deur and l == g.lagen[0] and (hoeken[i] + hoeken[(i + 1) % 4]).distance_to(g.deur.pos * 2.0) < 0.2:
+			u = hoeken[i].distance_to(g.deur.pos)
+		m.muur(hoeken[i], hoeken[(i + 1) % 4], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN,
+				0.0, false, Vector2.ZERO, u, 0.0 if u == 0.0 else g.deur.hoogte - g.basis)
 	if plat_dak:
 		m.vlak([_v3(hoeken[3], top), _v3(hoeken[2], top), _v3(hoeken[1], top), _v3(hoeken[0], top)], _dak_kleur(l, g))
 
@@ -137,9 +178,15 @@ func _cilinder(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw) -> 
 	for i in ROND_STUKKEN:
 		punten.append(l.pos + Vector2.from_angle(-i * TAU / ROND_STUKKEN) * r)
 	var omtrek := 0.0
+	var u := 0.0                                 # de deur kan breder zijn dan een van de 16 vlakken
+	if g.deur and l == g.lagen[0]:
+		for i in ROND_STUKKEN:
+			if (punten[i] + punten[(i + 1) % ROND_STUKKEN]).distance_to(g.deur.pos * 2.0) < 0.2:
+				u = (i + 0.5) * TAU * r / ROND_STUKKEN
 	var stuk := TAU * r / ROND_STUKKEN
 	for i in ROND_STUKKEN:
-		m.muur(punten[i], punten[(i + 1) % ROND_STUKKEN], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN, omtrek, true, l.pos)
+		m.muur(punten[i], punten[(i + 1) % ROND_STUKKEN], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN, omtrek, true, l.pos,
+				u if absf(omtrek + stuk * 0.5 - u) < stuk * 1.6 else 0.0, 0.0 if u == 0.0 else g.deur.hoogte - g.basis)
 		omtrek += stuk
 	var dak: Array[Vector3] = []
 	for i in range(ROND_STUKKEN - 1, -1, -1):
@@ -218,7 +265,7 @@ class _Bouwer:
 	## Een muur van a naar b (van buiten gezien van links naar rechts), van bodem tot top.
 	## UV = (meters langs de muur, meters boven de grond): daar tekent de shader de ramen op.
 	func muur(a: Vector2, b: Vector2, bodem: float, top: float, basis: float, kleur: Color, ramen: int,
-			u0 := 0.0, rond := false, midden := Vector2.ZERO) -> void:
+			u0 := 0.0, rond := false, midden := Vector2.ZERO, deur := 0.0, stoep := 0.0) -> void:
 		var i := punten.size()
 		var lengte := a.distance_to(b)
 		var n := (b - a).orthogonal().normalized() * -1.0
@@ -230,8 +277,8 @@ class _Bouwer:
 		punten.append_array([Vector3(a.x, bodem, a.y), Vector3(b.x, bodem, b.y), Vector3(b.x, top, b.y), Vector3(a.x, top, a.y)])
 		normalen.append_array([Vector3(na.x, 0, na.y), Vector3(nb.x, 0, nb.y), Vector3(nb.x, 0, nb.y), Vector3(na.x, 0, na.y)])
 		for k in 4:
-			kleuren.append(kleur)
-			uv2.append(Vector2(ramen, 0))
+			kleuren.append(Color(kleur, clampf(stoep / 8.0, 0.0, 1.0)))
+			uv2.append(Vector2(ramen, deur))
 		var v0 := bodem - basis
 		var v1 := top - basis
 		uv.append_array([Vector2(u0, v0), Vector2(u0 + lengte, v0), Vector2(u0 + lengte, v1), Vector2(u0, v1)])

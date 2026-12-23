@@ -14,10 +14,12 @@ const SPUIT_PRIJS := 60
 const PAPIEREN := 0.5               ## een gestolen auto op jouw naam zetten kost dit deel van de prijs
 const INRUIL := 0.4                 ## en dit krijg je als je hem verkoopt
 const EIGEN_KLEUR := Color(0.15, 0.65, 0.25)
+const TEAM_KLEUR := Color(0.2, 0.4, 0.8)
+const HUIS_TERUG := 0.8            ## verhuizen: dit deel van de prijs krijg je terug
 const TE_KOOP_KLEUR := Color(0.45, 0.45, 0.5)
 
 var voertuigen: Array[Auto] = []
-var huizen := {}                    ## id -> true
+var huizen := {}                    ## id -> welk poppetje er woont. De garages zijn van het hele team
 var _spel: Spel
 
 
@@ -26,21 +28,47 @@ func _init(spel: Spel) -> void:
 
 
 func van_mij(w: Winkels.Winkel) -> bool:
+	return huizen.get(w.id, "") == _spel.team.wie
+
+
+func verkocht(w: Winkels.Winkel) -> bool:
 	return huizen.has(w.id)
 
 
-func koop_huis(w: Winkels.Winkel) -> bool:
-	if van_mij(w) or not _spel.betaal(w.prijs):
+## Het huis van dit poppetje, of null.
+func huis_van(wie: String) -> Winkels.Winkel:
+	for w in _spel.winkels.winkels:
+		if w.soort == Winkels.Soort.HUIS and huizen.get(w.id, "") == wie:
+			return w
+	return null
+
+
+## Hier wil je weg: het huis staat weer te koop. Kan alleen als de auto's nog ergens passen.
+func verkoop_huis(w: Winkels.Winkel) -> bool:
+	if not kan_weg(w):
 		return false
-	huizen[w.id] = true
-	_kleur_huizen()
+	huizen.erase(w.id)
+	_spel.verdien(roundi(w.prijs * HUIS_TERUG), "huis verkocht")
+	kleur_huizen()
 	return true
 
 
-func _kleur_huizen() -> void:
+func kan_weg(w: Winkels.Winkel) -> bool:
+	return van_mij(w) and bezet() <= plekken() - w.garage
+
+
+func koop_huis(w: Winkels.Winkel) -> bool:
+	if verkocht(w) or huis_van(_spel.team.wie) or not _spel.betaal(w.prijs):
+		return false
+	huizen[w.id] = _spel.team.wie
+	kleur_huizen()
+	return true
+
+
+func kleur_huizen() -> void:
 	for w in _spel.winkels.winkels:
 		if w.soort == Winkels.Soort.HUIS:
-			w.kleur = EIGEN_KLEUR if van_mij(w) else TE_KOOP_KLEUR
+			w.kleur = EIGEN_KLEUR if van_mij(w) else TEAM_KLEUR if verkocht(w) else TE_KOOP_KLEUR
 	veranderd.emit()
 
 
@@ -54,7 +82,7 @@ static func heeft_garage_nodig(a: Auto) -> bool:
 func plekken() -> int:
 	var som := 0
 	for w in _spel.winkels.winkels:
-		if w.soort == Winkels.Soort.HUIS and van_mij(w):
+		if w.soort == Winkels.Soort.HUIS and verkocht(w):
 			som += w.garage
 	return som
 
@@ -173,15 +201,12 @@ static func auto_laad(d: Dictionary) -> Auto:
 
 
 func bewaar() -> Dictionary:
-	return {"huizen": huizen.keys(), "voertuigen": voertuigen.map(auto_bewaar), "auto": voertuigen.find(_spel.auto)}
+	return {"huizen": huizen.duplicate(), "voertuigen": voertuigen.map(auto_bewaar), "auto": voertuigen.find(_spel.auto)}
 
 
 ## Spel.auto bestaat al; is dat een eigen auto, dan maken we hem niet nog een keer.
 func begin(d: Dictionary) -> void:
-	huizen.clear()
 	voertuigen.clear()
-	for id: String in d.get("huizen", []):
-		huizen[id] = true
 	var lijst: Array = d.get("voertuigen", [])
 	for i in lijst.size():
 		if i == int(d.get("auto", -1)):
@@ -198,4 +223,17 @@ func begin(d: Dictionary) -> void:
 					_spel.wagenpark.verwijder(b)
 			_spel.wagenpark.voeg_toe(a)
 		voertuigen.append(a)
-	_kleur_huizen()
+
+
+## Wie woont waar? (Na Team.begin.) In oude vakken waren de huizen van iedereen: dan krijgt iedereen er een.
+func begin_huizen(d: Dictionary) -> void:
+	huizen.clear()
+	var oud: Variant = d.get("huizen", {})
+	if oud is Dictionary:
+		for id: String in oud:
+			huizen[id] = str(oud[id])
+	else:
+		var wachtrij: Array = [_spel.team.wie] + _spel.team.vrij.keys().filter(func(w): return w != _spel.team.wie)
+		for id: String in oud:
+			huizen[id] = _spel.team.wie if wachtrij.is_empty() else wachtrij.pop_front()
+	kleur_huizen()

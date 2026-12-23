@@ -16,6 +16,7 @@ const GROEN := 5
 const BRUIN := 6
 const GRIJS := 7
 const MAX := 24
+const HOOG := [0.75, 0.48, 0.3, 0.4, 0.5, 1.5, 1.0, 1.7, 0.83, 2.2]      ## per Dieren.Soort, van poot tot rug (m)
 const SHADER := """
 shader_type spatial;
 uniform vec3 palet[8] : source_color;
@@ -92,9 +93,15 @@ func _process(_dt: float) -> void:
 			b = b * Basis(Vector3.RIGHT, sin(pas) * 0.18 * minf(d.snelheid, 1.0))       # waggelen
 		elif vliegt:
 			b = b * Basis(Vector3.RIGHT, 0.25)                                             # schuin in de bocht
-		mm.set_instance_transform(n, Transform3D(b, Vector3(d.pos.x, d.hoogte, d.pos.y)))
+		var plek := Vector3(d.pos.x, d.hoogte, d.pos.y)
+		var rolt := d.staat == Dieren.Staat.ROL
+		if rolt:                                       # om zijn lengteas, met het midden van zijn lijf als draaipunt
+			var half: float = HOOG[d.soort] * 0.5 * d.maat
+			b = b * Basis(Vector3.RIGHT, d.rol)
+			plek += Vector3(0, half, 0) - b.y.normalized() * half
+		mm.set_instance_transform(n, Transform3D(b, plek))
 		mm.set_instance_color(n, d.kleur)
-		var uitslag := 0.75 if vliegt else 0.0 if d.snelheid < 0.1 else 0.35 + minf(d.snelheid / 6.0, 1.0) * 0.45
+		var uitslag := 0.75 if vliegt or rolt else 0.0 if d.snelheid < 0.1 else 0.35 + minf(d.snelheid / 6.0, 1.0) * 0.45
 		mm.set_instance_custom_data(n, Color(fposmod(pas, TAU), uitslag, 0.0 if vliegt else 1.0, 0.0))
 	for nr: int in _soorten:
 		var mi: MultiMeshInstance3D = _soorten[nr]

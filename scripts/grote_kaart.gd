@@ -75,7 +75,7 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(36, y + 70), "T", Color(0.75, 0.5, 0.0))
 	_tekst(Vector2(60, y + 76), "Treinstation", 17)
 	Minikaart.teken_letter(self, Vector2(36, y + 105), "W", Bezit.TE_KOOP_KLEUR)
-	_tekst(Vector2(60, y + 111), "Huis te koop (groen = van jou)", 17)
+	_tekst(Vector2(60, y + 111), "Huis te koop (groen: van jou, blauw: van je team)", 17)
 	Minikaart.teken_letter(self, hoek + spel.gezond.ziekenhuis_pos * schaal, "Z", Color(0.8, 0.1, 0.15))
 	Minikaart.teken_letter(self, hoek + Gevangenis.MIDDEN * schaal, "C", Color(0.3, 0.3, 0.33))
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))

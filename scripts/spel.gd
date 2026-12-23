@@ -105,6 +105,7 @@ func _init() -> void:
 	gadgets = Gadgets.new(self)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
+	team.gewisseld.connect(bezit.kleur_huizen)      # elk poppetje heeft zijn eigen huis
 	speler = team.maak("tim")
 	kraak = Kraak.new(self)
 	missies = Missies.new(self)
@@ -394,6 +395,10 @@ func betaal(bedrag: int) -> bool:
 
 ## Het vrije plekje rond een gebouw dat het dichtst bij de straat ligt.
 func voordeur(g: Gebouwen.Gebouw) -> Vector2:
+	if g.deur:
+		var stoep := g.deur.pos + g.deur.naar * 1.1
+		if natuur.botsing(stoep, 0.6, g.deur.hoogte) == Vector2.ZERO:
+			return stoep
 	var beste := g.pos
 	var kortst := INF
 	var l := g.lagen[0]
@@ -490,6 +495,7 @@ func begin(d: Dictionary) -> void:
 	_laatste_hoogte = auto.hoogte
 	politie.laatst_gezien = auto.pos
 	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
+	bezit.begin_huizen(d.get("bezit", {}))
 	geld = int(d.get("geld", START_GELD))
 	geheim = clampi(int(d.get("geheim", 0)), 0, 2)
 	geheim_veranderd.emit()

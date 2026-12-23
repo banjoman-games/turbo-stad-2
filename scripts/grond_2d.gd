@@ -387,6 +387,14 @@ func _gebouw_arrays(c: Vector2i) -> Array:
 				continue                        # staat op een ander dak
 			var hoog := (g.lagen[-1].top if getrapt else l.top) - g.basis
 			_veelhoek(s_punten, s_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * minf(hoog * 0.3, 14.0))), schaduw)
+		if g.deur:                              # van bovenaf zie je alleen de mat voor de deur
+			var mat := Gebouwen.Laag.new()
+			mat.hoek = g.deur.naar.angle()
+			mat.maat = Vector2(1.5, g.deur.maat.x + 0.3)
+			mat.pos = g.deur.pos + g.deur.naar * 0.75
+			_veelhoek(d_punten, d_kleuren, _omtrek(mat, 0.0), Color(0.68, 0.68, 0.66))
+			mat.maat = Vector2(0.55, g.deur.maat.x - 0.1)
+			_veelhoek(d_punten, d_kleuren, _omtrek(mat, 0.0), Color(0.5, 0.22, 0.14))
 		if g.vorm == Gebouwen.Vorm.HUIS:
 			_puntdak_2d(d_punten, d_kleuren, g)
 			continue

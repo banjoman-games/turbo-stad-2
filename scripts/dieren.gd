@@ -2,12 +2,13 @@ class_name Dieren
 extends RefCounted
 ## Alle dieren. Net als de voetgangers bestaan ze alleen in de buurt van de speler. Welke dieren je
 ## tegenkomt hangt af van de plek: honden in de stad, koeien in de wei, pinguïns in Brrrland.
-## Een dier raakt nooit gewond: het springt altijd op tijd weg (en een koe houdt je auto tegen!).
+## Rijd je een dier aan, dan rolt het om, ligt het even te spartelen en staat het weer op: het raakt nooit
+## gewond. Vaak springt het nog op tijd weg. Een koe houdt je auto flink tegen!
 
 signal geaaid(d: Dier)
 
 enum Soort {HOND, KAT, DUIF, EEND, MEEUW, KOE, SCHAAP, HERT, PINGUIN, KAMEEL}
-enum Staat {RUST, LOOP, VLUCHT, VLIEG, VOLG}
+enum Staat {RUST, LOOP, VLUCHT, VLIEG, VOLG, ROL}
 
 ## loop/ren = snelheid (m/s), bang = zo dichtbij mag een poppetje komen (0 = niet bang), groep = zoveel bij elkaar,
 ## zwaar = zoveel vaart verlies je bij een botsing (0..1), aai = wat je leest als je hem aait.
@@ -36,6 +37,10 @@ const GEGEVENS := {
 const CONTROLE := 8                 ## botsen en grondhoogte: elke 8e tik, om de beurt
 const VOLG_TIJD := 40.0             ## zo lang loopt een geaaide hond met je mee (s)
 const AAI_AFSTAND := 1.9
+const SCHRIKT_OP_TIJD := 0.4        ## deze kans heeft een dier om voor je auto weg te springen
+const ROL_TIJD := 0.9               ## omrollen, en daarna liggen tot LIG_TIJD, en opstaan tot STA_TIJD (s)
+const LIG_TIJD := 2.6
+const STA_TIJD := 3.0
 
 class Dier:
 	var soort: int
@@ -54,6 +59,11 @@ class Dier:
 	var kleur := Color.WHITE
 	var roep := ""
 	var roep_tijd := 0.0
+	var rol := 0.0                  ## gerold om zijn lengteas (PI = op zijn rug)
+	var rol_tijd := 0.0
+	var worp := Vector2.ZERO        ## zo vliegt hij weg na een aanrijding (m/s)
+	var blijft := 0.0               ## > 0: verstijfd van schrik, hij springt niet meer weg
+	var vriend := 0.0               ## zo lang liep hij nog met je mee
 	var vast := false               ## hoort bij een missie: verdwijnt niet als je ver weg bent
 
 	func in_lucht() -> bool:
@@ -65,6 +75,7 @@ var afstand := 90.0
 var _spel: Spel
 var _rng := RandomNumberGenerator.new()
 var _teller := 0
+var _oeps := 0.0                    ## even geen nieuwe melding over omgerolde dieren
 
 
 func _init(spel: Spel) -> void:
@@ -83,6 +94,7 @@ func opnieuw() -> void:
 
 func tik(dt: float) -> void:
 	_teller += 1
+	_oeps -= dt
 	var p := _spel.speler_pos()
 	if _teller % 12 == 0:
 		for i in range(lijst.size() - 1, -1, -1):
@@ -181,12 +193,16 @@ func _wat_leeft_hier(p: Vector2) -> int:
 func _tik_een(d: Dier, dt: float, controle: bool) -> void:
 	var g: Dictionary = GEGEVENS[d.soort]
 	d.tijd -= dt
+	d.blijft -= dt
 	if d.roep != "":
 		d.roep_tijd -= dt
 		if d.roep_tijd <= 0.0:
 			d.roep = ""
 	if d.staat == Staat.VLIEG:
 		_vlieg(d, dt)
+		return
+	if d.staat == Staat.ROL:
+		_rol(d, dt)
 		return
 	if d.soort == Soort.DUIF and d.staat == Staat.VLUCHT:
 		_stijg_op(d)
@@ -260,7 +276,7 @@ func _controleer(d: Dier) -> void:
 
 
 func _schrik(d: Dier, kant: float) -> void:
-	if d.staat == Staat.VLUCHT or d.staat == Staat.VLIEG:
+	if d.staat in [Staat.VLUCHT, Staat.VLIEG, Staat.ROL]:
 		return
 	d.staat = Staat.VLUCHT
 	d.tijd = _rng.randf_range(1.5, 3.0)
@@ -331,7 +347,7 @@ func _auto_gevaar(a: Auto) -> void:
 		return
 	var voor := a.vooruit() * signf(a.snelheid)
 	for d in lijst:
-		if d.staat == Staat.VLIEG:
+		if d.staat == Staat.VLIEG or d.staat == Staat.ROL:
 			continue
 		var weg := d.pos - a.pos
 		if weg.length_squared() > 2500.0 or absf(d.hoogte - a.hoogte) > 2.0:
@@ -339,21 +355,71 @@ func _auto_gevaar(a: Auto) -> void:
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())
 		var kant := voor.orthogonal() * (1.0 if opzij >= 0.0 else -1.0)
-		if vooruit > 0.0 and vooruit < v * 0.9 + 3.0 and absf(opzij) < a.breedte * 0.5 + 2.2:
-			_schrik(d, kant.angle())
+		if vooruit > 0.0 and vooruit < v * 0.9 + 3.0 and absf(opzij) < a.breedte * 0.5 + 2.2 and d.blijft <= 0.0 and d.staat != Staat.VLUCHT:
+			if _rng.randf() < SCHRIKT_OP_TIJD:
+				_schrik(d, kant.angle())
+			else:
+				d.blijft = 1.5                         # hij staat je met grote ogen aan te kijken
 		if d.staat != Staat.VLIEG and Spel._van_auto_af(a, d.pos).length() < 0.5:
-			# Op het laatste nippertje: hop, opzij. Een groot dier houdt je wel flink tegen.
-			d.pos = a.pos + voor * vooruit + kant * (a.breedte * 0.5 + 0.8)
-			d.doel = kant.angle()
-			d.hoek = d.doel
-			d.staat = Staat.VLUCHT
-			d.tijd = 2.5
-			d.snelheid = GEGEVENS[d.soort].ren
-			d.vz = 3.5
-			a.snelheid *= 1.0 - GEGEVENS[d.soort].zwaar
-			_praat(d, 1.0)
-			if d.soort != Soort.EEND:
-				_controleer(d)
+			_rijd_om(d, a, voor, kant, v)
+
+
+## Boem, omver! Klein vliegt verder dan groot.
+func _rijd_om(d: Dier, a: Auto, voor: Vector2, kant: Vector2, v: float) -> void:
+	var g: Dictionary = GEGEVENS[d.soort]
+	d.vriend = d.tijd if d.staat == Staat.VOLG else 0.0
+	d.staat = Staat.ROL
+	d.rol_tijd = 0.0
+	d.worp = voor * clampf(v * (0.9 - 0.4 * g.zwaar), 3.0, 14.0) + kant * 2.5
+	d.vz = clampf(2.0 + v * 0.12, 2.5, 5.5)
+	d.snelheid = 0.0
+	a.snelheid *= 1.0 - g.zwaar
+	_praat(d, 1.0)
+	_spel.geluid.emit("klap", d.pos, 0.2 + 0.4 * g.zwaar)
+	if _oeps <= 0.0:
+		_oeps = 8.0
+		_spel.melding.emit("Oeps! De %s rolt om, maar staat zo weer op" % g.naam)
+
+
+## Omrollen, op zijn rug spartelen, en hup: weer overeind.
+func _rol(d: Dier, dt: float) -> void:
+	d.rol_tijd += dt
+	var t := d.rol_tijd
+	if d.worp != Vector2.ZERO:
+		var oud := d.pos
+		d.pos += d.worp * dt
+		d.worp = d.worp.move_toward(Vector2.ZERO, 9.0 * dt)
+		var h := _spel.terrein.hoogte(d.pos)
+		var nat := h > -0.25 if d.soort == Soort.EEND else h < 0.3
+		if nat or _spel.gebouwen.botsing(d.pos, 0.4, h) != Vector2.ZERO or _spel.natuur.botsing(d.pos, 0.3, h) != Vector2.ZERO:
+			d.pos = oud
+			d.worp = Vector2.ZERO
+		else:
+			d.grond = maxf(0.0, h)
+	d.vz -= 12.0 * dt
+	d.hoogte = maxf(d.grond, d.hoogte + d.vz * dt)
+	if d.hoogte <= d.grond:
+		d.vz = 0.0
+	if t < ROL_TIJD:
+		d.rol = ease(t / ROL_TIJD, 0.6) * PI * 3.0
+	elif t < LIG_TIJD:
+		d.rol = PI * 3.0 + sin(t * 11.0) * 0.12
+		d.stap += dt * 2.2
+		if d.roep == "":
+			d.roep = "★ ★ ★"
+			d.roep_tijd = LIG_TIJD - t
+	elif t < STA_TIJD:
+		d.rol = PI * (3.0 + (t - LIG_TIJD) / (STA_TIJD - LIG_TIJD))
+	else:
+		d.rol = 0.0
+		d.thuis = d.pos
+		if d.vriend > 0.0:                         # een hond neemt je niets kwalijk
+			d.staat = Staat.VOLG
+			d.tijd = d.vriend
+		else:
+			d.staat = Staat.RUST
+			_schrik(d, (d.pos - _spel.speler_pos()).angle())
+		_praat(d, 0.6)
 
 
 # ---------------------------------------------------------------- aaien
@@ -366,7 +432,7 @@ func aaibaar() -> Dier:
 	var beste_d := AAI_AFSTAND
 	for d in lijst:
 		var ver := d.pos.distance_to(_spel.speler.pos)
-		if ver < beste_d and GEGEVENS[d.soort].has("aai") and d.staat != Staat.VLUCHT and absf(d.hoogte - _spel.speler.hoogte) < 1.0:
+		if ver < beste_d and GEGEVENS[d.soort].has("aai") and d.staat != Staat.VLUCHT and d.staat != Staat.ROL and absf(d.hoogte - _spel.speler.hoogte) < 1.0:
 			beste = d
 			beste_d = ver
 	return beste

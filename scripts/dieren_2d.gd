@@ -53,7 +53,8 @@ func _teken(op: Node2D, vliegend: bool) -> void:
 func _teken_dier(op: Node2D, d: Dieren.Dier, p: Vector2) -> void:
 	var k := d.kleur
 	var zwaai := sin(d.stap * 6.0) * minf(d.snelheid, 1.0)
-	op.draw_set_transform(p, d.hoek, Vector2.ONE * d.maat)
+	var plat := cos(d.rol) if absf(cos(d.rol)) > 0.3 else 0.3        # bij het omrollen zie je hem op zijn kant
+	op.draw_set_transform(p, d.hoek, Vector2(1.0, plat) * d.maat)
 	match d.soort:
 		Dieren.Soort.HOND:
 			op.draw_line(Vector2(-3.5, 0), Vector2(-6.5, zwaai * 1.6), k, 1.0)

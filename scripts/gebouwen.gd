@@ -29,6 +29,13 @@ class Laag:
 	var top: float          ## bovenkant: hier botst de auto tegen, of landt hij op
 	var kleur := Color(0, 0, 0, 0)   ## doorzichtig = de kleur van het gebouw
 
+## De voordeur: aan de kant van de straat. Getekend door de shader van Gebouwen3D.
+class Deur:
+	var pos: Vector2        ## midden van de deur, op de muur
+	var naar: Vector2       ## naar buiten
+	var hoogte: float       ## van de stoep
+	var maat: Vector2       ## breed, hoog
+
 class Gebouw:
 	var pos: Vector2
 	var hoek: float
@@ -39,6 +46,7 @@ class Gebouw:
 	var kleur: Color
 	var dak_kleur: Color
 	var ramen: int
+	var deur: Deur          ## null = geen deur (tank, kraan, piramide...)
 	var nok := 0.0          ## alleen HUIS: hoe hoog het puntdak boven de muren uitsteekt
 
 var gebouwen: Array[Gebouw] = []
@@ -84,9 +92,38 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 		for l in g.lagen:
 			_in_rooster(l)
 	_bezet = PackedByteArray()   # niet meer nodig
+	for g in gebouwen:
+		_maak_deur(g)
 	spoor = Spoor.new(terrein, wegen)
 	for l in spoor.lagen:
 		_in_rooster(l)
+
+
+func _maak_deur(g: Gebouw) -> void:
+	if not (g.soort in [Soort.HOOGBOUW, Soort.FLAT, Soort.HUIS, Soort.BOERDERIJ, Soort.FABRIEK, Soort.LOODS] or g.ramen == Ramen.HUIS):
+		return
+	var l := g.lagen[0]
+	var beste := INF
+	for i in 16 if l.rond else 4:
+		var richting := Vector2.from_angle(l.hoek + PI * 0.5 + i * TAU / 4.0)
+		var diep := l.maat.y if i % 2 == 0 else l.maat.x
+		if l.rond:                                  # midden op een van de 16 vlakken van de cilinder
+			richting = Vector2.from_angle((i + 0.5) * TAU / 16.0)
+			diep = l.maat.x * cos(PI / 16.0)
+		var p := l.pos + richting * diep * 0.5
+		var stoep := p + richting * 1.1
+		var d := minf(_wegen.afstand_tot_weg(stoep), 80.0) + (0.0 if l.rond or i % 2 == 0 else 1.5)
+		if d >= beste or d < 1.0 or not vrij(stoep, 0.7):
+			continue
+		beste = d
+		g.deur = Deur.new()
+		g.deur.pos = p
+		g.deur.naar = richting
+	if g.deur == null:
+		return
+	var q := g.deur.pos + g.deur.naar * 0.5
+	g.deur.hoogte = maxf(_terrein.bereken(q.x, q.y), g.basis)
+	g.deur.maat = Vector2(1.15, 2.15) if g.ramen == Ramen.HUIS else Vector2(4.2, 3.8) if g.soort == Soort.LOODS else Vector2(2.6, 2.6)
 
 
 func _in_rooster(l: Laag) -> void:

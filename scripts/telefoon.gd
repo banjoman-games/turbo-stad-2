@@ -276,6 +276,8 @@ func _blad_lid(id: String) -> void:
 	else:
 		_nieuw_blad(spel.team.naam(id), _blad_team)
 		_tekst(Team.LEDEN[id].talent, 19)
+		var huis := spel.bezit.huis_van(id)
+		_tekst("Woont in: %s" % huis.naam if huis else "Heeft nog geen huis (W op de kaart)", 17, Color(0.65, 0.85, 1.0))
 		if id == spel.team.wie:
 			_tekst("Hiermee speel je nu.", 17, Color(0.6, 0.95, 0.6))
 		else:
