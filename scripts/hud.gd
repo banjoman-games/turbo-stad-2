@@ -204,7 +204,11 @@ func _process(dt: float) -> void:
 		var w := spel.winkels.bij(spel.speler.pos)
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
-		if spel.gevangenis.zit:
+		if spel.speler.parachute:
+			tekst = "Parachute   nog %d m" % roundi(spel.gadgets.ruimte())
+		elif spel.gadgets.kan_openen():
+			tekst = "%d m   %s" % [roundi(spel.gadgets.ruimte()), "E = parachute" if spel.gadgets.aantal("parachute") > 0 else "geen parachute!"]
+		elif spel.gevangenis.zit:
 			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (€ %d)" % spel.gevangenis.borg()
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \

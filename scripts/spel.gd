@@ -59,6 +59,7 @@ var bezit: Bezit
 var team: Team
 var gevangenis: Gevangenis
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
+var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
@@ -100,6 +101,7 @@ func _init() -> void:
 	gevangenis = Gevangenis.new(self)
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
+	gadgets = Gadgets.new(self)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
 	speler = team.maak("tim")
@@ -203,6 +205,9 @@ func _physics_process(dt: float) -> void:
 		speeltijd += dt
 	if mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
+	if mag_sturen() and Input.is_action_just_pressed("gadget"):
+		gadgets.gebruik()
+	gadgets.tik(dt)
 	team.tik(dt)
 	_tik_auto(dt)
 	wagenpark.verplaatst(auto)
@@ -240,7 +245,7 @@ func _physics_process(dt: float) -> void:
 	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = trein == null and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
-	in_bosje = in_bosje or (trein == null and team.onzichtbaar())
+	in_bosje = in_bosje or (trein == null and (team.onzichtbaar() or gadgets.in_rook(p)))
 
 
 ## Ben je op het geheime eiland, of zelfs bij de schatkist?
@@ -308,6 +313,7 @@ func zet_neer(p: Vector2, hoek: float) -> void:
 	speler.snelheid = 0.0
 	speler.vz = 0.0
 	speler.in_lucht = false
+	speler.parachute = false
 	zoek_zichtbare()
 	verplaatst.emit()
 
@@ -345,6 +351,7 @@ func reis(land: int) -> void:
 	speler.snelheid = 0.0
 	speler.vz = 0.0
 	speler.in_lucht = false
+	speler.parachute = false
 	klimaat.uur += REISTIJD
 	if klimaat.uur >= 24.0:
 		klimaat.uur -= 24.0
@@ -414,6 +421,7 @@ func bewaar() -> Dictionary:
 		"geld": geld,
 		"leven": gezond.leven,
 		"gevangenis": gevangenis.bewaar(),
+		"gadgets": gadgets.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"missiepunt": missies.verder.duplicate(),
@@ -492,8 +500,11 @@ func begin(d: Dictionary) -> void:
 		speler.pos = Vector2(s[0], s[1])
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
+		if Terrein.is_water(speler.hoogte):          # bewaard terwijl je boven zee viel
+			_spoel_aan()
 	kraak.uit_de_grot()
 	gevangenis.begin(d.get("gevangenis", {}))
+	gadgets.begin(d.get("gadgets", {}))
 	klimaat.land = VerreLanden.van(speler_pos())
 	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
@@ -564,6 +575,12 @@ func wissel_in_uit() -> void:
 	if trein:
 		_verlaat_trein()
 		return
+	if te_voet and speler.in_lucht:
+		gadgets.open_parachute()
+		return
+	if not te_voet and auto.vliegt and auto.in_lucht:
+		_spring()
+		return
 	var klaar := spoor.instap(speler.pos, speler.hoogte) if te_voet else null
 	if klaar:
 		_neem_trein(klaar)
@@ -585,7 +602,7 @@ func wissel_in_uit() -> void:
 		elif dier:
 			dieren.aai(dier)
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
-		melding.emit("Eerst landen!" if auto.vliegt and auto.in_lucht else "Eerst stoppen!")
+		melding.emit("Eerst stoppen!")
 	else:
 		_stap_uit()
 
@@ -652,10 +669,70 @@ func _stap_uit(netjes := true) -> void:
 	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
 
+## Uit een vliegtuig of heli springen kan altijd. Het toestel zakt daarna vanzelf naar de grond.
+func _spring() -> void:
+	var opzij := auto.rechts() * (auto.breedte * 0.5 + 1.5)
+	for p: Vector2 in [auto.pos - opzij, auto.pos + opzij, auto.pos - auto.vooruit() * (auto.lengte * 0.5 + 1.5)]:
+		if _duw_speler(p, auto.hoogte) != Vector2.ZERO:
+			continue
+		speler.pos = p
+		speler.hoogte = auto.hoogte
+		speler.hoek = auto.hoek
+		speler.snelheid = auto.snelheid * 0.6
+		speler.vz = minf(auto.vz, 0.0)
+		speler.in_lucht = true
+		speler.parachute = false
+		te_voet = true
+		geluid.emit("deur", p, 0.6)
+		if gadgets.ruimte() > 15.0:
+			melding.emit("Geronimo!" if gadgets.aantal("parachute") > 0 else "Geronimo! O jee... geen parachute!")
+		return
+	melding.emit("Hier kun je er niet uit")
+
+
+## In zee gevallen: je spoelt aan op het dichtstbijzijnde strand.
+func _spoel_aan() -> void:
+	var grens := VerreLanden.GEBIED[VerreLanden.van(speler.pos)].grow(-10.0)
+	var r := 3.0
+	while r < 2600.0:
+		for i in 24:
+			var p := speler.pos + Vector2.from_angle(i * TAU / 24.0) * r
+			if not grens.has_point(p):
+				continue
+			var h := terrein.bereken(p.x, p.y)
+			if h > 0.6 and not Eilanden.is_lava(p, h) and _duw_speler(p, h) == Vector2.ZERO:
+				zet_neer(p, (p - speler.pos).angle())
+				return
+		r += maxf(3.0, r * 0.06)
+	zet_neer(_laatste_land, 0.0)
+
+
+## De voeten raken iets na een val van v m/s.
+func _speler_landt(g: float, v: float) -> void:
+	var zacht := speler.parachute
+	speler.parachute = false
+	if Terrein.is_water(g):
+		geluid.emit("plons", speler.pos, 0.8)
+		_spoel_aan()
+		melding.emit("Plons! Je spoelt aan op het strand")
+		gezond.val(v * 0.6)                        # water is zachter dan straat
+	elif Eilanden.is_lava(speler.pos, g):
+		_spoel_aan()
+		melding.emit("Au, heet! Dat was lava")
+		gezond.pijn(40.0)
+	elif zacht:
+		speler.snelheid = minf(speler.snelheid, 3.0)
+		geluid.emit("landing", speler.pos, 0.3)
+		melding.emit("Zachte landing!")
+	else:
+		gezond.val(v - (Gadgets.VEREN_HULP if gadgets.draagt("veren") else 0.0))
+
+
 func _tik_speler(dt: float) -> void:
 	var s := speler
 	var oud := s.pos
 	if s.in_lucht:
+		gadgets.tik_lucht(s, dt)
 		s.pos += s.vooruit() * s.snelheid * dt
 	else:
 		var rennen := mag_sturen() and Input.is_action_pressed("turbo")
@@ -673,19 +750,22 @@ func _tik_speler(dt: float) -> void:
 
 	var g := grond_onder(s.pos, s.hoogte)
 	# Zwemmen kan niet, en in een hoek geklemd kom je nooit door een muur.
-	if Terrein.is_water(g) or Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
+	if not s.in_lucht and (Terrein.is_water(g) or Eilanden.is_lava(s.pos, g)) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
 		g = grond_onder(oud, s.hoogte)
-	if s.in_lucht or g < s.hoogte - 0.6:       # van een dak gestapt
-		s.vz -= LUCHT_ZWAARTEKRACHT * dt
-		s.hoogte += s.vz * dt
-		s.in_lucht = s.hoogte > g
-	if not s.in_lucht:
+	if not s.in_lucht and g >= s.hoogte - 0.6:
 		s.hoogte = g
-		var v := -s.vz
 		s.vz = 0.0
-		gezond.val(v)
+		return
+	s.in_lucht = true                          # van een dak gestapt, gesprongen of omver
+	s.hoogte += s.vz * dt
+	if s.hoogte <= maxf(g, Terrein.WATER) and s.vz <= 0.0:
+		var v := -s.vz
+		s.in_lucht = false
+		s.hoogte = g
+		s.vz = 0.0
+		_speler_landt(g, v)
 
 
 ## Bas rent tegen een stilstaande auto: die schuift opzij. Een bus gaat maar langzaam.
@@ -862,7 +942,9 @@ func _tik_auto(dt: float) -> void:
 			auto.zijslip = 0.0
 			auto.turbo_actief = false
 			return                             # geparkeerd: niets te doen
-	elif mag_sturen():
+	if te_voet and auto.vliegt and auto.in_lucht:
+		stijgen = -0.7                         # je bent eruit gesprongen: hij landt vanzelf
+	elif not te_voet and mag_sturen():
 		gas = Input.get_action_strength("gas")
 		rem = Input.get_action_strength("rem")
 		sturen = Input.get_axis("links", "rechts")
@@ -1001,6 +1083,11 @@ func _land(grond: float) -> void:
 		var ver := auto.pos.distance_to(_laatste_land) > 60.0
 		auto.pos = _laatste_land
 		auto.hoogte = grond_onder(auto.pos, _laatste_hoogte)
+		if te_voet:                                # hij viel zonder jou in zee: niets van te merken
+			auto.snelheid = 0.0
+			auto.zijslip = 0.0
+			wagenpark.verplaatst(auto)
+			return
 		if ver:
 			wagenpark.verplaatst(auto)
 			zoek_zichtbare()

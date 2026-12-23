@@ -84,6 +84,8 @@ def effecten():
         a = int(start * SR)
         x[a:a + len(n)] += n[:len(x) - a]
     bewaar("geld", x, 0.5)
+    t = tijd(0.4)                            # springschoenen: BOING
+    bewaar("boing", np.sin(2 * np.pi * (180 * t + 420 * t * t) + 2.5 * np.sin(2 * np.pi * 22 * t)) * uitsterven(0.4, 7), 0.6)
     bewaar("klik", np.sin(2 * np.pi * 880 * tijd(0.06)) * uitsterven(0.06, 60), 0.4)
 
     x = np.zeros(int(1.8 * SR))

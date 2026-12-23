@@ -81,6 +81,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var gadgets := Gadgets2D.new()
+	gadgets.name = "Gadgets"
+	add_child(gadgets)
+	gadgets.start(spel)
 	var cellen := Gevangenis2D.new()
 	cellen.name = "Gevangenis"
 	add_child(cellen)
@@ -161,9 +165,12 @@ func _process(dt: float) -> void:
 		_speler_node.position = spel.speler.pos * PX
 		_speler_node.rotation = spel.speler.hoek
 		_speler_node.queue_redraw()
+		var hoog := spel.gadgets.ruimte() if spel.speler.in_lucht else 0.0
+		_speler_node.scale = Vector2.ONE * (1.0 + minf(hoog, 40.0) * 0.02)
+		_speler_node.z_index = 1 if hoog > 4.0 else 0
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (0.85 if spel.trein else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (0.85 if spel.trein else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
 	_grond.focus = _camera.position / PX

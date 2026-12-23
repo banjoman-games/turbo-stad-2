@@ -7,6 +7,9 @@ const PAS := 2.6              ## hoe snel de benen gaan per gelopen meter
 var pop: Poppetje
 var op: Node3D                ## de fiets of scooter waar hij op zit (of null)
 var op_auto: Auto
+const SCHERM := [Color(0.95, 0.3, 0.2), Color(1.0, 0.9, 0.75)]     ## de banen van de parachute
+var _scherm: MeshInstance3D
+var _wielen: Array[Node3D] = []
 var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
@@ -76,6 +79,7 @@ func _maak_haar(p: Poppetje) -> void:
 func _process(dt: float) -> void:
 	if pop == null or not visible:
 		return
+	_toon_gadgets()
 	if op:
 		_zit(dt)
 		return
@@ -89,7 +93,55 @@ func _process(dt: float) -> void:
 	for i in 2:
 		var kant := 1.0 if i == 0 else -1.0
 		_benen[i].rotation.z = zwaai * kant
-		_armen[i].rotation.z = -zwaai * kant
+		_armen[i].rotation.z = 2.7 if pop.parachute else -zwaai * kant       # hangen aan de touwen
+
+
+## De parachute en de wieltjes worden pas gemaakt als je ze voor het eerst gebruikt.
+func _toon_gadgets() -> void:
+	if pop.parachute and _scherm == null:
+		_scherm = _maak_scherm()
+		add_child(_scherm)
+	if _scherm:
+		_scherm.visible = pop.parachute and op == null
+	if pop.schaatsen and _wielen.is_empty():
+		for been in _benen:
+			var w := Node3D.new()
+			been.add_child(w)
+			for x: float in [-0.06, 0.05, 0.16]:
+				_blok(w, Vector3(0.08, 0.08, 0.06), Vector3(x, -0.86, 0), Color(0.95, 0.3, 0.55))
+			_wielen.append(w)
+	for w in _wielen:
+		w.visible = pop.schaatsen
+
+
+## Een bol scherm van acht banen, met touwen naar de schouders.
+func _maak_scherm() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ringen := [[0.15, 5.3], [1.3, 5.0], [2.2, 4.2], [2.5, 3.4]]          # [straal, hoogte]
+	var punt := func(r: int, i: int) -> Vector3:
+		var h := (i - 0.5) * TAU / 8.0
+		return Vector3(cos(h) * ringen[r][0], ringen[r][1], sin(h) * ringen[r][0])
+	for i in 8:
+		for r in 3:
+			st.set_color(SCHERM[i % 2].darkened(r * 0.07))
+			for p: Array in [[r, i], [r + 1, i], [r + 1, i + 1], [r, i], [r + 1, i + 1], [r, i + 1]]:
+				st.add_vertex(punt.call(p[0], p[1]))
+		var rand: Vector3 = punt.call(3, i)
+		var schouder := Vector3(0, 1.5, 0.3 * signf(rand.z))
+		var dik := Vector3(0.02, 0, 0.02)
+		st.set_color(Color(0.25, 0.25, 0.3))
+		for v: Vector3 in [rand - dik, rand + dik, schouder]:
+			st.add_vertex(v)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	return mi
 
 
 ## Op de fiets (trappen) of scooter (benen naar voren), handen aan het stuur.

@@ -104,6 +104,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var gadgets := Gadgets3D.new()
+	gadgets.name = "Gadgets"
+	add_child(gadgets)
+	gadgets.start(spel)
 	var cellen := Gevangenis3D.new()
 	cellen.name = "Gevangenis"
 	add_child(cellen)
@@ -281,8 +285,9 @@ func _process(dt: float) -> void:
 	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.
 	# Te voet hangt de camera dichterbij en lager.
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
-	var normaal := 20.0 if spel.trein else 4.5 if spel.te_voet else 9.0 + groot * 0.9
-	var omhoog := 7.0 if spel.trein else 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	var zweeft := spel.te_voet and spel.speler.parachute
+	var normaal := 20.0 if spel.trein else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
+	var omhoog := 7.0 if spel.trein else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
 	for i in range(2, int(normaal * 2.0) + 1):

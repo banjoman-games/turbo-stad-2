@@ -53,7 +53,7 @@ func _draw() -> void:
 	var y := 285.0
 	var gehad := {}
 	for w in spel.winkels.winkels:
-		if w.soort >= Winkels.Soort.VLIEGZAAK:            # die staan bij de V en de H
+		if w.soort >= Winkels.Soort.VLIEGZAAK and w.soort != Winkels.Soort.GADGETS:            # die staan bij de V en de H
 			continue
 		if w.soort >= Winkels.Soort.SPORTSCHOOL:
 			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)

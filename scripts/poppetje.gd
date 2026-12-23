@@ -30,6 +30,11 @@ var shirt := Color(0.95, 0.75, 0.1)
 var broek := Color(0.2, 0.3, 0.6)
 const KAPSELS := ["Kort", "Lang", "Hanenkam", "Krullen", "Pet", "Kaal"]
 var kapsel := 0
+# Gadgets (Gadgets zet deze)
+var parachute := false          ## hij hangt aan een open parachute
+var schaatsen := false
+var wiel_factor := 1.0          ## zoveel harder ga je op je rolschaatsen
+
 var conditie := 0               ## 0..5, van de sportschool
 
 
@@ -58,7 +63,7 @@ func vooruit() -> Vector2:
 ## 3D: de camera hangt achter je. Links/rechts draait, vooruit/achteruit loopt.
 func tik_draaien(dt: float, voor: float, sturen: float, rennen: bool) -> void:
 	hoek = wrapf(hoek + sturen * draai_snelheid * dt, -PI, PI)
-	var doel := voor * (ren_snelheid if rennen else loop_snelheid)
+	var doel := voor * wiel_factor * (ren_snelheid if rennen else loop_snelheid)
 	_loop(dt, doel if voor > 0.0 else voor * loop_snelheid * 0.7)
 
 
@@ -67,7 +72,7 @@ func tik_richting(dt: float, richting: Vector2, rennen: bool) -> void:
 	var kracht := minf(richting.length(), 1.0)
 	if kracht > 0.05:
 		hoek = rotate_toward(hoek, richting.angle(), 14.0 * dt)
-	_loop(dt, kracht * (ren_snelheid if rennen else loop_snelheid))
+	_loop(dt, kracht * wiel_factor * (ren_snelheid if rennen else loop_snelheid))
 
 
 func _loop(dt: float, doel: float) -> void:

@@ -120,6 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+var _gadget := 0                    ## welke er bij Gekke Gerrit in beeld is
 var _vol := false                  ## "Laat klaarzetten" lukte net niet
 
 func _vul() -> void:
@@ -162,6 +163,8 @@ func _vul() -> void:
 			_vul_speciaal([Auto.Soort.BOOT], func(v): return v.vaart)
 		Winkels.Soort.TICKETS:
 			_vul_tickets()
+		Winkels.Soort.GADGETS:
+			_vul_gadgets()
 	_tekst("Je hebt € %d" % spel.geld)
 	_uitgang = _knop("Naar buiten", sluit)
 	_kies_knop.call_deferred()
@@ -243,6 +246,33 @@ func _vul_tickets() -> void:
 		knop.disabled = spel.geld < prijs
 		if _koop == _leeg and not knop.disabled:
 			_koop = knop
+
+
+## Bladeren door de gadgets van Gekke Gerrit.
+func _vul_gadgets() -> void:
+	var g := spel.gadgets
+	var ids := Gadgets.LIJST.keys()
+	var uitleg := _tekst("")
+	uitleg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	uitleg.custom_minimum_size = Vector2(440, 96)
+	var toon := func():
+		var id: String = ids[_gadget]
+		var d: Dictionary = Gadgets.LIJST[id]
+		uitleg.text = "%s\nIn je rugzak: %d" % [d.uitleg, g.aantal(id)]
+		var vol: bool = g.aantal(id) >= d.max
+		_koop.text = ("Die heb je al" if d.max == 1 else "Je rugzak is vol") if vol else ("Kopen (€ %d)" if d.prijs <= spel.geld else "Te duur (€ %d)") % d.prijs
+		_koop.disabled = vol or d.prijs > spel.geld
+		_pop.parachute = id == "parachute"
+		_pop.schaatsen = id == "schaatsen"
+		_model.scale = Vector3.ONE * (0.38 if _pop.parachute else 1.0)       # dan past het scherm in beeld
+	_blader("Gadget", ids.map(func(id): return Gadgets.LIJST[id].naam), _gadget, func(i):
+		_gadget = i
+		toon.call())
+	_koop = _knop("", func():
+		g.koop(ids[_gadget])
+		_vul())
+	toon.call()
+	_tekst("Kiezen wat je gebruikt: telefoon, Rugzak")
 
 
 func _vul_autozaak() -> void:
@@ -485,8 +515,9 @@ func _knop(tekst: String, actie: Callable) -> Button:
 	return b
 
 
-func _tekst(tekst: String) -> void:
+func _tekst(tekst: String) -> Label:
 	var l := Label.new()
 	l.text = tekst
 	l.add_theme_font_size_override("font_size", 22)
 	_lijst.add_child(l)
+	return l

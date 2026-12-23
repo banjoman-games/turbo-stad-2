@@ -89,6 +89,7 @@ func _blad_begin() -> void:
 		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
 	_knop("Missies", _blad_missies, true)
 	_knop("Mijn team", _blad_team)
+	_knop("Rugzak", _blad_rugzak)
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
 		var b := _knop("Wegenwacht bellen (€ %d)" % WEGENWACHT, func():
 			if spel.betaal(WEGENWACHT):
@@ -176,6 +177,29 @@ func _schuifvak() -> void:
 	vak.add_theme_constant_override("separation", 9)
 	schuif.add_child(vak)
 	_ouder = vak
+
+
+## Welk gadget zit er onder de toets G?
+func _blad_rugzak() -> void:
+	_nieuw_blad("Rugzak", _blad_begin)
+	var g := spel.gadgets
+	if g.heb.is_empty():
+		_tekst("Leeg! Gadgets koop je bij Gekke Gerrit: de X op de kaart.", 19)
+	var eerste := true
+	for id: String in g.heb:
+		var d: Dictionary = Gadgets.LIJST[id]
+		var tekst := "%s%s" % [d.naam, "  x%d" % g.heb[id] if d.op else ""]
+		if id == "parachute":
+			_tekst("%s: openen met %s als je valt" % [tekst, Instellingen.toets("in_uitstappen")], 17, Color(0.65, 0.85, 1.0))
+			continue
+		_knop(("● " if g.gekozen == id else "") + tekst, func():
+			g.gekozen = id
+			_blad_rugzak(), eerste)
+		eerste = false
+	if g.gekozen:
+		_tekst(Gadgets.LIJST[g.gekozen].uitleg, 17)
+		_tekst("Gebruiken met %s" % Instellingen.toets("gadget"), 17, Color(0.6, 0.95, 0.6))
+	_knop("Terug", _blad_begin, eerste)
 
 
 func _blad_team() -> void:

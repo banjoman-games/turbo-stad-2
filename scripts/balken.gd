@@ -18,7 +18,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	# Alleen opnieuw tekenen als er iets verandert.
-	var nu := [roundi(spel.gezond.leven), roundi(spel.auto.schade), spel.te_voet, ceili(spel.gezond.schrik * 10.0), size]
+	var nu := [roundi(spel.gezond.leven), roundi(spel.auto.schade), spel.te_voet, ceili(spel.gezond.schrik * 10.0), size, _gadget()]
 	if nu != _was:
 		_was = nu
 		queue_redraw()
@@ -32,10 +32,25 @@ func _draw() -> void:
 	var hoek := size - Vector2(24, 112)
 	var leven := spel.gezond.leven / Gezondheid.MAX
 	_balk(hoek, leven, Color(0.9, 0.2, 0.25), "Leven")
+	var gadget := _gadget()
+	if gadget:
+		var font := ThemeDB.fallback_font
+		var p := hoek - Vector2(font.get_string_size(gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 28)
+		draw_string_outline(font, p, gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color.BLACK)
+		draw_string(font, p, gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.85, 0.75, 1.0))
 	if not spel.te_voet:
 		var heel := 1.0 - spel.auto.schade / Auto.KAPOT
 		var kleur := Color(0.35, 0.75, 0.95) if heel > 0.5 else Color(0.95, 0.65, 0.15) if heel > 0.2 else Color(0.95, 0.35, 0.1)
 		_balk(hoek - Vector2(0, 28), heel, kleur, "Kapot!" if heel <= 0.0 else spel.auto.naam().capitalize())
+
+
+## Te voet: welk gadget heb je in je hand?
+func _gadget() -> String:
+	var g := spel.gadgets
+	if not spel.te_voet or g.aantal(g.gekozen) <= 0:
+		return ""
+	var d: Dictionary = Gadgets.LIJST[g.gekozen]
+	return "%s = %s%s" % [Instellingen.toets("gadget"), d.naam, " x%d" % g.aantal(g.gekozen) if d.op else ""]
 
 
 ## `hoek` = rechtsonder van de balk.

@@ -128,6 +128,8 @@ func vrij_zicht(a: Vector2, b: Vector2) -> bool:
 
 func _ziet(p: Vector2) -> bool:
 	var d := p.distance_to(_spel.speler_pos())
+	if _spel.gadgets.in_rook(_spel.speler_pos()):
+		return false
 	if d > (ZICHT_BOSJE if _spel.in_bosje and not gezien else ZICHT * _spel.klimaat.zicht_factor()):          # in het donker en in de mist zien ze minder
 		return false
 	return vrij_zicht(p, _spel.speler_pos())
@@ -372,8 +374,8 @@ func _zoek_route(w: Wagen) -> void:
 
 func _arresteer(dt: float) -> void:
 	var klem := false
-	if _spel.trein:
-		pass                                       # daar kom je niet bij
+	if _spel.trein or _spel.gadgets.in_rook(_spel.speler_pos()):
+		pass                                       # daar kom je niet bij, en in de rook grijpen ze mis
 	elif _spel.te_voet:
 		for w in wagens:
 			if w.agent and w.agent.staat == Voetganger.Staat.AGENT and w.agent.pos.distance_to(_spel.speler.pos) < 1.1 and absf(w.agent.hoogte - _spel.speler.hoogte) < 1.5:

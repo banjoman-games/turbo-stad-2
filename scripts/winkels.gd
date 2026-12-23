@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS, GADGETS}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer
@@ -62,6 +62,9 @@ func _init(spel: Spel) -> void:
 	var s: Haven.Steiger = g.steigers[0]
 	boten.parkeer = [[s.begin + Vector2(4.2, 14), PI * 0.5 - 0.35, 0.0, [a.BOOT]], [s.begin + Vector2(-4.2, 14), PI * 0.5 + 0.35, 0.0, [a.BOOT]]]
 	_maak_balies()
+	# Gekke Gerrit zit in de stad en op het vliegveld (handig, vlak voor je gaat springen).
+	for deur_g: Vector2 in [spel.voordeur(_gebouw_bij(Vector2(700, 700), [Gebouwen.Soort.FLAT])), Vliegveld.TERMINAL + Vector2(-10.6, 0)]:
+		_nieuw(Soort.GADGETS, "Gekke Gerrits Gadgets", "X", Color(0.45, 0.2, 0.75), deur_g)
 
 
 func _maak_balies() -> void:
