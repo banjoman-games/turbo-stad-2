@@ -68,7 +68,7 @@ func kijk() -> void:
 
 
 func _kan_zien() -> bool:
-	if _spel.in_bosje or _spel.trein:
+	if _spel.in_bosje or _spel.reist():
 		return false
 	var speler := _spel.speler_pos()
 	var d := auto.pos.distance_to(speler)

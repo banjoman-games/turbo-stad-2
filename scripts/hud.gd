@@ -204,6 +204,7 @@ func _process(dt: float) -> void:
 		var w := spel.winkels.bij(spel.speler.pos)
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
+		var halte := spel.buslijn.halte_bij(spel.speler.pos)
 		if spel.speler.parachute:
 			tekst = "Parachute   nog %d m" % roundi(spel.gadgets.ruimte())
 		elif spel.gadgets.kan_openen():
@@ -213,6 +214,11 @@ func _process(dt: float) -> void:
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]
+		elif spel.bus:
+			tekst = "%s:  E = uitstappen" % spel.bus.gestopt.naam if spel.buslijn.staat_stil(spel.bus) \
+					else "Lijn 1 naar %s   %d km/u" % [spel.buslijn.volgende_halte(spel.bus).naam, roundi(spel.bus.auto.km_u())]
+		elif spel.open_bus():
+			tekst = "E = meerijden met lijn 1 (€ %d)" % Buslijn.PRIJS
 		elif klaar:
 			tekst = "E = trein naar %s (€ %d)" % [spel.spoor.stations[klaar.doel].naam, Spoor.PRIJS]
 		elif perron >= 0:
@@ -223,6 +229,8 @@ func _process(dt: float) -> void:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
 		elif spel.dieren.aaibaar():
 			tekst = "E = %s aaien" % Dieren.GEGEVENS[spel.dieren.aaibaar().soort].naam
+		elif halte:
+			tekst = "%s:  lijn 1 over %d s" % [halte.naam, ceili(spel.buslijn.wachttijd(halte))]
 		else:
 			tekst = spel.speler.naam
 	elif spel.auto.turbo_actief:

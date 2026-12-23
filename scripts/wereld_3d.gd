@@ -227,7 +227,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.trein == null and (spel.te_voet or a.open)
+	_speler_model.visible = not spel.reist() and (spel.te_voet or a.open)
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -286,8 +286,8 @@ func _process(dt: float) -> void:
 	# Te voet hangt de camera dichterbij en lager.
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
 	var zweeft := spel.te_voet and spel.speler.parachute
-	var normaal := 20.0 if spel.trein else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
-	var omhoog := 7.0 if spel.trein else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	var normaal := 20.0 if spel.trein else 15.0 if spel.bus else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
+	var omhoog := 7.0 if spel.trein else 6.5 if spel.bus else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
 	for i in range(2, int(normaal * 2.0) + 1):

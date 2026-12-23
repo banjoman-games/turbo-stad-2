@@ -87,7 +87,10 @@ func _blad_begin() -> void:
 	_tekst("Missies: %d van %d gedaan" % [m.gedaan.size(), m.lijst.size()], 19)
 	if m.actief:
 		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
-	_knop("Missies", _blad_missies, true)
+		_tekst(m.tekst(), 16)
+	else:
+		_grote_knop("Volgende missie", _blad_volgende)
+	_knop("Alle missies", _blad_missies, m.actief != null)
 	_knop("Mijn team", _blad_team)
 	_knop("Rugzak", _blad_rugzak)
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
@@ -125,6 +128,54 @@ func _blad_missies() -> void:
 			b.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
 	_ouder = _lijst
 	_knop("Terug", _blad_begin, volgende == null)
+
+
+## De missie die nu aan de beurt is, meteen klaar om te starten. `sla_over` = zoveel verder in de lijst.
+func _blad_volgende(sla_over := 0) -> void:
+	var ms := spel.missies
+	var open := ms.lijst.filter(func(m): return not ms.gedaan.has(m.id) and ms.slot(m) == "")
+	if open.is_empty():
+		_nieuw_blad("Volgende missie", _blad_begin)
+		var nog := ms.lijst.filter(func(m): return not ms.gedaan.has(m.id))
+		if nog.is_empty():
+			_tekst("Je hebt alle missies gedaan! Je mag ze allemaal nog een keer doen.", 19)
+		else:
+			_tekst("%s:" % nog[0].naam, 19)
+			_tekst(ms.slot(nog[0]), 19, Color(1.0, 0.8, 0.35))
+		_knop("Terug", _blad_begin, true)
+		return
+	var m: Missies.Missie = open[sla_over % open.size()]
+	_nieuw_blad(m.naam, _blad_begin)
+	_tekst("Missie %d van %d" % [ms.gedaan.size() + 1, ms.lijst.size()], 17, Color(0.78, 0.6, 1.0))
+	_tekst("Van: " + m.van, 17, Color(0.65, 0.85, 1.0))
+	_tekst("\"%s\"" % m.uitleg, 19)
+	if m.wie:
+		_tekst("Je speelt als %s" % spel.team.naam(m.wie), 17, Color(1.0, 0.8, 0.35))
+	if m.poppetje:
+		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
+	_tekst("Beloning: € %d" % m.beloning, 19, Color(0.55, 0.95, 0.5))
+	var politie := spel.politie.sterren() > 0
+	var start := _grote_knop("Eerst de politie kwijtraken" if politie else "Start!", func():
+		sluit()
+		ms.begin(m, ms.verder.get(m.id, 0)))
+	start.disabled = politie
+	if open.size() > 1:
+		_knop("Een andere missie", _blad_volgende.bind(sla_over + 1), politie)
+	_knop("Later", _blad_begin, politie and open.size() <= 1)
+
+
+func _grote_knop(tekst: String, actie: Callable) -> Button:
+	var b := _knop(tekst, actie, true)
+	b.custom_minimum_size.y = 62.0
+	b.add_theme_font_size_override("font_size", 25)
+	for stand: Array in [["normal", 0.0], ["hover", 0.12], ["focus", 0.12], ["pressed", -0.15]]:
+		var vak := StyleBoxFlat.new()
+		vak.bg_color = Color(0.12, 0.5, 0.25).lightened(stand[1]) if stand[1] >= 0.0 else Color(0.12, 0.5, 0.25).darkened(-stand[1])
+		vak.set_corner_radius_all(10)
+		vak.border_color = Color.WHITE
+		vak.set_border_width_all(3 if stand[0] == "focus" else 0)
+		b.add_theme_stylebox_override(stand[0], vak)
+	return b
 
 
 ## Alles van hetzelfde vak bij elkaar.

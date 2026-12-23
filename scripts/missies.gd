@@ -572,7 +572,7 @@ func tik(dt: float) -> void:
 		return
 	if s.has("doel") and not _er_is(s, s.doel):
 		return
-	if s.get("te_voet", false) and (not _spel.te_voet or _spel.trein):
+	if s.get("te_voet", false) and (not _spel.te_voet or _spel.reist()):
 		return
 	if s.has("boven") and (_spel.speler.hoogte if _spel.te_voet else _spel.auto.hoogte) < s.boven:
 		return
@@ -599,7 +599,7 @@ func _is_ingehaald(dt: float) -> bool:
 func _er_is(s: Dictionary, q: Vector2) -> bool:
 	if _spel.speler_pos().distance_to(q) > s.get("straal", 6.0):
 		return false
-	if _spel.trein and not s.get("trein", false):
+	if _spel.reist() and not s.get("trein", false):
 		return false                               # eerst uitstappen
 	if s.has("doelen"):                            # bij `doel` kijkt tik() hier zelf naar
 		if not in_goede_auto() or (s.get("te_voet", false) and not _spel.te_voet):

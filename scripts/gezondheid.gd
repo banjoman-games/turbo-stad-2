@@ -57,7 +57,7 @@ func tik(dt: float) -> void:
 	_rust += dt
 	if _rust > RUST:
 		leven = minf(MAX, leven + HERSTEL * dt)
-	if _spel.te_voet and _spel.trein == null and _veilig <= 0.0:
+	if _spel.te_voet and not _spel.reist() and _veilig <= 0.0:
 		_kijk_auto()
 
 

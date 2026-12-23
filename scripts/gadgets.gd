@@ -88,7 +88,7 @@ func open_parachute() -> void:
 
 ## De toets G.
 func gebruik() -> void:
-	if not _spel.te_voet or _spel.trein:
+	if not _spel.te_voet or _spel.reist():
 		return
 	var s := _spel.speler
 	if _spel.gevangenis.zit:

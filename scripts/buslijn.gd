@@ -6,6 +6,9 @@ extends RefCounted
 const BUSSEN := 3
 const PAPIER_SNELHEID := 5.0        ## gemiddelde snelheid (m/s) als niemand kijkt, met stoppen erbij
 const STOP_TIJD := 5.0
+const PRIJS := 2
+const TE_DICHTBIJ := 50.0
+const HAAST := 22.0                ## sta jij te wachten, dan komt de volgende bus op papier zo snel (m/s)
 const NAMEN := ["Platzakplein", "Kromme Bocht", "Bibbersteeg", "Hoogbouwhausen Oost", "Vergeten Paraplu",
 	"Dropjeslaan", "Eindeloze Straat", "Frikandelplein", "Natte Sokken", "Links-Rechtsweg", "Oma's Hoek", "Halte Halte"]
 const KLEUR := Color(0.1, 0.55, 0.75)
@@ -105,6 +108,8 @@ func _maak_haltes() -> void:
 
 func tik(dt: float) -> void:
 	var p := _spel.speler_pos()
+	var hier := halte_bij(p) if _spel.te_voet and not _spel.reist() else null
+	var gauw := _eerste_bus(hier) if hier else null
 	for b in bussen:
 		if b.chauffeur:
 			if not _spel.verkeer.bestuurders.has(b.chauffeur):
@@ -112,7 +117,9 @@ func tik(dt: float) -> void:
 				b.afstand = _begin[b.chauffeur.route_nr % route.size()]
 				b.chauffeur = null
 			continue
-		b.afstand = fposmod(b.afstand + PAPIER_SNELHEID * dt, _lengte)
+		b.afstand = fposmod(b.afstand + (HAAST if b == gauw else PAPIER_SNELHEID) * dt, _lengte)
+		if hier and _nog(b, hier) > _lengte:            # er was net geen plek op de weg: nog eens proberen
+			b.afstand = fposmod(b.afstand - 60.0, _lengte)
 		var i := _begin.bsearch(b.afstand + 0.001) - 1
 		var s := b.afstand - _begin[i]
 		if s < 8.0 or s > route[i].lengte - 14.0:
@@ -150,6 +157,77 @@ func _wachtenden(h: Halte, dt: float, p: Vector2) -> void:
 		_spel.voetgangers.mensen.push_front(v)
 
 
+# ---------------------------------------------------------------- meerijden
+
+## De halte waar p bij staat, of null.
+func halte_bij(p: Vector2) -> Halte:
+	for h in haltes:
+		if h.pos.distance_squared_to(p) < 36.0:
+			return h
+	return null
+
+
+## Hoe ver is deze bus langs de route?
+func _plek_van(b: Bus) -> float:
+	if b.chauffeur == null:
+		return b.afstand
+	var c := b.chauffeur
+	var straten := c.paden.filter(func(q): return not q.is_kruising).size()
+	var i := posmod(c.route_nr - straten + 1, route.size())
+	return _begin[i] + (c.s if not c.paden[0].is_kruising else c.s - 18.0)
+
+
+## Zoveel meter moet hij nog tot halte h.
+func _nog(b: Bus, h: Halte) -> float:
+	var beste := INF
+	for i in route.size():                       # de route kan twee keer door dezelfde straat gaan
+		if route[i] == h.pad:
+			beste = minf(beste, fposmod(_begin[i] + h.s - _plek_van(b) + 1.0, _lengte))
+	# Op papier al bijna bij de halte: te laat om nog uit het niets te verschijnen.
+	return beste + _lengte if b.chauffeur == null and beste < TE_DICHTBIJ else beste
+
+
+func _eerste_bus(h: Halte) -> Bus:
+	var beste := bussen[0]
+	for b in bussen:
+		if _nog(b, h) < _nog(beste, h):
+			beste = b
+	return beste
+
+
+## Ongeveer hoe lang duurt het nog tot er een bus bij halte h is (s)?
+func wachttijd(h: Halte) -> float:
+	var b := _eerste_bus(h)
+	var m := _nog(b, h)
+	var dichtbij := minf(m, _spel.auto_afstand)
+	return dichtbij / 4.2 + (m - dichtbij) / HAAST
+
+
+## Waar stopt deze chauffeur hierna?
+func volgende_halte(c: Verkeer.Bestuurder) -> Halte:
+	var straten := c.paden.filter(func(q): return not q.is_kruising).size()
+	var i := posmod(c.route_nr - straten + 1, route.size())
+	for stap in route.size() + 1:
+		for h in haltes:
+			if h.pad == route[(i + stap) % route.size()] and h != c.gestopt and (stap > 0 or c.s < h.s + 0.8):
+				return h
+	return haltes[0]
+
+
+## Staat er een bus met open deuren waar p bij is? Dan kun je instappen.
+func instap(p: Vector2) -> Verkeer.Bestuurder:
+	for b in bussen:
+		var c := b.chauffeur
+		if c and staat_stil(c) and Spel._van_auto_af(c.auto, p).length() < 3.0 and _spel.verkeer.bestuurders.has(c):
+			return c
+	return null
+
+
+## De deuren zijn open bij een halte.
+func staat_stil(c: Verkeer.Bestuurder) -> bool:
+	return c.gestopt != null and c.schrik > 0.0 and absf(c.auto.snelheid) < 0.3 and absf(c.s - c.gestopt.s) < 3.0 and c.paden[0] == c.gestopt.pad
+
+
 ## De volgende halte op dit pad waar de bus nog moet stoppen, of null.
 func halte_op(b: Verkeer.Bestuurder) -> Halte:
 	for h in haltes:
@@ -161,7 +239,9 @@ func halte_op(b: Verkeer.Bestuurder) -> Halte:
 ## De bus staat stil bij de halte: iedereen erin, en één of twee mensen eruit.
 func stopt(b: Verkeer.Bestuurder, h: Halte) -> void:
 	b.gestopt = h
-	b.schrik = STOP_TIJD
+	b.schrik = STOP_TIJD + (3.0 if _spel.bus == b or h.pos.distance_to(_spel.speler_pos()) < 12.0 else 0.0)      # even geduld met jou
+	if _spel.bus == b:
+		_spel.geluid.emit("dingdong", b.auto.pos, 0.6)
 	h.leeg = 0.0
 	var a := b.auto
 	var deur := a.pos + a.vooruit() * (a.lengte * 0.5 - 1.2) + a.rechts() * (a.breedte * 0.5 + 0.4)

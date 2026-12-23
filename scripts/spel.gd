@@ -52,6 +52,7 @@ var buslijn: Buslijn
 var politie: Politie
 var spoor: Spoor
 var trein: Spoor.Trein = null      ## hier zit de speler in (te_voet blijft dan true)
+var bus: Verkeer.Bestuurder = null ## of in deze bus van lijn 1
 var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
@@ -219,7 +220,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet:
+	elif te_voet and bus == null:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
@@ -231,6 +232,8 @@ func _physics_process(dt: float) -> void:
 	Auto.weg_grip = klimaat.grip() * (0.35 if VerreLanden.op_ijs(auto.pos) else 1.0)
 	verkeer.tik(dt)
 	buslijn.tik(dt)
+	if bus:
+		_tik_busrit()
 	if gepakt_tijd <= 0.0:
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
@@ -244,8 +247,8 @@ func _physics_process(dt: float) -> void:
 	missies.tik(dt)
 	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
-	in_bosje = trein == null and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
-	in_bosje = in_bosje or (trein == null and (team.onzichtbaar() or gadgets.in_rook(p)))
+	in_bosje = not reist() and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
+	in_bosje = in_bosje or (not reist() and (team.onzichtbaar() or gadgets.in_rook(p)))
 
 
 ## Ben je op het geheime eiland, of zelfs bij de schatkist?
@@ -306,6 +309,7 @@ func _naar_bureau() -> void:
 func zet_neer(p: Vector2, hoek: float) -> void:
 	_auto_aan_de_grond()
 	trein = null
+	bus = null
 	te_voet = true
 	speler.pos = p
 	speler.hoogte = grond_onder(p, 300.0)
@@ -344,6 +348,7 @@ func vul_aan() -> void:
 ## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
 func reis(land: int) -> void:
 	_auto_aan_de_grond()
+	bus = null
 	te_voet = true
 	speler.pos = VerreLanden.aankomst(land)
 	speler.hoogte = terrein.hoogte(speler.pos)
@@ -414,6 +419,9 @@ func bewaar() -> Dictionary:
 	var voeten := Vector3(speler.pos.x, speler.pos.y, speler.hoogte)
 	if trein:                      # straks begin je op het perron van het dichtstbijzijnde station
 		voeten = spoor.perron(spoor.dichtste_station(trein.s), 1.0)
+	if bus:                        # of bij de volgende halte
+		var h := buslijn.volgende_halte(bus)
+		voeten = Vector3(h.pos.x, h.pos.y, terrein.hoogte(h.pos))
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -443,6 +451,7 @@ func begin(d: Dictionary) -> void:
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	trein = null
+	bus = null
 	politie.wis()
 	politie.hitte = clampf(d.get("sterren", 0.0), 0.0, Politie.MAX_STERREN)
 	gepakt_tijd = 0.0
@@ -523,7 +532,7 @@ func speler_pos() -> Vector2:
 
 ## De dichtstbijzijnde auto waar je nu in kunt stappen, of null.
 func instap_auto() -> Auto:
-	if not te_voet or trein:
+	if not te_voet or reist():
 		return null
 	var beste: Auto = null
 	var beste_d := INSTAP_AFSTAND
@@ -575,6 +584,9 @@ func wissel_in_uit() -> void:
 	if trein:
 		_verlaat_trein()
 		return
+	if bus:
+		_verlaat_bus()
+		return
 	if te_voet and speler.in_lucht:
 		gadgets.open_parachute()
 		return
@@ -584,6 +596,10 @@ func wissel_in_uit() -> void:
 	var klaar := spoor.instap(speler.pos, speler.hoogte) if te_voet else null
 	if klaar:
 		_neem_trein(klaar)
+		return
+	var lijn1 := open_bus()
+	if lijn1:
+		_neem_bus(lijn1)
 		return
 	var winkel := winkels.bij(speler.pos) if te_voet else null
 	if winkel:
@@ -640,6 +656,71 @@ func _verlaat_trein() -> void:
 	speler.hoogte = plek.z
 	trein = null
 	geluid.emit("dingdong", speler.pos, 0.7)
+
+
+# ---------------------------------------------------------------- de bus
+
+## Zit de speler als passagier in de trein of de bus?
+func reist() -> bool:
+	return trein != null or bus != null
+
+
+## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
+func open_bus() -> Verkeer.Bestuurder:
+	if not te_voet or reist() or speler.in_lucht or missies.stap().get("soort", -1) == Auto.Soort.BUS:
+		return null
+	return buslijn.instap(speler.pos)
+
+
+func _neem_bus(b: Verkeer.Bestuurder) -> void:
+	if politie.sterren() > 0:
+		melding.emit("Chauffeur: \"Geen boeven in mijn bus!\"")
+		return
+	bus = b
+	speler.snelheid = 0.0
+	speler.vz = 0.0
+	b.schrik = minf(b.schrik, 2.0)               # iedereen zit: rijden maar
+	geluid.emit("deur", speler.pos, 0.7)
+	var halte := buslijn.volgende_halte(b).naam
+	if betaal(Buslijn.PRIJS):
+		melding.emit("Piep! € %d. Volgende halte: %s" % [Buslijn.PRIJS, halte])
+	else:
+		melding.emit("Geen geld? Vooruit, ga maar zitten. Volgende halte: %s" % halte)
+	_tik_busrit()
+
+
+func _tik_busrit() -> void:
+	speler.pos = bus.auto.pos
+	speler.hoogte = bus.auto.hoogte
+	speler.hoek = bus.auto.hoek
+	if not verkeer.bestuurders.has(bus):         # aangereden en gestrand
+		melding.emit("De bus is stuk. Iedereen eruit!")
+		_zet_naast_bus()
+
+
+func _verlaat_bus() -> void:
+	if buslijn.staat_stil(bus):
+		_zet_naast_bus()
+	else:
+		geluid.emit("dingdong", speler.pos, 0.5)
+		melding.emit("PING! Uitstappen kan bij %s" % buslijn.volgende_halte(bus).naam)
+
+
+func _zet_naast_bus() -> void:
+	var a := bus.auto
+	bus = null
+	geluid.emit("deur", a.pos, 0.7)
+	for r: float in [1.0, 1.8, 2.6]:
+		for kant: float in [1.0, -1.0]:              # rechts is de stoep
+			for langs: float in [3.5, 0.0, -3.0]:
+				var p := a.pos + a.rechts() * (a.breedte * 0.5 + r) * kant + a.vooruit() * langs
+				var h := grond_onder(p, a.hoogte)
+				if absf(h - a.hoogte) < 1.5 and not Terrein.is_water(h) and _duw_speler(p, h) == Vector2.ZERO:
+					speler.pos = p
+					speler.hoogte = h
+					speler.hoek = (a.rechts() * kant).angle()
+					return
+	zet_neer(stoepplek(a.pos)[0], a.hoek)
 
 
 ## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.

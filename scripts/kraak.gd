@@ -198,7 +198,7 @@ func _tik_brokken(dt: float) -> void:
 ## De vijf anderen lopen achter je aan. In een auto, boot of heli zitten ze binnen.
 func _tik_maats(dt: float) -> void:
 	var wacht := team_bij != Vector2.INF
-	if not wacht and (not _spel.te_voet or _spel.trein):
+	if not wacht and (not _spel.te_voet or _spel.reist()):
 		maats.clear()
 		return
 	var wie: Array = Team.LEDEN.keys().filter(func(id): return id != _spel.team.wie)

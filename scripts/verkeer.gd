@@ -273,7 +273,7 @@ func _kijk(b: Bestuurder) -> void:
 	for v in _spel.voetgangers.mensen:
 		if v.pos.distance_squared_to(midden) < straal * straal:
 			mensen.append(v)
-	if _spel.te_voet and _spel.speler.pos.distance_squared_to(midden) < straal * straal:
+	if _spel.te_voet and not _spel.reist() and _spel.speler.pos.distance_squared_to(midden) < straal * straal:
 		mensen.append(_spel.speler)
 	if not (autos.is_empty() and mensen.is_empty()):
 		var d := 0.4

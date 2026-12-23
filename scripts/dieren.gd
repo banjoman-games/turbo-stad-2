@@ -360,7 +360,7 @@ func _auto_gevaar(a: Auto) -> void:
 
 ## Het dier dat je nu kunt aaien, of null.
 func aaibaar() -> Dier:
-	if not _spel.te_voet or _spel.trein:
+	if not _spel.te_voet or _spel.reist():
 		return null
 	var beste: Dier = null
 	var beste_d := AAI_AFSTAND

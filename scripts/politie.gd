@@ -374,7 +374,7 @@ func _zoek_route(w: Wagen) -> void:
 
 func _arresteer(dt: float) -> void:
 	var klem := false
-	if _spel.trein or _spel.gadgets.in_rook(_spel.speler_pos()):
+	if _spel.reist() or _spel.gadgets.in_rook(_spel.speler_pos()):
 		pass                                       # daar kom je niet bij, en in de rook grijpen ze mis
 	elif _spel.te_voet:
 		for w in wagens:
