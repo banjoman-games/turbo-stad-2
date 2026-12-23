@@ -159,7 +159,7 @@ func zet_klaar(a: Auto, w: Winkels.Winkel) -> bool:
 # ---------------------------------------------------------------- opslaan
 
 static func auto_bewaar(a: Auto) -> Dictionary:
-	return {"soort": a.soort, "kleur": a.kleur.to_html(false),
+	return {"soort": a.soort, "kleur": a.kleur.to_html(false), "schade": a.schade,
 		"upgrades": a.upgrades.duplicate(), "plek": [a.pos.x, a.pos.y, null if is_nan(a.hoogte) else a.hoogte, a.hoek]}
 
 
@@ -167,6 +167,7 @@ static func auto_laad(d: Dictionary) -> Auto:
 	var a := Auto.new(clampi(int(d.get("soort", 0)), 0, Auto.Soort.size() - 1) as Auto.Soort,
 			Color.from_string("#" + str(d.get("kleur", "d91f1a")), Color(0.85, 0.12, 0.1)))
 	a.zet_upgrades(d.get("upgrades", {}))
+	a.schade = clampf(d.get("schade", 0.0), 0.0, Auto.KAPOT)
 	a.van_speler = true
 	return a
 

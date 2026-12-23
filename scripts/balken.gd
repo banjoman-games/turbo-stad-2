@@ -1,0 +1,49 @@
+class_name Balken
+extends Control
+## Rechtsonder: hoeveel leven je hebt, en in een voertuig hoe heel dat nog is.
+
+const MAAT := Vector2(200, 16)
+
+var spel: Spel
+var _was := []
+
+
+func start(s: Spel) -> void:
+	spel = s
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+
+func _process(_dt: float) -> void:
+	if spel == null:
+		return
+	# Alleen opnieuw tekenen als er iets verandert.
+	var nu := [roundi(spel.gezond.leven), roundi(spel.auto.schade), spel.te_voet, ceili(spel.gezond.schrik * 10.0), size]
+	if nu != _was:
+		_was = nu
+		queue_redraw()
+
+
+func _draw() -> void:
+	if spel == null:
+		return
+	if spel.gezond.schrik > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.9, 0.05, 0.05, spel.gezond.schrik * 0.28))
+	var hoek := size - Vector2(24, 112)
+	var leven := spel.gezond.leven / Gezondheid.MAX
+	_balk(hoek, leven, Color(0.9, 0.2, 0.25), "Leven")
+	if not spel.te_voet:
+		var heel := 1.0 - spel.auto.schade / Auto.KAPOT
+		var kleur := Color(0.35, 0.75, 0.95) if heel > 0.5 else Color(0.95, 0.65, 0.15) if heel > 0.2 else Color(0.95, 0.35, 0.1)
+		_balk(hoek - Vector2(0, 28), heel, kleur, "Kapot!" if heel <= 0.0 else spel.auto.naam().capitalize())
+
+
+## `hoek` = rechtsonder van de balk.
+func _balk(hoek: Vector2, deel: float, kleur: Color, tekst: String) -> void:
+	var r := Rect2(hoek - MAAT, MAAT)
+	draw_rect(r.grow(3.0), Color(0.03, 0.04, 0.08, 0.75))
+	draw_rect(Rect2(r.position, Vector2(MAAT.x * clampf(deel, 0.0, 1.0), MAAT.y)), kleur)
+	var font := ThemeDB.fallback_font
+	var p := Vector2(r.position.x - 12.0 - font.get_string_size(tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, r.end.y - 1.0)
+	draw_string_outline(font, p, tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color.BLACK)
+	draw_string(font, p, tekst, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)

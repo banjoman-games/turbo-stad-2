@@ -37,6 +37,7 @@ func start(s: Spel) -> void:
 	# City Platzak en het politiebureau: de naam op het dak.
 	if spel.gebouwen.winkelcentrum:
 		_naam_op_dak("City Platzak", spel.gebouwen.winkelcentrum.pos, 64, Color(0.9, 0.2, 0.35))
+	_naam_op_dak("ZIEKENHUIS", spel.gezond.ziekenhuis.pos, 34, Color(0.85, 0.12, 0.15))
 	_naam_op_dak("POLITIE", spel.politie.bureau.pos, 40, Color(0.15, 0.3, 0.8))
 
 	var winkels := Winkels2D.new()
@@ -80,6 +81,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var rook := Rook2D.new()
+	rook.name = "Rook"
+	add_child(rook)
+	rook.start(spel)
 	var kraak := Kraak2D.new()
 	kraak.name = "Kraak"
 	add_child(kraak)

@@ -58,18 +58,12 @@ func start(s: Spel) -> void:
 	_natuur.name = "Natuur"
 	add_child(_natuur)
 	_natuur.start(spel.natuur)
-	var bureau := Label3D.new()
-	bureau.name = "BordPolitie"
-	bureau.text = "POLITIE"
-	bureau.font_size = 120
-	bureau.outline_size = 24
-	bureau.pixel_size = 0.018
-	bureau.modulate = Color(0.85, 0.92, 1.0)
-	bureau.outline_modulate = Color(0.05, 0.12, 0.4)
-	bureau.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	bureau.position = Vector3(spel.politie.bureau.pos.x, spel.politie.bureau.lagen[0].top + 1.6, spel.politie.bureau.pos.y)
-	bureau.visibility_range_end = 160.0
-	add_child(bureau)
+	_naambord("POLITIE", spel.politie.bureau, Color(0.85, 0.92, 1.0), Color(0.05, 0.12, 0.4))
+	_naambord("ZIEKENHUIS", spel.gezond.ziekenhuis, Color(1.0, 0.95, 0.95), Color(0.75, 0.08, 0.1))
+	var deur := _naambord("✚ ZIEKENHUIS", spel.gezond.ziekenhuis, Color(1.0, 0.95, 0.95), Color(0.75, 0.08, 0.1))
+	deur.pixel_size = 0.007                  # nog een, klein, boven de deur
+	var d := spel.gezond.ziekenhuis_pos
+	deur.position = Vector3(d.x, spel.terrein.hoogte(d) + 3.6, d.y)
 	var winkels := Winkels3D.new()
 	winkels.name = "Winkels"
 	add_child(winkels)
@@ -110,6 +104,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var rook := Rook3D.new()
+	rook.name = "Rook"
+	add_child(rook)
+	rook.start(spel)
 	var kraak := Kraak3D.new()
 	kraak.name = "Kraak"
 	add_child(kraak)
@@ -359,3 +357,20 @@ func _maak_schaduwvlek() -> MeshInstance3D:
 	m.position.y = 0.03
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+## De naam boven op een gebouw; draait met de camera mee.
+func _naambord(tekst: String, g: Gebouwen.Gebouw, kleur: Color, rand: Color) -> Label3D:
+	var l := Label3D.new()
+	l.name = "Bord" + tekst.capitalize()
+	l.text = tekst
+	l.font_size = 120
+	l.outline_size = 24
+	l.pixel_size = 0.018
+	l.modulate = kleur
+	l.outline_modulate = rand
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.position = Vector3(g.pos.x, g.lagen[0].top + 1.6, g.pos.y)
+	l.visibility_range_end = 160.0
+	add_child(l)
+	return l

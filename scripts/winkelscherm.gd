@@ -203,6 +203,7 @@ func _vul_huis() -> void:
 		if spel.klimaat.uur >= SLAAP_TOT:
 			spel.klimaat.dag += 1
 		spel.klimaat.uur = SLAAP_TOT
+		spel.gezond.beter()
 		spel.melding.emit("Goedemorgen!")
 		sluit())
 	var a := spel.auto
@@ -266,6 +267,13 @@ func _vul_werkplaats() -> void:
 		return
 	_nieuw_voertuig(a)
 	_tekst("Jouw %s%s" % [a.naam(), "" if spel.bezit.voertuigen.has(a) else "  (let op: niet op jouw naam)"])
+	if a.schade > 1.0:
+		var maak_prijs := ceili(a.schade * 0.6)
+		_koop = _knop("Deuken eruit en alles maken (€ %d)" % maak_prijs, func():
+			if spel.betaal(maak_prijs):
+				a.schade = 0.0
+			_vul())
+		_koop.disabled = maak_prijs > spel.geld
 	for u in [["motor", "Motor"], ["remmen", "Remmen"], ["banden", "Banden"]]:
 		var niveau: int = a.upgrades[u[0]]
 		var sterren := "●".repeat(niveau) + "○".repeat(Auto.MAX_UPGRADE - niveau)

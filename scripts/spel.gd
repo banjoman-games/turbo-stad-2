@@ -22,6 +22,9 @@ const LUCHT_ZWAARTEKRACHT := 13.0  ## iets sterker dan echt: sprongen voelen dan
 const HELLING_INVLOED := 0.75      ## hoe sterk een helling de auto afremt of versnelt (1 = echt)
 const LOSKOMEN := 0.08             ## zoveel meter moet de grond onder de auto wegvallen om te gaan vliegen
 const HARDE_KLAP := 9.0            ## landen sneller dan dit (m/s omlaag) kost snelheid
+const ZWARE_LANDING := 13.0        ## harder landen dan dit geeft schade
+const DEUK_KLAP := 5.0             ## harder botsen dan dit ook (m/s)
+const PIJN_KLAP := 13.0            ## en vanaf hier voelt de bestuurder het zelf
 const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en achter) met deze straal
 const VAL_KLAP := 8.0              ## harder botsen met een fiets of scooter = eraf vallen (m/s)
 const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
@@ -54,6 +57,7 @@ var winkels: Winkels
 var missies: Missies
 var bezit: Bezit
 var team: Team
+var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
@@ -64,7 +68,9 @@ var leenplekken: Array[Vector2] = []   ## hier staan de sneeuwscooters en buggy'
 var bureauplek := Vector2.INF       ## hier staat de politieauto bij het bureau
 var bureauhoek := 0.0
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
+var gepakt_tekst := "GEPAKT!"      ## dat staat er dan in beeld
 var _moet_naar_bureau := false
+var _moet_naar_ziekenhuis := false
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
@@ -90,6 +96,8 @@ func _init() -> void:
 	politie = Politie.new(self)
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
+	gezond = Gezondheid.new(self)
+	gezond.knock_out.connect(_knock_out)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
 	speler = team.maak("tim")
@@ -222,6 +230,9 @@ func _physics_process(dt: float) -> void:
 		gepakt_tijd -= dt
 		if gepakt_tijd <= 1.0 and _moet_naar_bureau:
 			_naar_bureau()
+		if gepakt_tijd <= 1.0 and _moet_naar_ziekenhuis:
+			_naar_ziekenhuis()
+	gezond.tik(dt)
 	missies.tik(dt)
 	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
@@ -251,9 +262,28 @@ func mag_sturen() -> bool:
 
 ## Gepakt: even zwart beeld, en dan sta je zonder auto voor het politiebureau.
 func _gepakt() -> void:
+	gepakt_tekst = "GEPAKT!"
 	gepakt_tijd = 3.0
 	geluid.emit("gepakt", speler_pos(), 0.7)
 	_moet_naar_bureau = true
+
+
+## Je leven is op: zwart beeld, en je wordt wakker voor het ziekenhuis.
+func _knock_out() -> void:
+	gepakt_tekst = "KNOCK-OUT!"
+	gepakt_tijd = 3.0
+	geluid.emit("gepakt", speler_pos(), 0.5)
+	_moet_naar_ziekenhuis = true
+
+
+func _naar_ziekenhuis() -> void:
+	_moet_naar_ziekenhuis = false
+	politie.wis()
+	var rekening := ceili(geld * BOETE)
+	geld -= rekening
+	gezond.beter()
+	zet_neer(gezond.ziekenhuis_pos, (gezond.ziekenhuis_pos - gezond.ziekenhuis.pos).angle())
+	melding.emit("Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: € %d" % rekening if rekening > 0 else ""))
 
 
 func _naar_bureau() -> void:
@@ -378,6 +408,8 @@ func voordeur(g: Gebouwen.Gebouw) -> Vector2:
 func bewaar() -> Dictionary:
 	if _moet_naar_bureau:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
+	if _moet_naar_ziekenhuis:
+		_naar_ziekenhuis()
 	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
 	var boven_zee := auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3)
 	var plek := _laatste_land if boven_zee else auto.pos
@@ -389,6 +421,7 @@ func bewaar() -> Dictionary:
 		"speeltijd": speeltijd,
 		"sterren": politie.hitte,
 		"geld": geld,
+		"leven": gezond.leven,
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"missiepunt": missies.verder.duplicate(),
@@ -414,6 +447,9 @@ func begin(d: Dictionary) -> void:
 	politie.hitte = clampf(d.get("sterren", 0.0), 0.0, Politie.MAX_STERREN)
 	gepakt_tijd = 0.0
 	_moet_naar_bureau = false
+	_moet_naar_ziekenhuis = false
+	gezond.beter()
+	gezond.leven = clampf(d.get("leven", Gezondheid.MAX), 1.0, Gezondheid.MAX)
 	in_bosje = false
 	voetgangers.mensen.clear()
 	_glijders.clear()
@@ -651,7 +687,9 @@ func _tik_speler(dt: float) -> void:
 		s.in_lucht = s.hoogte > g
 	if not s.in_lucht:
 		s.hoogte = g
+		var v := -s.vz
 		s.vz = 0.0
+		gezond.val(v)
 
 
 ## Bas rent tegen een stilstaande auto: die schuift opzij. Een bus gaat maar langzaam.
@@ -954,6 +992,10 @@ func _land(grond: float) -> void:
 	if auto.klap > 2.0:
 		geluid.emit("landing", auto.pos, auto.klap / 12.0)
 	auto.hoogte = grond
+	if auto.klap > ZWARE_LANDING and botsen:
+		auto.deuk(auto.klap - ZWARE_LANDING)
+		if not te_voet:
+			gezond.pijn((auto.klap - ZWARE_LANDING) * 1.5)
 	if auto.klap > HARDE_KLAP:
 		auto.snelheid *= clampf(1.0 - (auto.klap - HARDE_KLAP) * 0.04, 0.5, 1.0)
 	auto.vz = 0.0
@@ -970,6 +1012,9 @@ func _land(grond: float) -> void:
 		auto.snelheid = 0.0
 		auto.zijslip = 0.0
 		melding.emit("Au, heet! Dat was lava" if lava else "Plons!")
+		if lava and not te_voet:
+			auto.deuk(12.0)
+			gezond.pijn(20.0)
 		geluid.emit("plons", auto.pos, 0.8)
 
 
@@ -1004,6 +1049,13 @@ func _bots() -> void:
 			auto.zijslip = v.dot(auto.rechts())
 			if vn < -14.0:
 				melding.emit("Boem!")
+	if hardste > DEUK_KLAP and not auto.tweewieler:
+		var heel := not auto.is_kapot()
+		auto.deuk(hardste - DEUK_KLAP)
+		if heel and auto.is_kapot() and not te_voet:
+			melding.emit("Kapot! Bel de Wegenwacht (T = telefoon)")
+	if not te_voet:
+		gezond.pijn((hardste - PIJN_KLAP) * 1.6)
 	if auto.tweewieler and hardste > VAL_KLAP and not te_voet:
 		_val_eraf()
 
@@ -1014,7 +1066,7 @@ func _val_eraf() -> void:
 	auto.zijslip = 0.0
 	_stap_uit(false)
 	if te_voet:
-		geluid.emit("oef", speler.pos, 0.8)
+		gezond.pijn(10.0)
 		melding.emit("Au! Van de %s gevallen" % auto.naam())
 
 

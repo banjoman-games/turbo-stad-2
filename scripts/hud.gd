@@ -23,6 +23,7 @@ var _klok: Label
 var _opdracht: Label              ## wat je voor de missie moet doen, met de klok
 var _sms_tijd := 12.0             ## daarna een berichtje dat er een missie is
 var _geld: Label
+var _gepakt: Label
 var _zwart: ColorRect             ## "GEPAKT!"
 
 
@@ -95,8 +96,13 @@ func start(s: Spel) -> void:
 	_zwart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zwart)
 	_zwart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var balken := Balken.new()
+	balken.name = "Balken"
+	add_child(balken)
+	move_child(balken, 0)
+	balken.start(spel)
 	var gepakt := Label.new()
-	gepakt.text = "GEPAKT!"
+	_gepakt = gepakt
 	gepakt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gepakt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	gepakt.add_theme_font_size_override("font_size", 90)
@@ -176,6 +182,7 @@ func _process(dt: float) -> void:
 				spel.geluid.emit("klik", spel.speler_pos(), 0.8)
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()]
 	_zwart.visible = spel.gepakt_tijd > 0.0
+	_gepakt.text = spel.gepakt_tekst
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	if spel.bediening:                 # in het startmenu nog niet aftellen
 		_hint_tijd -= dt

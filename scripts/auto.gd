@@ -49,6 +49,8 @@ var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var draai_vanaf := 6.0       ## vanaf deze snelheid (m/s) stuurt hij volledig
 var grip := 7.0              ## hoe snel het driften weer stopt
+var schade := 0.0            ## 0 = heel, KAPOT = hij doet het niet meer
+const KAPOT := 100.0
 var upgrades := {"motor": 0, "remmen": 0, "banden": 0}   ## 0..MAX_UPGRADE, uit de werkplaats
 const MAX_UPGRADE := 3
 var _fabriek := []                   ## de waarden zonder upgrades
@@ -221,6 +223,9 @@ func kan_opstijgen() -> bool:
 
 ## Eén stap vliegen. stijgen -1..1; ruimte = meters tot de grond.
 func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float, ruimte: float) -> void:
+	if is_kapot():                              # de motor doet het niet meer: rustig naar beneden zweven
+		gas = 0.0
+		stijgen = -0.6
 	stuur = move_toward(stuur, sturen, dt * 3.0)
 	turbo_actief = false
 	zijslip = move_toward(zijslip, 0.0, 6.0 * dt)
@@ -246,6 +251,15 @@ func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt
 
 
+func is_kapot() -> bool:
+	return schade >= KAPOT
+
+
+## Een klap van v m/s. Een zware bus kan meer hebben dan een sportwagen.
+func deuk(v: float) -> void:
+	schade = clampf(schade + maxf(v, 0.0) * 1.6 / clampf(massa / 1.2, 0.8, 3.0), 0.0, KAPOT)
+
+
 ## Eén stap in de lucht: geen grip, dus gas en sturen doen bijna niets.
 func tik_lucht(dt: float, sturen: float) -> void:
 	stuur = move_toward(stuur, sturen, dt * 5.0)
@@ -259,6 +273,15 @@ func tik(dt: float, gas: float, rem: float, sturen: float, turbo: bool) -> void:
 	turbo_actief = turbo and gas > 0.1
 	var houvast := minf(1.0, weg_grip * grip_hulp)
 	var top := turbo_snelheid if turbo_actief else max_snelheid
+	if schade > 50.0:
+		top *= remap(schade, 50.0, KAPOT, 1.0, 0.45)
+	if is_kapot():
+		if vaart:
+			top *= 0.5                          # pruttelend naar de kant: midden op zee kun je niet uitstappen
+		else:
+			gas = 0.0
+			if snelheid <= 0.5:
+				rem = 0.0
 	if vaart:
 		top *= vaar_talent
 	if not op_weg:

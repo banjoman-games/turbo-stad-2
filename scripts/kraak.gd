@@ -179,6 +179,7 @@ func _tik_brokken(dt: float) -> void:
 				_spel.speler.snelheid = 0.0
 				_spel.geluid.emit("oef", b.pos, 0.7)
 				_spel.melding.emit("Au, heet! Pas op voor de rode vlekken")
+				_spel.gezond.pijn(8.0)
 		if b.tijd > VAL_TIJD + 2.5:
 			brokken.erase(b)
 	if not barst or not _spel.te_voet or _spel.speler.pos.distance_to(Eilanden.HOED) > 300.0:

@@ -86,6 +86,7 @@ func _init(spel: Spel) -> void:
 	spel.gestunt.connect(_bij_stunt)
 	spel.gebotst.connect(_bij_botsing)
 	spel.politie.gepakt.connect(func(): mislukt("Je bent gepakt!"))
+	spel.gezond.knock_out.connect(func(): mislukt("Je ging knock-out!"))
 	spel.dieren.geaaid.connect(func(d):
 		d.vast = false                             # geaaid: weer een gewoon dier
 		dieren.erase(d))
@@ -207,7 +208,7 @@ func _team(id: String) -> void:
 func _gebouw_bij(p: Vector2, soort: int) -> Gebouwen.Gebouw:
 	var beste: Gebouwen.Gebouw
 	for g in _spel.gebouwen.gebouwen:
-		if g.soort == soort and g != _spel.politie.bureau and (beste == null or g.pos.distance_to(p) < beste.pos.distance_to(p)):
+		if g.soort == soort and g != _spel.politie.bureau and g != _spel.gezond.ziekenhuis and (beste == null or g.pos.distance_to(p) < beste.pos.distance_to(p)):
 			beste = g
 	return beste
 

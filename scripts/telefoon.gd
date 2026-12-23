@@ -2,6 +2,8 @@ class_name Telefoon
 extends CanvasLayer
 ## De telefoon (toets T): missies kiezen, je gegevens bekijken en opslaan. Het spel staat dan stil.
 
+const WEGENWACHT := 30
+
 var main: Node
 var spel: Spel
 var _toestel := PanelContainer.new()
@@ -87,6 +89,13 @@ func _blad_begin() -> void:
 		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
 	_knop("Missies", _blad_missies, true)
 	_knop("Mijn team", _blad_team)
+	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
+		var b := _knop("Wegenwacht bellen (€ %d)" % WEGENWACHT, func():
+			if spel.betaal(WEGENWACHT):
+				spel.auto.schade = 25.0
+				spel.melding.emit("Wegenwacht: \"Plakbandje erop, hij rijdt weer!\"")
+				sluit())
+		b.disabled = spel.geld < WEGENWACHT
 	if m.actief:
 		_knop("Missie stoppen", func():
 			m.stop()

@@ -2,7 +2,7 @@
 
 ## Waar zijn we nu?
 **Fase: bouwen.** Het plan is goedgekeurd (2026-12-21).
-**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16 (fiets, scooter en trein) is ook klaar. Stap 17 (huizen, garages, upgrades en eigen voertuigen) is ook klaar. Stap 18 (poppetjes vrijspelen en wisselen) is ook klaar. Stap 19 (verre landen met ticket, sneeuwscooter en buggy) is klaar. Stap 20 (dieren, politieheli, wegversperringen, omkleden) is klaar. Stap 21 (alle 40 missies) is klaar. Stap 22 (De Vulkaankraak) is klaar. Stap 23 (afwerking) is klaar.** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
+**Stap 1 t/m 12 zijn klaar (gepusht): deel B is af! Bezig met deel C: stap 13 (de grotere kaart) en stap 14 (vliegveld, vliegtuig en heli) zijn klaar. Stap 15 (boot, haven en eilanden) is ook klaar. Stap 16 (fiets, scooter en trein) is ook klaar. Stap 17 (huizen, garages, upgrades en eigen voertuigen) is ook klaar. Stap 18 (poppetjes vrijspelen en wisselen) is ook klaar. Stap 19 (verre landen met ticket, sneeuwscooter en buggy) is klaar. Stap 20 (dieren, politieheli, wegversperringen, omkleden) is klaar. Stap 21 (alle 40 missies) is klaar. Stap 22 (De Vulkaankraak) is klaar. Stap 23 (afwerking) is klaar. Bezig met deel E, stap 24 (leven, schade, ziekenhuis, gevangenis).** Sinds 5a werkt Claude zelfstandig door: elke geteste stap wordt meteen gecommit en gepusht.
 - 15b: haven met kade, kranen en vrachtschip, vier steigers (H op de kaart: Haven, Verstopwoud, Palmpje, Hete Hoed) met elk twee speedboten. Uitstappen kan op een steiger of vlak bij een strand. Gemeten: stad 3D 93 / 73 / 35, 2D 98 FPS; haven 3D 99 / 81 / 39, 2D 136 FPS.
 - 15a: drie eilanden in het zuiden. Palmpje (palmen, strandhutjes), Hete Hoed (vulkaan met lava en rook) en een geheim eiland dat pas op de kaart komt als je het vindt. Daar ligt een schatkist met € 500. Gemeten in de stad: 3D 95 / 73 / 35, 2D 102 FPS.
 - 14b: vliegtuig en heli besturen. Spatie = omhoog, Shift = omlaag (controller: linkerstick indrukken). Een vliegtuig heeft eerst vaart nodig; een heli kan overal opstijgen en landen, ook op daken. Vliegen levert geen stuntgeld op, en een missiedoel telt pas na de landing. Gemeten in de stad: 3D 95 / 74 / 36, 2D 104 FPS; tijdens een snelle vlucht (Middel) steeds 60 FPS, de grens van het scherm.
@@ -170,3 +170,13 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Missieroutes 15% korter; krappe missietijden ruimer; tegenstanders in de races iets langzamer.
     - Sneller: auto's en grond worden alleen bijgewerkt als er iets verandert. Gemeten: 91 / 71 / 36 (was 83 / 65 / 32), 2D 82 FPS, 168-178 MB.
     - Nog door de speler zelf te proberen: een echte controller, de geluiden, en of de missies leuk moeilijk zijn.
+
+**Deel E – Meer te beleven** (gevraagd op 2026-12-23)
+24. Leven, schade, ziekenhuis en gevangenis.
+    - 24a (klaar): levensbalk (vallen, harde klappen, aangereden worden, lava; komt langzaam terug) en een schadebalk als je in een voertuig zit. Een kapot voertuig rijdt langzamer, rookt en valt stil; maken kan bij Sleutel & Zoon.
+    - 24b (klaar; gemeten 89 / 74 / 35, 2D 80 FPS, 171-183 MB): ziekenhuis (Z op de kaart): is je leven op, dan word je daar wakker.
+    - 24c: gevangenis: gepakt = de cel in. Je straf uitzitten, borg betalen of ontsnappen.
+25. Springen uit een vliegtuig of heli kan altijd, maar de val doet pijn. Gadgetwinkel met parachutes (veilig landen) en andere gadgets.
+26. Telefoon: grote knop "Volgende missie", net als in Turbo Stad 1. Meerijden met lijn 1: instappen bij de halte, uitstappen bij een andere halte.
+27. Dieren aanrijden (ze rollen om en staan weer op), zichtbare deuren bij huizen, en elk poppetje koopt zijn eigen huis.
+28. Naar binnen: alle winkels, je huis, het ziekenhuis en de vertrekhal van het vliegveld, waar je aan de balie een ticket boekt.
