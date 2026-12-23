@@ -207,6 +207,10 @@ def stem(f, d, soort):
         return (tr + 0.25 * s(2) + 0.1 * s(3)) * np.minimum(1, t * 40) * los
     if soort == "accordeon":
         return sum((s(k) + np.sin(2 * np.pi * f * k * 1.006 * t)) / k ** 0.9 for k in (1, 2, 3, 4, 6)) * np.minimum(1, t * 50) * los
+    if soort == "koper":                      # trompet: begint scherp, wordt daarna wat ronder
+        tr = 0.012 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t * 2)
+        toon = sum(np.sin(2 * np.pi * f * k * t + k * tr * 8) * np.exp(-k * 0.28 - t * k * 0.12) for k in range(1, 10))
+        return np.tanh(toon) * np.minimum(1, t * 60) * los
     raise ValueError(soort)
 
 
@@ -307,9 +311,94 @@ def boer_bas():
     bewaar("zender_4", np.tanh(l.x), 0.7, 2)
 
 
+# ---------------------------------------------------------------- de eindmissie
+
+def vulkaan():
+    """De Vulkaankraak: gerommel, een brekende steen, de kluis, een fanfare en het lied bij de aftiteling."""
+    # Rommel: elke golfbeweging past een heel aantal keer in 6 seconden, dus een naadloze lus.
+    t = tijd(6.0)
+    golf = 1 + 0.35 * np.sin(2 * np.pi * t * 2 / 6) + 0.25 * np.sin(2 * np.pi * t * 5 / 6 + 1) + 0.15 * np.sin(2 * np.pi * t * 11 / 6 + 2)
+    rommel = ruis(6.0, 28, 130) * golf + 0.35 * ruis(6.0, 110, 500) * golf ** 2
+    bewaar("rommel", np.tanh(rommel * 1.6), 0.7)
+
+    # Krak: twee barsten, een dreun en wat steentjes die nog naar beneden rollen.
+    x = np.zeros(int(1.1 * SR))
+    def erbij(start, geluid, hard):
+        a = int(start * SR)
+        n = min(len(geluid), len(x) - a)
+        x[a:a + n] += geluid[:n] * hard
+    erbij(0.0, ruis(0.12, 700, 6000) * uitsterven(0.12, 45), 0.8)
+    erbij(0.07, ruis(0.5, 180, 3500) * uitsterven(0.5, 13), 1.2)
+    erbij(0.07, np.sin(2 * np.pi * (52 * tijd(0.6) + 5 * (1 - np.exp(-tijd(0.6) * 25)))) * uitsterven(0.6, 8), 1.0)
+    for start in (0.3, 0.38, 0.47, 0.53, 0.64, 0.72, 0.85):
+        erbij(start, ruis(0.09, 350 + 900 * start, 3500) * uitsterven(0.09, 50), 0.5 * (1.1 - start))
+    bewaar("krak", np.tanh(x * 1.5) * np.minimum(1, (1.1 - tijd(1.1)) * 20), 0.85)
+
+    # Kluis: vier klikjes van het slot, de grendel, en een zware deur die piept.
+    x = np.zeros(int(1.6 * SR))
+    for start in (0.0, 0.13, 0.24, 0.42):
+        erbij(start, (ruis(0.05, 1800, 7000) + 0.6 * np.sin(2 * np.pi * 2100 * tijd(0.05))) * uitsterven(0.05, 90), 0.45)
+    erbij(0.6, (ruis(0.3, 90, 1500) + sum(np.sin(2 * np.pi * f * tijd(0.3)) for f in (82, 317, 546)) * 0.5) * uitsterven(0.3, 16), 0.9)
+    t = tijd(0.75)
+    piep = np.sin(2 * np.pi * (150 * t + 45 * t * t) + 2.5 * np.sin(2 * np.pi * 23 * t))
+    erbij(0.8, (0.3 * np.tanh(2 * piep) + 0.6 * ruis(0.75, 70, 400)) * np.sin(np.pi * t / 0.75), 0.6)
+    bewaar("kluis", np.tanh(x * 1.3), 0.75)
+
+    # Fanfare: ta-ta-ta-taa, omhoog in Bes. De laatste tellen zijn stil: daar klinkt het slot uit.
+    l = Lied(138, 10)
+    for tel, akkoord, duur in ((0, (58, 65, 70), .3), (.5, (58, 65, 70), .3), (1, (62, 65, 74), .7), (2, (63, 67, 75), .4),
+                               (2.5, (65, 69, 72), .4), (3, (67, 70, 79), .8), (4, (65, 69, 77), .4), (4.5, (69, 72, 81), .4), (5, (65, 70, 74, 82), 2.8)):
+        for n in akkoord:
+            l.noot(tel, n, duur, "koper", 0.3)
+        l.noot(tel, akkoord[0] - 24 if tel != 5 else 34, duur, "bas", 0.5)
+    for tel in (0, 1, 3, 5):
+        l.plaats(tel, KICK, 0.9)
+    for tel in (2, 2.5, 4, 4.25, 4.5, 4.75, 5):
+        l.plaats(tel, SNARE, 0.45)
+    bekken = ruis(1.6, 4000, 12000) * uitsterven(1.6, 3)
+    l.plaats(5, bekken, 0.35)
+    bewaar("fanfare", np.tanh(l.x * 0.9), 0.8)
+
+    aftiteling()
+
+
+def aftiteling():
+    """Het lied bij de aftiteling, in D: 20 maten, met een zin die telkens terugkomt."""
+    maten = 20
+    l = Lied(120, maten * 4)
+    akk = {"D": (38, [62, 66, 69]), "G": (43, [62, 67, 71]), "A": (45, [61, 64, 69]), "b": (47, [62, 66, 71]), "e": (40, [64, 67, 71])}
+    schema = "DGDA" "DGAD" "bGeA" "DGDA" "beAD"
+    a = [[(0, 69, .5), (.5, 74, .5), (1, 78, .5), (2, 76, .5), (2.5, 74, 1)], [(0, 71, .5), (.5, 74, .5), (1, 79, 1), (2.5, 78, .5), (3, 76, .5)],
+         [(0, 78, 1), (1.5, 74, .5), (2, 69, 1), (3.5, 71, .5)], [(0, 73, .5), (.5, 76, .5), (1, 81, 1.5), (3, 79, .5), (3.5, 76, .5)]]
+    eind = [[(0, 73, .5), (.5, 76, .5), (1, 79, .5), (1.5, 78, .5), (2, 76, 1), (3, 73, .5)], [(0, 74, 1), (1.5, 81, .5), (2, 74, 1.5)]]
+    b = [[(0, 78, 1.5), (1.5, 76, .5), (2, 74, 1.5)], [(0, 79, 1.5), (1.5, 78, .5), (2, 74, 1.5)],
+         [(0, 76, .75), (1, 79, .75), (2, 83, 1.5)], [(0, 81, 1), (1, 79, .5), (1.5, 76, .5), (2, 73, 1.5)]]
+    zinnen = a + a[:2] + eind + b + a + [b[0], b[2]] + eind
+    for m in range(maten):
+        bas, noten = akk[schema[m]]
+        for k in range(4):                     # hoempa-bas, met een loopje op het eind van de maat
+            l.noot(m * 4 + k, bas + (0, 7, 12, 7)[k], 0.7, "bas", 0.5)
+            for n in noten:
+                l.noot(m * 4 + k + 0.5, n, 0.35, "piano", 0.22)
+            l.plaats(m * 4 + k, KICK if k % 2 == 0 else SNARE, 0.7 if k % 2 == 0 else 0.3)
+            l.plaats(m * 4 + k + 0.5, HAT, 0.25)
+        zacht = 8 <= m < 12
+        for tel, n, d in zinnen[m]:
+            l.noot(m * 4 + tel, n, d * 0.9, "fluit" if zacht else "koper", 0.28 if zacht else 0.3)
+            if m >= 12:                        # de fluit doet mee, een octaaf hoger
+                l.noot(m * 4 + tel, n + 12, d * 0.8, "fluit", 0.09)
+        if zacht:
+            for n in noten:
+                l.noot(m * 4, n, 3.9, "vlak", 0.08)
+        if m % 4 == 3:
+            for k in (3.5, 3.75):
+                l.plaats(m * 4 + k, SNARE, 0.3)
+    bewaar("einde", np.tanh(l.x * 0.7), 0.75, 1)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas]
+    delen = [effecten, trein, heli, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

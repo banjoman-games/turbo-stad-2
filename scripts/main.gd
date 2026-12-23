@@ -14,6 +14,7 @@ var geluid := Geluid.new()
 var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
 var reisscherm := Reisscherm.new()
+var einde := Einde.new()
 
 
 func _ready() -> void:
@@ -43,6 +44,9 @@ func _ready() -> void:
 	telefoon.start(self)
 	add_child(reisscherm)                # als laatste: dan krijgt hij de toetsen als eerste
 	reisscherm.start(spel)
+	einde.name = "Einde"
+	add_child(einde)
+	einde.start(spel)
 	if "--start2d" in OS.get_cmdline_user_args():
 		in_3d = false
 	_toon_weergave()

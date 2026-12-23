@@ -171,10 +171,15 @@ func tik(dt: float) -> void:
 ## Bij drie sterren komt de heli. Na een tijdje moet hij tanken: dat is je kans!
 func _tik_heli(dt: float) -> void:
 	_heli_over -= dt
+	var stap := _spel.missies.stap()
+	if heli:
+		heli.lok = stap.get("lok", false)
+		heli.jaagt = stap.get("jacht", false)
 	if heli == null:
 		if sterren() >= Politieheli.VANAF and _heli_over <= 0.0:
 			heli = Politieheli.new(_spel, _spel.speler_pos() + Vector2.from_angle(_rng.randf() * TAU) * 140.0)
-			_spel.melding.emit("De politieheli! Verstop je in een bosje")
+			if not (stap.has("lok") or stap.has("jacht")):
+				_spel.melding.emit("De politieheli! Verstop je in een bosje")
 		return
 	if not heli.weg and sterren() < Politieheli.VANAF:
 		heli.weg = true

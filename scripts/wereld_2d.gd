@@ -88,6 +88,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var kraak := Kraak2D.new()
+	kraak.name = "Kraak"
+	add_child(kraak)
+	kraak.start(spel)
 
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"

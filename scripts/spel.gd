@@ -10,6 +10,7 @@ signal gestunt(seconden: float)    ## geland na zoveel seconden in de lucht
 signal gebotst(kracht: float)      ## de auto van de speler raakt iets (m/s)
 signal geraakt(auto: Auto, kracht: float)   ## de speler rijdt tegen deze auto
 signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
+signal uitgespeeld                 ## de eindmissie is gelukt: tijd voor het eindscherm
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const START_GELD := 50
@@ -53,6 +54,7 @@ var winkels: Winkels
 var missies: Missies
 var bezit: Bezit
 var team: Team
+var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
 var geheim := 0                     ## 0 = nog niet gevonden, 1 = eiland gevonden, 2 = ook de schat
 var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
@@ -90,6 +92,7 @@ func _init() -> void:
 	bezit = Bezit.new(self)
 	team = Team.new(self)
 	speler = team.maak("tim")
+	kraak = Kraak.new(self)
 	missies = Missies.new(self)
 	_zoek_fietsplekken()
 	_zoek_leenplekken()
@@ -150,20 +153,27 @@ func _zoek_leenplekken() -> void:
 
 
 func _zoek_bureauplek() -> void:
-	var pad := verkeer.banen.dichtstbij(politie.bureau_pos, Vector2.ZERO)
-	var s := pad.dichtstbij(politie.bureau_pos)
+	var p := stoepplek(politie.bureau_pos)
+	bureauplek = p[0]
+	bureauhoek = p[1]
+
+
+## Een vrije parkeerplek langs de stoeprand, zo dicht mogelijk bij `bij`: [plek, hoek].
+func stoepplek(bij: Vector2) -> Array:
+	var pad := verkeer.banen.dichtstbij(bij, Vector2.ZERO)
+	var s := pad.dichtstbij(bij)
 	for i in 30:                                   # langs de stoeprand, steeds iets verder van de deur
 		var ver := s + (i / 2 + 2) * 2.0 * (1.0 if i % 2 == 0 else -1.0)
 		if ver < 3.0 or ver > pad.lengte - 3.0:
 			continue
 		var voor := (pad.op(ver + 1.0) - pad.op(ver - 1.0)).normalized()
-		var kant := signf((politie.bureau_pos - pad.op(ver)).dot(voor.orthogonal()))
-		for opzij: float in [3.8, 8.8]:            # die laatste als het bureau aan de overkant ligt
+		var kant := signf((bij - pad.op(ver)).dot(voor.orthogonal()))
+		for opzij: float in [3.8, 8.8]:            # die laatste als de deur aan de overkant ligt
 			var p := pad.op(ver) + voor.orthogonal() * kant * opzij
-			if wegen.afstand_tot_weg(p) > 0.9 and gebouwen.vrij(p, 2.0) and natuur.botsing(p, 2.0, terrein.bereken(p.x, p.y)) == Vector2.ZERO and wagenpark.rond(p, 4.5).is_empty():
-				bureauplek = p
-				bureauhoek = voor.angle()
-				return
+			if wegen.afstand_tot_weg(p) > 0.9 and gebouwen.vrij(p, 2.0) and natuur.botsing(p, 2.0, terrein.bereken(p.x, p.y)) == Vector2.ZERO and wagenpark.rond(p, 4.5).is_empty() \
+					and winkels.winkels.all(func(w): return w.pos.distance_to(p) > 8.0):      # anders opent E de winkel
+				return [p, voor.angle()]
+	return [Vector2.INF, 0.0]
 
 
 func _fiets_past(p: Vector2) -> bool:
@@ -211,6 +221,7 @@ func _physics_process(dt: float) -> void:
 		if gepakt_tijd <= 1.0 and _moet_naar_bureau:
 			_naar_bureau()
 	missies.tik(dt)
+	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = trein == null and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
 	in_bosje = in_bosje or (trein == null and team.onzichtbaar())
@@ -262,6 +273,36 @@ func _naar_bureau() -> void:
 	speler.in_lucht = false
 	zoek_zichtbare()
 	verplaatst.emit()
+
+
+## Zet de speler te voet op plek p (ook op een dak); de camera springt mee.
+func zet_neer(p: Vector2, hoek: float) -> void:
+	auto.snelheid = 0.0
+	auto.zijslip = 0.0
+	trein = null
+	te_voet = true
+	speler.pos = p
+	speler.hoogte = grond_onder(p, 300.0)
+	speler.hoek = hoek
+	speler.snelheid = 0.0
+	speler.vz = 0.0
+	speler.in_lucht = false
+	zoek_zichtbare()
+	verplaatst.emit()
+
+
+## De prijs voor de eindmissie: een gouden sportwagen voor de deur van City Platzak.
+func gouden_auto() -> void:
+	var a := Auto.new(Auto.Soort.SPORT, Color(1.0, 0.78, 0.15))
+	a.zet_upgrades({"motor": Auto.MAX_UPGRADE, "remmen": Auto.MAX_UPGRADE, "banden": Auto.MAX_UPGRADE})
+	var p := stoepplek(gebouwen.bord_pos)
+	a.pos = p[0] if p[0] != Vector2.INF else wegen.start_pos
+	a.hoek = p[1]
+	a.hoogte = terrein.hoogte(a.pos)
+	wagenpark.voeg_toe(a)
+	bezit.neem(a)
+	zoek_zichtbare()
+	melding.emit("Voor de deur staat een cadeau: de Gouden Frikandelwagen!")
 
 
 ## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
@@ -340,6 +381,7 @@ func bewaar() -> Dictionary:
 		"geld": geld,
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
+		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
 		"dag": klimaat.dag,
@@ -400,6 +442,11 @@ func begin(d: Dictionary) -> void:
 	geheim = clampi(int(d.get("geheim", 0)), 0, 2)
 	geheim_veranderd.emit()
 	missies.stop()
+	kraak.herstel()
+	missies.verder = {}
+	var punten: Dictionary = d.get("missiepunt", {})
+	for id: String in punten:
+		missies.verder[id] = int(punten[id])
 	missies.gedaan.clear()
 	for id: String in d.get("missies", []):
 		missies.gedaan[id] = true
@@ -584,7 +631,7 @@ func _tik_speler(dt: float) -> void:
 	s.pos = s.pos.clamp(grens.position, grens.end)
 
 	var g := grond_onder(s.pos, s.hoogte)
-	# Zwemmen kan (nog) niet, en in een hoek geklemd kom je nooit door een muur.
+	# Zwemmen kan niet, en in een hoek geklemd kom je nooit door een muur.
 	if Terrein.is_water(g) or Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
@@ -615,6 +662,7 @@ func _duw_auto_weg(s: Poppetje) -> void:
 func _duw_speler(p: Vector2, h: float) -> Vector2:
 	var duw := gebouwen.botsing(p, Poppetje.STRAAL, h)
 	duw += natuur.botsing(p + duw, Poppetje.STRAAL, h)
+	duw += kraak.botsing(p + duw, Poppetje.STRAAL, h)
 	for a in wagenpark.rond(p, 5.0):
 		if absf(h - a.hoogte) > 1.5:
 			continue
@@ -934,7 +982,7 @@ func _val_eraf() -> void:
 		melding.emit("Au! Van de %s gevallen" % auto.naam())
 
 
-## Het water in rijden kan niet (boten komen later): de auto stopt aan de waterkant.
+## Het water in rijden kan niet: de auto stopt aan de waterkant.
 func _blijf_op_land(oud: Vector2) -> void:
 	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * auto.lengte * 0.5
 	if Terrein.is_water(terrein.hoogte(neus) + 0.3):

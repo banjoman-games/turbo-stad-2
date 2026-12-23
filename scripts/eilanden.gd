@@ -30,7 +30,7 @@ static func hoogte(p: Vector2, ruis: float, detail: float) -> float:
 		var berg := 1.6 + 92.0 * pow(maxf(0.0, 1.0 - r / 285.0), 1.25) + detail * 2.5 * smoothstep(40.0, 90.0, r) * (1.0 - smoothstep(200.0, 270.0, r))
 		if r < KRATER:
 			berg = lerpf(LAVA_HOOGTE - 1.5, berg, smoothstep(LAVA_STRAAL * 0.8, KRATER, r))
-		h = maxf(h, lerpf(Terrein.ZEEBODEM, berg, land))
+		h = maxf(h, Kraak.vlak(p, lerpf(Terrein.ZEEBODEM, berg, land)))
 	return h
 
 
@@ -42,7 +42,7 @@ static func _laag(d: float, top: float, detail: float) -> float:
 
 ## 1 = zwart vulkaangesteente. (Staat ook in de shader van Grond2D.)
 static func gesteente(p: Vector2) -> float:
-	return 1.0 - smoothstep(HOED_STRAAL * 0.45, HOED_STRAAL * 0.75, p.distance_to(HOED))
+	return maxf(1.0 - smoothstep(HOED_STRAAL * 0.45, HOED_STRAAL * 0.75, p.distance_to(HOED)), 1.0 - smoothstep(0.0, 9.0, Vliegveld.buiten(Kraak.TERRAS, p)))
 
 
 ## Is hier lava? (h = hoe hoog je bent)

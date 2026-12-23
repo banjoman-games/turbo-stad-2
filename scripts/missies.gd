@@ -31,8 +31,19 @@ extends RefCounted
 ##   schaduw   true: volg hem tot hij er is, niet dichterbij dan `volg_min` (12 m) en niet verder dan `volg_max` (90 m)
 ##   race      true: jij moet bij het doel zijn voordat de wagen bij zijn `naar` is
 ##
+##   punt      true: tussenpunt. Gaat het later mis, dan kun je vanaf hier verder (via de telefoon)
+##   wie       wissel naar dit teamlid (id uit Team). Met `plek` (en `hoek`): hij of zij staat daar al klaar, te voet
+##   klaarzet  {soort, kleur, plek, hoek}: zet dit voertuig klaar (als er nog geen staat)
+##   wijs      Vector2: daar komt de lichtzuil, maar je hoeft er niet te zijn (bv. bij een klaargezet voertuig)
+##   rust      true: de politie laat je met rust
+##   lok       true: de politieheli ziet je altijd en blijft achter je aan
+##   jacht     true: de politieheli vliegt je achterna; zit hij 7 s vlak bij je, dan is het mislukt
+##   team, stenen, open, schat, barst, feest   alleen voor de eindmissie, zie Kraak: waar het team staat te wachten,
+##             alle stenen kapot, de kluis open, wie de schat heeft, of de vulkaan uitbarst, confetti
+##
 ## En in de missie zelf: vak (groep in de telefoon), land (VerreLanden.Land), wie (je speelt als dit teamlid),
-## na (id van de missie die je eerst gedaan moet hebben) en poppetje (speel je ermee vrij).
+## na (id van de missie die je eerst gedaan moet hebben), poppetje (speel je ermee vrij)
+## en heel_team (je hebt alle zes de poppetjes nodig).
 
 class Missie:
 	var id: String
@@ -46,11 +57,13 @@ class Missie:
 	var land := VerreLanden.Land.THUIS
 	var wie := ""
 	var na := ""
+	var heel_team := false
 
 signal veranderd                    ## andere stap, begonnen of gestopt
 
 var lijst: Array[Missie] = []
 var gedaan := {}                    ## id -> true
+var verder := {}                    ## id -> nummer van de stap met het laatste tussenpunt
 var actief: Missie
 var nr := 0
 var tijd_over := 0.0                ## 0 = geen klok
@@ -129,6 +142,7 @@ func _schrijf_missies() -> void:
 	MissiesStad.schrijf(self)
 	MissiesBoef.schrijf(self)
 	MissiesReis.schrijf(self)
+	MissiesKraak.schrijf(self)
 
 
 ## Met deze vijf speel je de rest van het team vrij.
@@ -303,6 +317,9 @@ func slot(m: Missie) -> String:
 		for v in lijst:
 			if v.id == m.na:
 				return "Doe eerst: %s" % v.naam
+	var nog := Team.LEDEN.size() - _spel.team.vrij.size()
+	if m.heel_team and nog > 0:
+		return "Hiervoor heb je het hele team nodig (nog %d)" % nog
 	if m.wie and not _spel.team.vrij.has(m.wie):
 		return "Hiervoor heb je %s nodig" % _spel.team.naam(m.wie)
 	if m.land != _spel.klimaat.land:
@@ -320,6 +337,8 @@ func wijs() -> Vector2:
 		return _dichtste(dieren.map(func(d): return d.pos), p)
 	if s.has("doelen"):
 		return _dichtste(over, p)
+	if s.has("wijs") and not in_goede_auto():
+		return s.wijs
 	return s.get("doel", Vector2.INF)
 
 
@@ -331,23 +350,79 @@ static func _dichtste(punten: Array, p: Vector2) -> Vector2:
 	return beste
 
 
-func begin(m: Missie) -> void:
+## `vanaf` = nummer van de stap met een tussenpunt (zie `verder`).
+func begin(m: Missie, vanaf := 0) -> void:
+	if actief:
+		stop()
 	if m.wie and _spel.team.wie != m.wie:
 		_spel.team.wissel(m.wie)
 	actief = m
-	nr = 0
+	nr = clampi(vanaf, 0, m.stappen.size() - 1)
 	tijd_over = 0.0
 	_mag_botsen = -1
+	if m.heel_team:
+		_spel.kraak.herstel()
+		_spel.kraak.actief = true
+		for i in nr:                               # wat er in de overgeslagen stappen gebeurd is
+			_zet_toneel(m.stappen[i])
+			if m.stappen[i].has("stenen"):
+				_spel.kraak.ruim_stenen()
 	_begin_stap()
 	_spel.melding.emit(m.naam)
 
 
+## De dingen van de eindmissie die blijven zoals ze zijn tot een andere stap ze verandert.
+func _zet_toneel(s: Dictionary) -> void:
+	var k := _spel.kraak
+	k.schat = s.get("schat", k.schat)
+	if s.get("open", false) and not k.deur:
+		k.deur = true
+		_spel.geluid.emit("kluis", Kraak.KLUIS, 1.0)
+	k.barst = s.get("barst", k.barst)
+
+
+## Zet een voertuig klaar, tenzij er al zo een staat.
+func _zet_klaar(g: Dictionary) -> void:
+	for a in _spel.wagenpark.rond(g.plek, 4.0):
+		if a.soort == g.soort and _spel.verkeer.van(a) == null:
+			a.van_speler = true                    # dan is instappen geen stelen
+			return
+		if not a.van_speler:
+			var b := _spel.verkeer.van(a)
+			if b:
+				_spel.verkeer.weg_ermee(b)
+			else:
+				_spel.wagenpark.verwijder(a)
+	var a := Auto.new(g.soort, g.kleur)
+	a.van_speler = true
+	a.pos = g.plek
+	a.hoek = g.hoek
+	a.hoogte = 0.0 if a.vaart else _spel.terrein.hoogte(a.pos)
+	_spel.wagenpark.voeg_toe(a)
+	_spel.zoek_zichtbare()
+
+
 func _begin_stap() -> void:
 	var s := stap()
+	if s.has("punt"):
+		verder[actief.id] = nr
+	if s.has("wie") and _spel.team.wie != s.wie:
+		_spel.team.wissel(s.wie)
+	if s.get("rust", false):
+		_spel.politie.hitte = 0.0
+	if s.has("plek"):
+		_spel.zet_neer(s.plek, s.get("hoek", _spel.speler.hoek))
+	if s.has("klaarzet"):
+		_zet_klaar(s.klaarzet)
+	if actief.heel_team:
+		_zet_toneel(s)
+		_spel.kraak.team_bij = s.get("team", Vector2.INF)
+		if s.has("feest"):
+			_spel.kraak.vier(s.doel, _spel.speler.hoogte)
 	if s.has("tijd"):
 		tijd_over = s.tijd
 	if s.has("sterren") and _spel.politie.sterren() < s.sterren:
-		_spel.politie.misdaad(s.sterren - _spel.politie.hitte, true)
+		_spel.politie.misdaad((s.sterren - _spel.politie.hitte) / _spel.team.ster_factor(), true)
 	_mag_botsen = s.get("voorzichtig", -1)
 	botsingen = 0
 	gewacht = 0.0
@@ -398,6 +473,9 @@ func _zet_dieren(s: Dictionary) -> void:
 func stop() -> void:
 	_wagen_weg()
 	_dieren_weg()
+	if actief and actief.heel_team:
+		_spel.kraak.herstel()
+		_spel.politie.hitte = 0.0                  # meteen verder kunnen vanaf het tussenpunt
 	actief = null
 	tijd_over = 0.0
 	route = PackedVector2Array()
@@ -406,7 +484,8 @@ func stop() -> void:
 
 func mislukt(waarom: String) -> void:
 	if actief:
-		_spel.melding.emit("Missie mislukt: " + waarom)
+		var punt: int = verder.get(actief.id, 0)
+		_spel.melding.emit("Missie mislukt: " + waarom + ("\nJe kunt verder vanaf het laatste punt (T = telefoon)" if punt > 0 else ""))
 		stop()
 
 
@@ -421,11 +500,18 @@ func _stap_klaar() -> void:
 	var m := actief
 	var eerste := not gedaan.has(m.id)
 	gedaan[m.id] = true
+	verder.erase(m.id)
 	stop()
 	_spel.verdien(m.beloning if eerste else m.beloning / 4, ("%s gelukt!\n%s" % [m.naam, s.get("klaar", "")]).strip_edges())
 	if m.poppetje and not _spel.team.vrij.has(m.poppetje):
 		_spel.team.speel_vrij(m.poppetje)
 		_spel.melding.emit("Nieuw in je team: %s!  (wisselen: T = telefoon)" % _spel.team.naam(m.poppetje))
+		if _spel.team.vrij.size() == Team.LEDEN.size():
+			_spel.melding.emit("Het team is compleet! Oma heeft een plan: kijk bij De Vulkaankraak")
+	if m.heel_team:
+		if eerste:
+			_spel.gouden_auto()
+		_spel.uitgespeeld.emit()
 
 
 func tik(dt: float) -> void:
@@ -441,6 +527,11 @@ func tik(dt: float) -> void:
 		_werk_route_bij(dt, wijs())
 	if s.get("geen_sterren", false) and _spel.politie.sterren() > 0:
 		mislukt("de politie heeft je door")
+		return
+	if s.get("jacht", false) and _is_ingehaald(dt):
+		mislukt("de politieheli heeft jullie ingehaald!")
+		return
+	if s.has("stenen") and _spel.kraak.stenen_over() > 0:
 		return
 	if wagen:
 		wagen.tik(dt)
@@ -485,6 +576,16 @@ func tik(dt: float) -> void:
 	if s.get("stop", false) and not _spel.te_voet and absf(_spel.auto.snelheid) > 1.5:
 		return
 	_stap_klaar()
+
+
+## Zit de politieheli al een tijdje vlak achter je?
+func _is_ingehaald(dt: float) -> bool:
+	var h := _spel.politie.heli
+	var p := _spel.speler_pos()
+	var hoog := _spel.speler.hoogte if _spel.te_voet else _spel.auto.hoogte
+	var d := INF if h == null else Vector3(h.auto.pos.x, h.auto.hoogte, h.auto.pos.y).distance_to(Vector3(p.x, hoog, p.y))
+	_dichtbij = _dichtbij + dt if d < 24.0 else maxf(0.0, _dichtbij - dt)
+	return _dichtbij > 7.0
 
 
 ## Ben je bij plek q, op de manier die deze stap vraagt?
@@ -565,6 +666,10 @@ func tekst() -> String:
 			t += "\nNiet zo dichtbij!"
 		elif _kwijt > 1.0:
 			t += "\nJe raakt hem kwijt!"
+	if s.has("stenen") and _spel.kraak.stenen_over() > 0:
+		t += "  (nog %d)" % _spel.kraak.stenen_over()
+	if s.has("jacht") and _dichtbij > 0.3:
+		t += "\nHij zit vlak achter je! Vol gas!"
 	if _mag_botsen >= 0 and botsingen > 0:
 		t += "  (gebotst: %d van %d)" % [botsingen, _mag_botsen]
 	return t

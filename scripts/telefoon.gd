@@ -136,14 +136,21 @@ func _blad_missie(m: Missies.Missie) -> void:
 	var af := spel.missies.gedaan.has(m.id)
 	if m.wie:
 		_tekst("Je speelt als %s" % spel.team.naam(m.wie), 17, Color(1.0, 0.8, 0.35))
+	if m.heel_team:
+		_tekst("Hiervoor heb je alle zes de poppetjes nodig", 17, Color(1.0, 0.8, 0.35))
 	if m.poppetje and not af:
 		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
 	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
 	var dicht := spel.missies.slot(m)
 	var sterren := spel.politie.sterren() > 0 or dicht != ""
-	var b := _knop(dicht if dicht else "Eerst de politie kwijtraken" if sterren else "Doen!", func():
+	var punt: int = spel.missies.verder.get(m.id, 0)
+	if punt > 0 and not sterren:
+		_knop("Verder waar je was", func():
+			sluit()
+			spel.missies.begin(m, punt), true)
+	var b := _knop(dicht if dicht else "Eerst de politie kwijtraken" if sterren else "Opnieuw beginnen" if punt > 0 else "Doen!", func():
 		sluit()
-		spel.missies.begin(m), true)
+		spel.missies.begin(m), punt == 0 or sterren)
 	b.disabled = sterren
 	_knop("Terug", _blad_missies)
 
@@ -188,7 +195,9 @@ func _blad_lid(id: String) -> void:
 			_tekst("Hiermee speel je nu.", 17, Color(0.6, 0.95, 0.6))
 		else:
 			var sterren := spel.politie.sterren() > 0
-			var b := _knop("Eerst de politie kwijtraken" if sterren else "Speel met dit poppetje", func():
+			var bezig: bool = spel.missies.actief != null and (spel.missies.actief.wie != "" or spel.missies.actief.heel_team)
+			sterren = sterren or bezig
+			var b := _knop("Eerst de missie afmaken" if bezig else "Eerst de politie kwijtraken" if sterren else "Speel met dit poppetje", func():
 				spel.team.wissel(id)
 				spel.melding.emit("Je bent nu %s" % spel.team.naam(id))
 				sluit(), not sterren)

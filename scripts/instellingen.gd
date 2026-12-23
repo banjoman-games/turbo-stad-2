@@ -32,6 +32,13 @@ var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4
 
 
 func _ready() -> void:
+	# Godot zet geen controllerknop op "kiezen" en "terug" in menu's: dat doen we zelf (A en B).
+	for paar: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var knop := InputEventJoypadButton.new()
+		knop.device = -1                           # elke controller
+		knop.button_index = paar[1]
+		if not InputMap.action_has_event(paar[0], knop):
+			InputMap.action_add_event(paar[0], knop)
 	for bus: StringName in [&"Effecten", &"Radio"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)

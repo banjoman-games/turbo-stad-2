@@ -96,7 +96,7 @@ func _input(event: InputEvent) -> void:
 			_wacht_op = ""
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("pauze"):
+	if event.is_action_pressed("pauze") or (visible and event.is_action_pressed("ui_cancel")):      # Esc, Start of B
 		if visible:
 			if _terug.is_valid():
 				_terug.call()

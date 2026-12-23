@@ -110,6 +110,10 @@ func start(s: Spel) -> void:
 	politie.name = "Politie"
 	add_child(politie)
 	politie.start(spel)
+	var kraak := Kraak3D.new()
+	kraak.name = "Kraak"
+	add_child(kraak)
+	kraak.start(spel)
 	var dieren := Dieren3D.new()
 	dieren.name = "Dieren"
 	add_child(dieren)
@@ -294,6 +298,11 @@ func _process(dt: float) -> void:
 		_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0))
 	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
 	_camera.look_at(kijk)
+	# De vulkaan barst uit: alles schudt een beetje.
+	var schud := spel.kraak.uitbarsting * clampf(1.0 - volg_pos.distance_to(Eilanden.HOED) / 350.0, 0.0, 1.0) * 0.12
+	var t2 := Time.get_ticks_msec() * 0.001
+	_camera.h_offset = sin(t2 * 31.0) * schud
+	_camera.v_offset = sin(t2 * 37.0 + 1.0) * schud
 
 
 func _maak_omgeving() -> void:

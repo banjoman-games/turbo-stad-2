@@ -544,6 +544,7 @@ func _maak_haven() -> void:
 		for j in 4:
 			_stapel(schip, m + Vector2(-23.0 + i * 13.0, -4.1 + j * 2.7), 5.0, rng.randi_range(1, 3), rng)
 
+	_maak_grot()
 	steigers = Haven.maak_steigers(_terrein)
 	for s in steigers:
 		var langs := s.eind - s.begin
@@ -720,6 +721,21 @@ func _maak_piramides(land: int) -> void:
 		kraam.lagen.append(_gekleurd(_laag(p, r.angle(), Vector2(3.0, 4.2), false, kraam.basis + 2.7, kraam.basis + 3.0), doeken[i]))
 	var put := _ver(VerreLanden.plek(land, VerreLanden.DORP), 0.0, Ramen.GEEN, Color(0.7, 0.6, 0.48), Color(0.25, 0.5, 0.65))
 	put.lagen.append(_laag(put.pos, 0.0, Vector2(3, 3), true, put.basis, put.basis + 1.2))
+
+
+## De grot op Hete Hoed: een open gang tussen rotswanden, met een boog boven de ingang.
+func _maak_grot() -> void:
+	var y0 := Kraak.HOOGTE
+	var m := Kraak.GROT
+	var half := Kraak.GANG_BREED * 0.5
+	var g := _havending(m, y0 - 2.0, Color(0.46, 0.39, 0.37))
+	g.dak_kleur = Color(0.34, 0.29, 0.28)
+	for kant: float in [-1.0, 1.0]:
+		g.lagen.append(_laag(m + Vector2(kant * (half + 3.5), 8.0), 0.0, Vector2(7, 17), false, y0 - 3.0, y0 + 8.0))
+		g.lagen.append(_laag(m + Vector2(kant * (half + 4.5), 0.5), kant * 0.3, Vector2(8, 5), false, y0 - 3.0, y0 + 6.0))
+		g.lagen.append(_laag(m + Vector2(kant * (half + 9.5), 3.0), kant * 0.5, Vector2(6, 6), false, y0 - 3.0, y0 + 3.6))
+	g.lagen.append(_laag(m + Vector2(0, 16.0), 0.0, Vector2(22, 4), false, y0 - 3.0, y0 + 9.5))
+	g.lagen.append(_laag(m + Vector2(0, 0.6), 0.04, Vector2(15, 3), false, y0 + 5.2, y0 + 8.4))
 
 
 func _havending(p: Vector2, basis: float, kleur: Color) -> Gebouw:
