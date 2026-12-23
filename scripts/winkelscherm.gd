@@ -166,7 +166,7 @@ func _vul() -> void:
 		Winkels.Soort.GADGETS:
 			_vul_gadgets()
 	_tekst("Je hebt € %d" % spel.geld)
-	_uitgang = _knop("Naar buiten", sluit)
+	_uitgang = _knop("Klaar", sluit)
 	_kies_knop.call_deferred()
 
 

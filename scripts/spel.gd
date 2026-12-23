@@ -57,6 +57,7 @@ var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
 var bezit: Bezit
+var binnen: Binnen                 ## de kamer waar je in rondloopt; `binnen.kamer` null = buiten
 var team: Team
 var gevangenis: Gevangenis
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
@@ -106,6 +107,7 @@ func _init() -> void:
 	bezit = Bezit.new(self)
 	team = Team.new(self)
 	team.gewisseld.connect(bezit.kleur_huizen)      # elk poppetje heeft zijn eigen huis
+	binnen = Binnen.new(self)
 	speler = team.maak("tim")
 	kraak = Kraak.new(self)
 	missies = Missies.new(self)
@@ -207,6 +209,12 @@ func _physics_process(dt: float) -> void:
 		speeltijd += dt
 	if mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
+	if binnen.kamer:                           # de straat staat stil zolang je binnen bent
+		binnen.tik(dt)
+		klimaat.tik(dt)
+		gezond.rust(dt)
+		gepakt_tijd = maxf(0.0, gepakt_tijd - dt)
+		return
 	if mag_sturen() and Input.is_action_just_pressed("gadget"):
 		gadgets.gebruik()
 	gadgets.tik(dt)
@@ -280,7 +288,7 @@ func _gepakt() -> void:
 	_moet_naar_bureau = true
 
 
-## Je leven is op: zwart beeld, en je wordt wakker voor het ziekenhuis.
+## Je leven is op: zwart beeld, en je wordt wakker in het ziekenhuis.
 func _knock_out() -> void:
 	gepakt_tekst = "KNOCK-OUT!"
 	gepakt_tijd = 3.0
@@ -296,6 +304,7 @@ func _naar_ziekenhuis() -> void:
 	geld -= rekening
 	gezond.beter()
 	zet_neer(gezond.ziekenhuis_pos, (gezond.ziekenhuis_pos - gezond.ziekenhuis.pos).angle())
+	binnen.ga_ziekenhuis()
 	melding.emit("Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: € %d" % rekening if rekening > 0 else ""))
 
 
@@ -308,6 +317,7 @@ func _naar_bureau() -> void:
 
 ## Zet de speler te voet op plek p (ook op een dak); de camera springt mee.
 func zet_neer(p: Vector2, hoek: float) -> void:
+	binnen.uit()
 	_auto_aan_de_grond()
 	trein = null
 	bus = null
@@ -348,6 +358,7 @@ func vul_aan() -> void:
 
 ## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
 func reis(land: int) -> void:
+	binnen.uit()
 	_auto_aan_de_grond()
 	bus = null
 	te_voet = true
@@ -453,6 +464,7 @@ func bewaar() -> Dictionary:
 
 ## Begin een spel: met de gegevens uit bewaar(), of met {} helemaal opnieuw.
 func begin(d: Dictionary) -> void:
+	binnen.uit()
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	trein = null
@@ -584,6 +596,9 @@ func _stap_in(a: Auto) -> void:
 
 
 func wissel_in_uit() -> void:
+	if binnen.kamer:
+		binnen.doe()
+		return
 	if gevangenis.zit and not gevangenis.vlucht:
 		gevangenis.betaal_borg()
 		return
@@ -615,7 +630,12 @@ func wissel_in_uit() -> void:
 		elif politie.sterren() > 0 and politie.gezien:
 			melding.emit("Niet nu, ze zien je! Eerst uit het zicht")
 		else:
-			winkel_in.emit(winkel)
+			binnen.ga(winkel)
+	elif bij_ziekenhuis():
+		if politie.sterren() > 0:
+			melding.emit("Eerst de politie afschudden!")
+		else:
+			binnen.ga(null)
 	elif te_voet:
 		var a := instap_auto()
 		var dier := dieren.aaibaar()
@@ -627,6 +647,11 @@ func wissel_in_uit() -> void:
 		melding.emit("Eerst stoppen!")
 	else:
 		_stap_uit()
+
+
+## Sta je voor de deur van het ziekenhuis?
+func bij_ziekenhuis() -> bool:
+	return te_voet and not reist() and speler.pos.distance_to(gezond.ziekenhuis_pos) < Winkels.BIJ_DE_DEUR
 
 
 # ---------------------------------------------------------------- de trein

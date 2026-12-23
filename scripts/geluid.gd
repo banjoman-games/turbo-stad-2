@@ -124,6 +124,7 @@ func _process(dt: float) -> void:
 	var sirene := 0.0
 	for w in spel.politie.wagens:
 		sirene = maxf(sirene, _hard(w.auto.pos))
+	speel = speel and spel.binnen.kamer == null
 	_zet("sirene", sirene * 0.35 if speel else 0.0, dt)
 
 	# Rotor van de politieheli, of van je eigen heli.
@@ -146,12 +147,14 @@ func _process(dt: float) -> void:
 	var buiten := clampf((spel.speler_pos().distance_to(Terrein.STAD_MIDDEN) - 120.0) / 150.0, 0.15, 1.0)
 	buiten = minf(buiten, clampf((spel.speler_pos().distance_to(Terrein.HAVENSTAD) - 120.0) / 150.0, 0.15, 1.0))
 	var rustig := (1.0 - k.regen) * (1.0 - k.sneeuw_dek) * buiten
-	_zet("regen", k.regen * 0.3, dt)
+	if spel.binnen.kamer:                        # binnen hoor je buiten maar zachtjes
+		rustig = 0.0
+	_zet("regen", k.regen * (0.1 if spel.binnen.kamer else 0.3), dt)
 	_zet("vogels", (1.0 - k.nacht()) * rustig * 0.3, dt)
 	_zet("krekels", k.nacht() * rustig * 0.22, dt)
 
 	# Voetstappen: elke halve looppas een tik.
-	var stap := floori(spel.speler.stap * Poppetje3D.PAS / PI)
+	var stap := floori((spel.binnen.loper if spel.binnen.kamer else spel.speler).stap * Poppetje3D.PAS / PI)
 	if stap != _stap:
 		_stap = stap
 		if spel.te_voet and not spel.speler.in_lucht:

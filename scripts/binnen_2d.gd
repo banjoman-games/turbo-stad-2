@@ -1,0 +1,125 @@
+class_name Binnen2D
+extends Node2D
+## De kamer van Binnen van bovenaf. De hele kamer past in beeld, dus de camera staat stil.
+
+const PX := Wereld2D.PX
+
+var spel: Spel
+var _camera := Camera2D.new()
+var _mensen := Node2D.new()         ## elke frame opnieuw; de kamer zelf alleen als er iets verandert
+var _tekenaar := Autos2D.new()
+var _autos: Array[Node2D] = []
+
+
+func start(s: Spel) -> void:
+	spel = s
+	_tekenaar.spel = s
+	add_child(_camera)
+	_mensen.z_index = 1
+	_mensen.draw.connect(_teken_mensen)
+	add_child(_mensen)
+	spel.binnen.veranderd.connect(_bouw)
+	zet_actief(false)
+
+
+func _exit_tree() -> void:
+	_tekenaar.free()
+
+
+func zet_actief(aan: bool) -> void:
+	visible = aan
+	_camera.enabled = aan
+	process_mode = Node.PROCESS_MODE_INHERIT if aan else Node.PROCESS_MODE_DISABLED
+	_bouw()
+	if aan:
+		_camera.make_current()
+		_process(0.0)
+
+
+func _bouw() -> void:
+	for n in _autos:
+		n.queue_free()
+	_autos.clear()
+	if not visible or spel.binnen.kamer == null:
+		return
+	for a in spel.binnen.kamer.autos:
+		var n := Node2D.new()
+		n.draw.connect(_tekenaar._teken.bind(n, a))
+		n.position = a.pos * PX
+		n.rotation = a.hoek
+		add_child(n)
+		_autos.append(n)
+	queue_redraw()
+
+
+func _process(_dt: float) -> void:
+	if spel.binnen.kamer == null:
+		return
+	var ruim := get_viewport_rect().size / ((spel.binnen.kamer.maat + Vector2(2, 5)) * PX)
+	_camera.zoom = Vector2.ONE * minf(minf(ruim.x, ruim.y), 6.5)
+	_mensen.queue_redraw()
+
+
+func _draw() -> void:
+	if spel == null or spel.binnen.kamer == null:
+		return
+	var k := spel.binnen.kamer
+	var h := k.maat * 0.5 * PX
+	draw_rect(Rect2(-3000, -3000, 6000, 6000), Color(0.05, 0.06, 0.09))
+	draw_rect(Rect2(-h - Vector2(3, 3), h * 2.0 + Vector2(6, 6)), k.muur.darkened(0.25))
+	for i in ceili(k.maat.x):
+		for j in ceili(k.maat.y):
+			var a := Vector2(i, j) * PX - h
+			draw_rect(Rect2(a, (a + Vector2(PX, PX)).min(h) - a), k.vloer.darkened(0.07 * ((i + j) % 2)))
+	draw_rect(Rect2(-8, h.y, 16, 3), Color(0.42, 0.26, 0.16))
+	draw_rect(Rect2(-8, h.y - 9, 16, 8), Color(0.5, 0.22, 0.14))
+	var op_hoogte := k.dingen.duplicate()
+	op_hoogte.sort_custom(func(a, b): return a.top < b.top)
+	for d: Binnen.Ding in op_hoogte:
+		var half := d.maat * 0.5 * PX
+		var schaduw := Vector2(1.2, 1.2) * minf(d.top - d.bodem, 1.5)
+		for laag in 3:                                 # schaduw, rand, bovenkant
+			if laag == 0 and d.top < 0.1:
+				continue
+			var kleur: Color = [Color(0, 0, 0, 0.2), d.kleur.darkened(0.3), d.kleur][laag]
+			draw_set_transform(d.pos * PX + (schaduw if laag == 0 else Vector2.ZERO), d.hoek)
+			var in_px := minf(0.5, half[half.min_axis_index()] * 0.4) if laag == 2 else 0.0
+			if d.rond:
+				draw_circle(Vector2.ZERO, half.x - in_px, kleur)
+			else:
+				draw_rect(Rect2(-half + Vector2.ONE * in_px, (half - Vector2.ONE * in_px) * 2.0), kleur)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _teken_mensen() -> void:
+	if spel == null or spel.binnen.kamer == null:
+		return
+	var k := spel.binnen.kamer
+	for m in k.mensen:
+		Voetgangers2D.teken(_mensen, m.pop, m.pop.pos * PX, m.pop.hoek, m.ligt)
+	var s := spel.binnen.loper
+	Voetgangers2D.teken(_mensen, s, s.pos * PX, s.hoek)
+	for p in k.punten:
+		_mensen.draw_arc(p.pos * PX, 4.0, 0.0, TAU, 20, Color(1.0, 0.85, 0.2, 0.8 if p.actie in ["winkel", "zuster"] else 0.35), 0.6)
+	var h := k.maat * 0.5 * PX
+	_tekst(k.naam, Vector2(0, -h.y - 6), 34, Color(1.0, 0.85, 0.2))
+	_tekst("Uit", Vector2(0, h.y - 5), 20, Color.WHITE)
+	for b in k.borden:
+		if b.tekst != k.naam:
+			_tekst(b.tekst, b.pos * PX + Vector2.from_angle(b.hoek) * 7.0, 18, b.kleur)
+	for m in k.mensen:
+		if m.roep != "":
+			_tekst(m.roep, m.pop.pos * PX - Vector2(0, 7), 20, Color.WHITE)
+
+
+## Tekst in schermpixels, gecentreerd op p, zodat hij scherp blijft als de camera inzoomt.
+func _tekst(tekst: String, p: Vector2, grootte: int, kleur: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var regels := tekst.split("\n")
+	for i in regels.size():
+		var breed := font.get_string_size(regels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, grootte).x
+		var plek := Vector2(-breed * 0.5, grootte * (0.35 + (i - (regels.size() - 1) * 0.5) * 1.2))
+		_mensen.draw_set_transform(p, 0.0, Vector2.ONE / _camera.zoom)
+		_mensen.draw_string_outline(font, plek, regels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, grootte, 7, Color(0.06, 0.06, 0.1))
+		_mensen.draw_string(font, plek, regels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, grootte, kleur)
+	_mensen.draw_set_transform(Vector2.ZERO)

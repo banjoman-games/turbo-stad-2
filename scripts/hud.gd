@@ -205,7 +205,9 @@ func _process(dt: float) -> void:
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
 		var halte := spel.buslijn.halte_bij(spel.speler.pos)
-		if spel.speler.parachute:
+		if spel.binnen.kamer:
+			tekst = spel.binnen.hint()
+		elif spel.speler.parachute:
 			tekst = "Parachute   nog %d m" % roundi(spel.gadgets.ruimte())
 		elif spel.gadgets.kan_openen():
 			tekst = "%d m   %s" % [roundi(spel.gadgets.ruimte()), "E = parachute" if spel.gadgets.aantal("parachute") > 0 else "geen parachute!"]
@@ -224,7 +226,9 @@ func _process(dt: float) -> void:
 		elif perron >= 0:
 			tekst = "%s:  trein over %d s" % [spel.spoor.stations[perron].naam, maxi(0, ceili(spel.spoor.wachttijd(perron) - Spoor.STOP_TIJD))]
 		elif w:
-			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop: %s (€ %d)" % [w.naam, w.prijs]
+			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop, binnen kijken: %s (€ %d)" % [w.naam, w.prijs]
+		elif spel.bij_ziekenhuis():
+			tekst = "E = ziekenhuis in"
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
 		elif spel.dieren.aaibaar():

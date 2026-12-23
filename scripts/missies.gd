@@ -357,6 +357,7 @@ static func _dichtste(punten: Array, p: Vector2) -> Vector2:
 
 ## `vanaf` = nummer van de stap met een tussenpunt (zie `verder`).
 func begin(m: Missie, vanaf := 0) -> void:
+	_spel.binnen.uit()
 	if actief:
 		stop()
 	if m.wie and _spel.team.wie != m.wie:

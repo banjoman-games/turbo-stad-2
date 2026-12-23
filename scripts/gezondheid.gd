@@ -51,6 +51,12 @@ func beter() -> void:
 	schrik = 0.0
 
 
+## Binnen kan je niets gebeuren: alleen opknappen.
+func rust(dt: float) -> void:
+	schrik = maxf(0.0, schrik - dt * 2.0)
+	leven = minf(MAX, leven + HERSTEL * dt)
+
+
 func tik(dt: float) -> void:
 	schrik = maxf(0.0, schrik - dt * 2.0)
 	_veilig -= dt

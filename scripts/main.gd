@@ -15,6 +15,8 @@ var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
 var reisscherm := Reisscherm.new()
 var einde := Einde.new()
+var binnen_3d := Binnen3D.new()
+var binnen_2d := Binnen2D.new()
 
 
 func _ready() -> void:
@@ -22,6 +24,12 @@ func _ready() -> void:
 	_pas_instellingen_toe()
 	wereld_2d.start(spel)
 	wereld_3d.start(spel)
+	binnen_3d.name = "Binnen3D"
+	add_child(binnen_3d)
+	binnen_3d.start(spel)
+	binnen_2d.name = "Binnen2D"
+	add_child(binnen_2d)
+	binnen_2d.start(spel)
 	hud.start(spel)
 	spel.melding.connect(hud.melding)
 	spel.verplaatst.connect(_toon_weergave)
@@ -33,6 +41,7 @@ func _ready() -> void:
 	add_child(winkelscherm)
 	winkelscherm.start(spel)
 	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
+	winkelscherm.veranderd.connect(spel.binnen.vernieuw)
 	spel.team.gewisseld.connect(wereld_3d.nieuwe_speler)
 	telefoon.name = "Telefoon"
 	reisscherm.name = "Reisscherm"
@@ -101,6 +110,13 @@ func begin(gegevens: Dictionary) -> void:
 
 func _toon_weergave() -> void:
 	spel.van_boven = not in_3d
-	wereld_3d.zet_actief(in_3d)
-	wereld_2d.zet_actief(not in_3d)
+	var binnen := spel.binnen.kamer != null        # binnen tekenen we de straat niet
+	if binnen:
+		wereld_3d.zet_actief(false)
+		wereld_2d.zet_actief(false)
+	binnen_3d.zet_actief(in_3d and binnen)
+	binnen_2d.zet_actief(not in_3d and binnen)
+	if not binnen:
+		wereld_3d.zet_actief(in_3d)
+		wereld_2d.zet_actief(not in_3d)
 	hud.zet_weergave("3D" if in_3d else "2D")
