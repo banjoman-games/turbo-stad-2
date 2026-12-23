@@ -122,6 +122,10 @@ func verwijder(a: Auto) -> void:
 	_cel_van.erase(a)
 
 
+func is_van_ons(a: Auto) -> bool:
+	return _cel_van.has(a)
+
+
 func verplaatst(a: Auto) -> void:
 	var nieuw := Vector2i((a.pos / CEL).floor())
 	var oud: Variant = _cel_van.get(a)

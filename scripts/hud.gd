@@ -9,6 +9,8 @@ var _meter: Label
 var _melding: Label
 var _meter_tijd := 0.0
 var _melding_tijd := 0.0
+var _melding_sinds := 0.0
+var _rij: Array[String] = []       ## meldingen die nog moeten komen
 var _hint_tijd := 15.0           ## de uitleg bovenaan verdwijnt na een tijdje
 var _gebied: Label
 var _gebied_naam := ""
@@ -48,10 +50,12 @@ func start(s: Spel) -> void:
 	_geld.add_theme_color_override("font_color", Color(0.55, 0.95, 0.5))
 
 	_opdracht = _label(22, Vector2(16, 40), HORIZONTAL_ALIGNMENT_LEFT)
+	_opdracht.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # niet door de sterren heen
+	_opdracht.size.x = 520.0
 	_opdracht.add_theme_color_override("font_color", Color(1.0, 0.88, 0.4))
 
 	# Melding in het midden (bv. "Kwaliteit: Hoog")
-	_melding = _label(28, Vector2(0, 90), HORIZONTAL_ALIGNMENT_CENTER)
+	_melding = _label(28, Vector2(0, 150), HORIZONTAL_ALIGNMENT_CENTER)
 	_melding.anchor_left = 0.5
 	_melding.anchor_right = 0.5
 	_melding.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -105,15 +109,49 @@ func start(s: Spel) -> void:
 	_werk_meter_bij(true)
 
 
-## Korte melding in beeld die na 2 seconden verdwijnt.
-func melding(tekst: String) -> void:
+## Korte melding in beeld. Staat er al een, dan wacht de nieuwe even op zijn beurt (behalve met `meteen`).
+func melding(tekst: String, meteen := false) -> void:
+	tekst = _met_toetsen(tekst)
+	if _melding_tijd <= 0.0 or meteen or tekst == _melding.text:
+		_toon_melding(tekst)
+	elif not _rij.has(tekst):
+		_rij.append(tekst)
+		if _rij.size() > 4:
+			_rij.pop_front()
+
+
+func _toon_melding(tekst: String) -> void:
 	_melding.text = tekst
 	_melding.modulate.a = 1.0
+	_melding_sinds = 0.0
 	_melding_tijd = 2.0 + tekst.length() * 0.03      # lange tekst blijft langer staan
 
 
+## Een ander spel begint: oude meldingen weg, en de uitleg bovenaan weer laten zien.
+func opnieuw() -> void:
+	_rij.clear()
+	_melding_tijd = 0.0
+	_melding.modulate.a = 0.0
+	_hint_tijd = 15.0
+
+
+## In de teksten staan de standaardtoetsen; hier komen de toetsen die de speler gekozen heeft.
+func _met_toetsen(tekst: String) -> String:
+	for t: Array in [["E = ", "in_uitstappen", "%s = "], ["T = telefoon", "telefoon", "%s = telefoon"], ["patie = omhoog", "turbo", ""], ["Shift = omlaag", "dalen", "%s = omlaag"]]:
+		if not t[0] in tekst:
+			continue
+		var toets := Instellingen.toets(t[1])
+		if t[2] == "":
+			tekst = tekst.replace("Spatie = omhoog", toets + " = omhoog").replace("spatie = omhoog", toets + " = omhoog")
+		else:
+			tekst = tekst.replace(t[0], t[2] % toets)
+	return tekst
+
+
 func zet_weergave(naam: String) -> void:
-	_info.text = "Weergave: %s   (E = in/uitstappen,  M = kaart,  T = telefoon,  R = radio,  V = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % naam
+	var t := func(actie): return Instellingen.toets(actie)
+	_info.text = "Weergave: %s   (%s = in/uitstappen,  %s = kaart,  %s = telefoon,  %s = radio,  %s = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % [
+		naam, t.call("in_uitstappen"), t.call("kaart"), t.call("telefoon"), t.call("radio"), t.call("wissel_weergave")]
 
 
 func _process(dt: float) -> void:
@@ -139,13 +177,19 @@ func _process(dt: float) -> void:
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()]
 	_zwart.visible = spel.gepakt_tijd > 0.0
 	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
-	_hint_tijd -= dt
+	if spel.bediening:                 # in het startmenu nog niet aftellen
+		_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
 	_meter_tijd -= dt
 	if _meter_tijd <= 0.0:
 		_werk_meter_bij(false)
-	if _melding_tijd > 0.0:
+	if _zwart.visible:
+		pass                           # achter het zwarte beeld kun je niets lezen: wacht even
+	elif not _rij.is_empty() and (_melding_tijd <= 0.0 or _melding_sinds > 1.3 + _melding.text.length() * 0.02):
+		_toon_melding(_rij.pop_front())
+	elif _melding_tijd > 0.0:
 		_melding_tijd -= dt
+		_melding_sinds += dt
 		_melding.modulate.a = clampf(_melding_tijd / 0.5, 0.0, 1.0)
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
 	if spel.te_voet:
@@ -174,7 +218,7 @@ func _process(dt: float) -> void:
 		tekst = "%d m hoog   %s" % [roundi(maxf(0.0, spel.auto.hoogte - maxf(0.0, spel.terrein.hoogte(spel.auto.pos)))), tekst]
 	if spel.in_bosje:
 		tekst = "Verstopt!   " + tekst
-	_snelheid.text = tekst
+	_snelheid.text = _met_toetsen(tekst) if spel.te_voet else tekst
 
 
 func _toon_gebied(dt: float) -> void:
@@ -194,6 +238,7 @@ func _toon_gebied(dt: float) -> void:
 func _werk_meter_bij(_meteen: bool) -> void:
 	_meter_tijd = 0.25
 	_meter.visible = Instellingen.toon_fps
+	_geld.position.y = 142.0 if _meter.visible else 36.0      # onder de FPS-meter
 	if not _meter.visible:
 		return
 	var fps := Engine.get_frames_per_second()

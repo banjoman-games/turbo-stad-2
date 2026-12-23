@@ -28,7 +28,7 @@ func _ready() -> void:
 	geluid.name = "Geluid"
 	add_child(geluid)
 	geluid.start(spel)
-	geluid.zender_gekozen.connect(func(naam): hud.melding("♪ " + naam))
+	geluid.zender_gekozen.connect(func(naam): hud.melding("♪ " + naam, true))
 	winkelscherm.name = "Winkelscherm"
 	add_child(winkelscherm)
 	winkelscherm.start(spel)
@@ -89,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Instellingen.zet_toon_fps(not Instellingen.toon_fps)
 	elif event.is_action_pressed("wissel_kwaliteit"):
 		Instellingen.volgende_kwaliteit()
-		hud.melding("Kwaliteit: " + Instellingen.naam())
+		hud.melding("Kwaliteit: " + Instellingen.naam(), true)
 
 
 ## Nieuw spel ({}) of een bewaard spel.

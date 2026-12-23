@@ -163,7 +163,7 @@ func start(t: Terrein, g: Gebouwen) -> void:
 ## Bouw meteen alles wat in beeld is (bij het wisselen naar 2D).
 func laad_alles() -> void:
 	for c in _nodig():
-		if not _chunks.has(c):
+		if not _chunks.has(c) and ChunkLader.afstand(c, focus) <= bereik:      # de rest komt in de achtergrond
 			_plaats_chunk(c, _hoogte_data(c))
 
 

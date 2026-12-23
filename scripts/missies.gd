@@ -86,7 +86,9 @@ func _init(spel: Spel) -> void:
 	spel.gestunt.connect(_bij_stunt)
 	spel.gebotst.connect(_bij_botsing)
 	spel.politie.gepakt.connect(func(): mislukt("Je bent gepakt!"))
-	spel.dieren.geaaid.connect(func(d): dieren.erase(d))
+	spel.dieren.geaaid.connect(func(d):
+		d.vast = false                             # geaaid: weer een gewoon dier
+		dieren.erase(d))
 	_schrijf_missies()
 
 
@@ -113,7 +115,7 @@ func _schrijf_missies() -> void:
 	var adressen := _adressen(3, platzak)
 	for i in 3:
 		pizza.append({"tekst": "Bezorg een pizza bij %s" % klanten[i], "doel": adressen[i], "stop": true, "klaar": ["Smakelijk!", "Mmm, extra kaas!", "Alleen nog een beetje scheef."][i]})
-	pizza[1]["tijd"] = _reistijd([platzak] + adressen, 9.0, 12.0)
+	pizza[1]["tijd"] = _reistijd([platzak] + adressen, 7.0, 15.0)
 	_nieuw("pizza", "Pizza Panique", "Gino van de pizza", 80, "Mijn bezorger is van zijn scooter gevallen. Breng jij drie pizza's rond voor ze koud zijn?", pizza)
 
 	var race: Array[Dictionary] = []
@@ -121,7 +123,7 @@ func _schrijf_missies() -> void:
 	for i in range(1, banen.size(), 2):
 		race.append({"tekst": "Poortje %d van %d" % [race.size() + 1, banen.size() / 2], "doel": banen[i].punten[banen[i].punten.size() / 2], "straal": 9.0})
 	race.push_front({"tekst": "Rijd naar de start", "doel": banen[0].punten[2], "stop": true, "klaar": "3, 2, 1... GAS!"})
-	race[1]["tijd"] = 140.0
+	race[1]["tijd"] = 190.0
 	_nieuw("race", "Rondje Stad", "Snelle Jelle", 120, "Lijn 1 doet er een kwartier over. Ik wed dat jij hetzelfde rondje in ruim twee minuten rijdt!", race)
 
 	var halte: Vector2 = _spel.buslijn.haltes[3].pos
@@ -164,8 +166,8 @@ func _schrijf_teammissies(platzak: Vector2, gym: Vector2) -> void:
 	var zee: Array[Vector2] = [Vector2(1815, 1500), Vector2(1700, 1600), Vector2(1500, 1620), Vector2(1300, 1700), Vector2(1450, 1800), Vector2(1650, 1750)]
 	for i in zee.size():
 		vissen.append({"tekst": "Vis kist %d van %d op" % [i + 1, zee.size()], "doel": zee[i], "straal": 11.0, "soort": Auto.Soort.BOOT, "klaar": ["Hebbes!", "Plons, binnen!", "Die stinkt lekker.", "Nog twee!", "Nog eentje!", "Alles aan boord!"][i]})
-	vissen[2]["tijd"] = 110.0
-	vissen.append({"tekst": "Breng de vis terug naar de haven", "doel": Vector2(1815, 1445), "straal": 16.0, "soort": Auto.Soort.BOOT, "stop": true, "tijd": 60.0, "klaar": "\"Vanavond eten we vis!\""})
+	vissen[2]["tijd"] = 140.0
+	vissen.append({"tekst": "Breng de vis terug naar de haven", "doel": Vector2(1815, 1445), "straal": 16.0, "soort": Auto.Soort.BOOT, "stop": true, "tijd": 75.0, "klaar": "\"Vanavond eten we vis!\""})
 	_nieuw("kees", "Kabeljauw Overboord", "Kapitein Kees Kabeljauw", 180, "Blubberende bliksem! Mijn hele vangst is van de kade gewaaid. Vis de kisten op voordat de meeuwen het doen!", vissen)
 	_team("kees")
 
@@ -185,7 +187,7 @@ func _schrijf_teammissies(platzak: Vector2, gym: Vector2) -> void:
 	var meters := 0.0
 	for i in rondje.size() - 1:
 		meters += _afstand(rondje[i].doel, rondje[i + 1].doel)
-	rondje[1]["tijd"] = ceilf(meters / 4.8 / 5.0) * 5.0 + 10.0
+	rondje[1]["tijd"] = ceilf(meters / 4.2 / 5.0) * 5.0 + 15.0
 	_nieuw("bas", "Rennen met Bas", "Bas Biceps", 150, "Jij? Bij mij in het team? Eerst een warming-up: een rondje om de sportschool. Op je eigen benen, niet smokkelen!", rondje)
 	_team("bas")
 
@@ -360,6 +362,7 @@ func begin(m: Missie, vanaf := 0) -> void:
 	nr = clampi(vanaf, 0, m.stappen.size() - 1)
 	tijd_over = 0.0
 	_mag_botsen = -1
+	_spel.vul_aan()                                # misschien heb je een heli of boot nodig
 	if m.heel_team:
 		_spel.kraak.herstel()
 		_spel.kraak.actief = true
@@ -475,6 +478,7 @@ func stop() -> void:
 	_dieren_weg()
 	if actief and actief.heel_team:
 		_spel.kraak.herstel()
+		_spel.kraak.uit_de_grot()
 		_spel.politie.hitte = 0.0                  # meteen verder kunnen vanaf het tussenpunt
 	actief = null
 	tijd_over = 0.0
@@ -690,25 +694,35 @@ func _bij_botsing(kracht: float) -> void:
 			mislukt(stap().get("kapot", "\"Ik ben misselijk, ik ga wel lopen!\""))
 
 
-## De route over de weg, voor de minikaart. Eens per 2 seconden is genoeg.
+## Zit je nog op de route naar dit doel? Dan alleen het gereden stuk eraf halen: zoeken kost veel meer.
+func _volgt_route(p: Vector2, doel: Vector2) -> bool:
+	if route.size() < 3 or route[-1].distance_to(doel) > 12.0:
+		return false
+	for i in range(1, mini(route.size(), 14)):         # het stuk dat je in een seconde kunt rijden
+		if route[i].distance_to(p) < 9.0:
+			route = route.slice(i)
+			route[0] = p
+			return route.size() > 1
+	return false
+
+
+## De route over de weg, voor de minikaart. Een keer per seconde is genoeg.
 func _werk_route_bij(dt: float, doel: Vector2) -> void:
 	_route_tijd -= dt
 	if _route_tijd > 0.0:
 		return
-	_route_tijd = 2.0
+	_route_tijd = 1.0
 	var p := _spel.speler_pos()
+	if _volgt_route(p, doel):
+		return
 	if not _spel.te_voet and (_spel.auto.vaart or _spel.auto.vliegt):       # recht eropaf
 		route = PackedVector2Array([p, doel])
 		return
 	var banen := _spel.verkeer.banen
-	var van := banen.dichtstbij(p, _spel.auto.vooruit() if not _spel.te_voet else Vector2.ZERO)
-	var naar := banen.dichtstbij(doel, Vector2.ZERO)
+	var paden := banen.kortste(p, _spel.auto.vooruit() if not _spel.te_voet else Vector2.ZERO, doel)
+	var s: float = paden[0].dichtstbij(p)
+	var eind: float = paden[-1].dichtstbij(doel)
 	route = PackedVector2Array([p])
-	var s := van.dichtstbij(p)
-	var eind := naar.dichtstbij(doel)
-	var paden: Array = [van]
-	if van != naar:
-		paden.append_array(banen.zoek(van, -1, naar, true))
 	for i in paden.size():
 		var pad: Rijbanen.Pad = paden[i]
 		var tot := eind if i == paden.size() - 1 else pad.lengte

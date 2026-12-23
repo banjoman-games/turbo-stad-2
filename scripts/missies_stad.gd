@@ -62,10 +62,10 @@ static func _lijn_een(m: Missies) -> void:
 	var bus := Auto.Soort.BUS
 	m._nieuw("lijn1", "Sneller dan Lijn 1", "Buschauffeur Bertus", 150, "Ze zeggen dat mijn bus traag is. Traag?! Ik daag je uit: van halte Natte Sokken naar de Eindeloze Straat. En terug!", [
 		{"tekst": "Rijd naar halte Natte Sokken", "doel": start, "stop": true, "klaar": "\"Deuren dicht... GAS!\""},
-		{"tekst": "Wees eerder dan de bus in de Eindeloze Straat", "doel": keer, "straal": 9.0, "race": true, "wagen": _tegen(m, start, keer, bus, Buslijn.KLEUR, 1.15, -22.0), "klaar": "\"Telt niet! Er zat een oma in mijn dode hoek.\""},
+		{"tekst": "Wees eerder dan de bus in de Eindeloze Straat", "doel": keer, "straal": 9.0, "race": true, "wagen": _tegen(m, start, keer, bus, Buslijn.KLEUR, 1.0, -22.0), "klaar": "\"Telt niet! Er zat een oma in mijn dode hoek.\""},
 		{"tekst": "Stap uit en stempel je kaartje bij de halte", "doel": _vrije_plek(m, m._spel.buslijn.haltes[6].pos), "straal": 5.0, "te_voet": true, "klaar": "Ka-tsjing! \"En nu terug. Zonder oma.\""},
 		{"tekst": "Stap in en ga klaarstaan voor de terugweg", "doel": keer, "stop": true, "straal": 9.0, "klaar": "\"Drie, twee, tuut!\""},
-		{"tekst": "Wees weer als eerste bij Natte Sokken", "doel": start, "straal": 9.0, "race": true, "wagen": _tegen(m, keer, start, bus, Buslijn.KLEUR, 1.3), "klaar": "\"Goed dan. Je krijgt een gratis ritje.\""}]).vak = VAK
+		{"tekst": "Wees weer als eerste bij Natte Sokken", "doel": start, "straal": 9.0, "race": true, "wagen": _tegen(m, keer, start, bus, Buslijn.KLEUR, 1.1), "klaar": "\"Goed dan. Je krijgt een gratis ritje.\""}]).vak = VAK
 
 
 static func _ijsco(m: Missies) -> void:
@@ -85,7 +85,7 @@ static func _baron(m: Missies) -> void:
 	m._nieuw("baron", "De Baron van Gas", "Baron van Gas", 240, "Jij versloeg een bus? Schattig. Ik heb een sportwagen, een sjaal en een snor. Kom maar op, tot voorbij Niksveld!", [
 		{"tekst": "Warm je motor op: rijd 100 km/u (turbo = spatie of Shift)", "snelheid": 100.0, "klaar": "Hij ronkt als een tevreden beer."},
 		{"tekst": "Ga naast de Baron staan, aan de rand van de stad", "doel": start, "stop": true, "straal": 8.0, "klaar": "\"Eet mijn uitlaat, kruimeltje!\""},
-		{"tekst": "Versla de Baron", "doel": eind, "straal": 9.0, "race": true, "wagen": _tegen(m, start, eind, Auto.Soort.SPORT, Color(0.55, 0.1, 0.6), 1.25), "klaar": "\"Mijn snor zat voor mijn ogen!\""},
+		{"tekst": "Versla de Baron", "doel": eind, "straal": 9.0, "race": true, "wagen": _tegen(m, start, eind, Auto.Soort.SPORT, Color(0.55, 0.1, 0.6), 1.0), "klaar": "\"Mijn snor zat voor mijn ogen!\""},
 		{"tekst": "Breng de beker naar de stad voor hij hem terug wil", "doel": start, "straal": 9.0, "stop": true, "tijd": m._reistijd([eind, start], 10.0, 20.0), "klaar": "De beker is van chocola. Was van chocola."}]).vak = VAK
 	m.lijst[-1].na = "lijn1"
 

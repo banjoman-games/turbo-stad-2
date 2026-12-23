@@ -32,13 +32,7 @@ var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4
 
 
 func _ready() -> void:
-	# Godot zet geen controllerknop op "kiezen" en "terug" in menu's: dat doen we zelf (A en B).
-	for paar: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
-		var knop := InputEventJoypadButton.new()
-		knop.device = -1                           # elke controller
-		knop.button_index = paar[1]
-		if not InputMap.action_has_event(paar[0], knop):
-			InputMap.action_add_event(paar[0], knop)
+	_menuknoppen()
 	for bus: StringName in [&"Effecten", &"Radio"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -113,15 +107,59 @@ func zet_zender(nr: int) -> void:
 	bewaar()
 
 
-func zet_toets(actie: String, toets: int) -> void:
-	toetsen[actie] = toets
-	_koppel(actie, toets)
+## Geef een actie een andere toets. Had een andere actie die toets al, dan ruilen ze.
+func zet_toets(actie: String, nieuw: int) -> void:
+	var oud := _toetscode(actie)
+	for ander: Array in Menu.TOETSEN:
+		if ander[0] != actie and _toetscode(ander[0]) == nieuw and not _mag_samen(actie, ander[0]):
+			toetsen[ander[0]] = oud
+			_koppel(ander[0], oud)
+	toetsen[actie] = nieuw
+	_koppel(actie, nieuw)
 	bewaar()
+
+
+## Rijden en lopen doe je nooit tegelijk (W en S), en turbo mag ook op de toets voor dalen zitten.
+func _mag_samen(a: String, b: String) -> bool:
+	for paar: Array in [["gas", "loop_vooruit"], ["rem", "loop_achteruit"], ["turbo", "dalen"]]:
+		if a in paar and b in paar:
+			return true
+	return false
+
+
+func _toetscode(actie: String) -> int:
+	for e in InputMap.action_get_events(actie):
+		if e is InputEventKey:
+			return e.physical_keycode
+	return KEY_NONE
+
+
+## De naam van de toets bij een actie, voor de uitleg in beeld.
+func toets(actie: String) -> String:
+	var code := _toetscode(actie)
+	if code == KEY_NONE:
+		return "-"
+	if code == KEY_SPACE:
+		return "Spatie"
+	if DisplayServer.get_name() != "headless":             # op een ander toetsenbord kan er iets anders op staan
+		code = DisplayServer.keyboard_get_keycode_from_physical(code as Key)
+	return OS.get_keycode_string(code)
+
+
+## Godot zet geen controllerknop op "kiezen" en "terug" in menu's: dat doen we zelf (A en B).
+func _menuknoppen() -> void:
+	for paar: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var knop := InputEventJoypadButton.new()
+		knop.device = -1                           # elke controller
+		knop.button_index = paar[1]
+		if not InputMap.action_has_event(paar[0], knop):
+			InputMap.action_add_event(paar[0], knop)
 
 
 func standaard_toetsen() -> void:
 	toetsen.clear()
 	InputMap.load_from_project_settings()
+	_menuknoppen()
 	bewaar()
 
 

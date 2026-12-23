@@ -71,6 +71,7 @@ func _bij_klap(a: Auto, kracht: float) -> void:
 func laat_los() -> void:
 	_spel.geraakt.disconnect(_bij_klap)
 	bestuurder.haast = 0.0
+	bestuurder.laatste = null                      # niet meer stoppen bij de finish
 	if bestuurder.aangekomen:
 		bestuurder.aangekomen = false
 		bestuurder.eind_s = 0.0

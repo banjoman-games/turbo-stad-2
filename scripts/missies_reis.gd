@@ -55,7 +55,7 @@ static func _lucht(m: Missies) -> void:
 		ringen.append({"tekst": "Vlieg door ring %d van %d, minstens %d m hoog" % [i + 1, lucht.size(), lucht[i][1]], "doel": lucht[i][0],
 				"straal": 32.0, "boven": lucht[i][1], "vliegend": true, "soort": vliegtuig, "klaar": klaar[i]})
 	ringen[2].tekst = "Stijg op naar het zuiden en vlieg door ring 1, minstens 40 m hoog"
-	ringen[3]["tijd"] = 130.0
+	ringen[3]["tijd"] = 160.0
 	ringen.append({"tekst": "Land op de startbaan en sta stil", "doel": baan, "straal": 110.0, "soort": vliegtuig, "stop": true, "tijd": 0.0, "klaar": "\"Alle wielen zitten er nog aan!\""})
 	_zet(m._nieuw("ringen", "Door de Ringen", "Vlieglerares Vlerk", 200, "Ik heb zeven ringen in de lucht gehangen. Vraag niet hoe. Vlieg jij erdoorheen, dan krijg je je vliegbrevet!", ringen))
 

@@ -22,7 +22,7 @@ func open(aan: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("kaart") or (visible and event.is_action_pressed("ui_cancel")):
-		if visible or not get_tree().paused:
+		if visible or (spel.mag_sturen() and not get_tree().paused):      # niet in het startmenu
 			open(not visible)
 			get_viewport().set_input_as_handled()
 
@@ -31,8 +31,9 @@ func _draw() -> void:
 	if spel == null:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.1, 0.18, 0.94))
-	var zij := minf(size.y - 30.0, size.x - 300.0)
-	var hoek := Vector2((size.x - zij) * 0.5 + 110.0, (size.y - zij) * 0.5)
+	# Links blijft 405 pixels vrij voor de uitleg.
+	var zij := minf(size.y - 30.0, size.x - 425.0)
+	var hoek := Vector2(405.0 + (size.x - 405.0 - zij) * 0.5, (size.y - zij) * 0.5)
 	var land := VerreLanden.van(spel.speler_pos())
 	var schaal := zij / VerreLanden.GEBIED[land].size.x
 	draw_texture_rect(_hud.kaart(land).get_texture(), Rect2(hoek, Vector2.ONE * zij), false)
@@ -78,13 +79,7 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, hoek + spel.politie.bureau_pos * schaal, "B", Color(0.15, 0.3, 0.8))
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + spel.auto.pos * schaal, "A", spel.auto.kleur.darkened(0.1))
-	var lijn := PackedVector2Array()
-	for p in spel.missies.route:
-		lijn.append(hoek + p * schaal)
-	if lijn.size() > 1:
-		draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
-	if spel.missies.actief and spel.missies.wijs() != Vector2.INF:
-		Minikaart.teken_letter(self, hoek + spel.missies.wijs() * schaal, "!", Color(0.85, 0.6, 0.0))
+	_teken_missie(hoek, schaal)
 	Minikaart.teken_pijl(self, hoek + spel.speler_pos() * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
 	# Uitleg links
 	_tekst(Vector2(24, 60), "Turbo Stad", 34)
@@ -102,6 +97,17 @@ func _draw() -> void:
 	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
 
 
+## De route en het doel van de missie.
+func _teken_missie(hoek: Vector2, schaal: float) -> void:
+	var lijn := PackedVector2Array()
+	for p in spel.missies.route:
+		lijn.append(hoek + p * schaal)
+	if lijn.size() > 1:
+		draw_polyline(lijn, Color(0.75, 0.2, 1.0), 4.0)
+	if spel.missies.actief and spel.missies.wijs() != Vector2.INF:
+		Minikaart.teken_letter(self, hoek + spel.missies.wijs() * schaal, "!", Color(0.85, 0.6, 0.0))
+
+
 func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 	var o := VerreLanden.GEBIED[land].position
 	for q in [[VerreLanden.DORP, 85.0], [VerreLanden.BERG, 0.0], [VerreLanden.MEER, -45.0], [VerreLanden.TERMINAL, -135.0]]:
@@ -110,6 +116,7 @@ func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 	Minikaart.teken_letter(self, hoek + (VerreLanden.balie(land) - o) * schaal, "V", Color(0.1, 0.45, 0.55))
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + (spel.auto.pos - o) * schaal, "A", spel.auto.kleur.darkened(0.1))
+	_teken_missie(hoek - o * schaal, schaal)
 	Minikaart.teken_pijl(self, hoek + (spel.speler_pos() - o) * schaal, spel.speler.hoek if spel.te_voet else spel.auto.hoek, 12.0)
 	_tekst(Vector2(24, 60), VerreLanden.NAMEN[land], 34)
 	Minikaart.teken_pijl(self, Vector2(36, 110), 0.0, 10.0)

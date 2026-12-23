@@ -120,12 +120,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+var _vol := false                  ## "Laat klaarzetten" lukte net niet
+
 func _vul() -> void:
 	_nieuw_model()
 	for k in _lijst.get_children():
 		_lijst.remove_child(k)
 		k.queue_free()
 	_titel.text = _winkel.naam
+	if _vol:
+		_tekst("Er is geen plek vrij voor de deur!")
 	match _winkel.soort:
 		Winkels.Soort.KLEDING:
 			_keuze("Shirt", "shirt", SHIRT)
@@ -349,7 +353,9 @@ func _zet_klaar(a: Auto) -> void:
 		spel.melding.emit("Je %s staat klaar" % a.naam())
 		sluit()
 	else:
-		spel.melding.emit("Er is geen plek vrij voor de deur")
+		_vol = true                    # in het scherm zelf: een melding valt weg achter de winkel
+		_vul()
+		_vol = false
 
 
 func _koop_voor(bedrag: int, actie: Callable) -> void:

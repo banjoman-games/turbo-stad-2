@@ -54,7 +54,7 @@ func _process(dt: float) -> void:
 		elif a.vaart:
 			_zog(n, a)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
-		if a != spel.auto and (n.position.x != a.pos.x or n.position.z != a.pos.y or n.position.y != a.hoogte):
+		if a != spel.auto and n.position != Vector3(a.pos.x, a.hoogte, a.pos.y):
 			_zet_neer(a, n)
 
 

@@ -6,6 +6,8 @@ extends RefCounted
 const BOCHT_G := 3.2                ## zoveel zijwaartse versnelling vindt een bestuurder prettig (m/s²)
 const REM := 3.0                    ## zo rustig remmen ze voor een bocht (m/s²)
 
+const KEER_KOSTEN := 30.0           ## omdraaien op de weg is zoveel meter waard (route op de kaart)
+
 class Pad:
 	## Een lijn om te volgen: een rijstrook, of een bocht over een kruispunt.
 	var punten := PackedVector2Array()
@@ -172,6 +174,37 @@ func zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad, keren := false) 
 					open.append(q)
 	push_warning("Rijbanen: geen route gevonden")
 	return []
+
+
+## De kortste weg over de straten van a naar b (rijstroken, met de straat waar je nu bent als eerste).
+## Je mag beide kanten op, maar omdraaien telt als KEER_KOSTEN extra; aan welke kant b ligt, maakt niet uit.
+func kortste(a: Vector2, kijk: Vector2, b: Vector2) -> Array:
+	var pa := dichtstbij(a, kijk)
+	var pb := dichtstbij(b, Vector2.ZERO)
+	var beste := [pa]
+	var beste_m := INF
+	for van: Pad in [pa, pa.tegen]:
+		var extra := KEER_KOSTEN if van != pa and kijk != Vector2.ZERO else 0.0
+		var s := van.dichtstbij(a)
+		if van == pb or van == pb.tegen:           # dezelfde straat
+			var m := van.dichtstbij(b) - s + extra
+			if m >= extra and m < beste_m:
+				beste_m = m
+				beste = [van]
+			continue
+		for naar: Pad in [pb, pb.tegen]:
+			var m := van.lengte - s + naar.dichtstbij(b) + extra
+			if m + maxf(0.0, van.punten[-1].distance_to(naar.punten[0]) - 25.0) >= beste_m:
+				continue                           # kan nooit korter zijn
+			var paden := zoek(van, -1, naar, true)
+			if paden.is_empty():
+				continue
+			for p: Pad in paden.slice(0, -1):
+				m += p.lengte + 12.0
+			if m < beste_m:
+				beste_m = m
+				beste = [van] + paden
+	return beste
 
 
 ## De rijstrook het dichtst bij p; als `voor` niet nul is, liefst eentje die die kant op gaat.

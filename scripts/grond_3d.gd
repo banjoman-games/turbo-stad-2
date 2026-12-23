@@ -139,8 +139,17 @@ func _nodig() -> Dictionary:
 	return nodig
 
 
+## Alle chunks nalopen kost bijna 2 ms: alleen als je een stukje verder bent of als er iets veranderd is.
+var _nodig_nu := {}
+var _nodig_bij := Vector2.INF
+
 func _werk_bij() -> void:
-	var nodig := _nodig()
+	if focus.distance_to(_nodig_bij) > 4.0:
+		_nodig_nu = _nodig()
+		_nodig_bij = focus
+	elif _bezig.is_empty():
+		return
+	var nodig := _nodig_nu
 
 	# Weg met chunks die te ver weg zijn.
 	for c in _chunks.keys():
@@ -201,6 +210,7 @@ func _plaats_chunk(c: Vector2i, stap: int, arrays: Array) -> void:
 	node.cast_shadow = _schaduw_stand()
 	add_child(node)
 	_chunks[c] = {"node": node, "stap": stap}
+	_nodig_bij = Vector2.INF
 
 
 ## De grond werpt alleen op Hoog zelf schaduw (heuvels op elkaar); dat is duur.
@@ -211,6 +221,7 @@ func _schaduw_stand() -> GeometryInstance3D.ShadowCastingSetting:
 
 
 func _pas_schaduw_toe() -> void:
+	_nodig_bij = Vector2.INF
 	for c in _chunks:
 		_chunks[c].node.cast_shadow = _schaduw_stand()
 

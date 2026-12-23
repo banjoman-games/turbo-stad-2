@@ -190,7 +190,7 @@ func begin(d: Dictionary) -> void:
 		var plek: Array = lijst[i].get("plek", [])
 		if plek.size() == 4:
 			a.pos = Vector2(plek[0], plek[1])
-			a.hoogte = NAN if plek[2] == null else float(plek[2])
+			a.hoogte = NAN if plek[2] == null else 0.0 if a.vaart else maxf(0.0, _spel.grond_onder(a.pos, plek[2]))      # nooit in de lucht
 			a.hoek = plek[3]
 			for b in _spel.wagenpark.rond(a.pos, 3.5):
 				if not b.van_speler:

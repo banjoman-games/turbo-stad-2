@@ -83,7 +83,7 @@ func _teken() -> void:
 		_tekenaar.draw_texture_rect(_land, alles, false)
 	else:
 		_tekenaar.draw_rect(alles, Color(0.33, 0.52, 0.25))
-	if _spel.geheim == 0:                  # nog niet gevonden: gewoon zee
+	if _land and _spel.geheim == 0:                  # nog niet gevonden: gewoon zee
 		_tekenaar.draw_circle(Eilanden.GEHEIM, Eilanden.GEHEIM_STRAAL * 1.45, Color8(25, 76, 140))   # precies de zeekleur uit _reken()
 	_tekenaar.draw_circle(Eilanden.HOED, Eilanden.LAVA_STRAAL + 4.0, Color(1.0, 0.45, 0.1))
 	for keer in 2:                         # eerst alle randen, dan al het wegdek

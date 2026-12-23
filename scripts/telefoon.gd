@@ -182,6 +182,7 @@ func _blad_team() -> void:
 
 
 func _blad_lid(id: String) -> void:
+	var kan := not spel.team.vrij.has(id)          # is er boven "Terug" iets te kiezen?
 	if not spel.team.vrij.has(id):
 		_nieuw_blad("???", _blad_team)
 		for m in spel.missies.lijst:
@@ -202,7 +203,8 @@ func _blad_lid(id: String) -> void:
 				spel.melding.emit("Je bent nu %s" % spel.team.naam(id))
 				sluit(), not sterren)
 			b.disabled = sterren
-	_knop("Terug", _blad_team)
+			kan = not sterren
+	_knop("Terug", _blad_team, not kan)
 
 
 func _tekst(tekst: String, grootte: int, kleur := Color.WHITE) -> void:

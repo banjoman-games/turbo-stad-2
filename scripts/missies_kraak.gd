@@ -27,7 +27,7 @@ static func schrijf(m: Missies) -> void:
 		{"tekst": "Schud de politie af en rijd naar de haven van Containerdam", "soort": Auto.Soort.BESTEL, "sterren": 2, "ontsnap": true, "doel": m._op_straat(Vector2(1843, 1330)), "straal": 10.0, "stop": true, "klaar": "\"Keurig gereden, Tim. Waar is mijn maag?\""},
 		# Kees vaart
 		{"tekst": "Stap in de speedboot (Kees vaart)", "wie": "kees", "plek": haven.begin - Vector2(0, 4), "punt": true, "rust": true, "uur": 16.0, "weer": Klimaat.Weer.MIST, "soort": boot, "wijs": ligplaats[0], "klaarzet": {"soort": boot, "kleur": Color(0.15, 0.3, 0.6), "plek": ligplaats[0], "hoek": ligplaats[1]}, "klaar": "\"Ik ken de weg. Mijn neus wijst naar het zuiden!\""},
-		{"tekst": "Vaar de geheime route door de mist: boei 1 van 4", "soort": boot, "doel": Vector2(1950, 1590), "straal": 14.0, "tijd": 110.0},
+		{"tekst": "Vaar de geheime route door de mist: boei 1 van 4", "soort": boot, "doel": Vector2(1950, 1590), "straal": 14.0, "tijd": 130.0},
 		{"tekst": "Vaar de geheime route door de mist: boei 2 van 4", "soort": boot, "doel": Vector2(1790, 1690), "straal": 14.0, "klaar": "\"Bakboord! Of was het stuurboord?\""},
 		{"tekst": "Vaar de geheime route door de mist: boei 3 van 4", "soort": boot, "doel": Vector2(1560, 1610), "straal": 14.0, "klaar": "\"Ik ruik zwavel. Of is dat Bas?\""},
 		{"tekst": "Vaar de geheime route door de mist: boei 4 van 4", "soort": boot, "doel": Vector2(1490, 1730), "straal": 14.0, "klaar": "\"Land in zicht! Het rookt!\""},

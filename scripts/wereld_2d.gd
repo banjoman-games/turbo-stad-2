@@ -34,18 +34,10 @@ func start(s: Spel) -> void:
 	add_child(eilanden)
 	eilanden.start(spel)
 
-	# Het bord van City Platzak: de naam op het dak.
-	var wc := spel.gebouwen.winkelcentrum
-	if wc:
-		var naam := Label.new()
-		naam.name = "CityPlatzak"
-		naam.text = "City Platzak"
-		naam.add_theme_font_size_override("font_size", 64)
-		naam.add_theme_color_override("font_color", Color(0.9, 0.2, 0.35))
-		naam.add_theme_color_override("font_outline_color", Color.WHITE)
-		naam.add_theme_constant_override("outline_size", 14)
-		add_child(naam)
-		naam.position = wc.pos * PX - naam.get_combined_minimum_size() * 0.5
+	# City Platzak en het politiebureau: de naam op het dak.
+	if spel.gebouwen.winkelcentrum:
+		_naam_op_dak("City Platzak", spel.gebouwen.winkelcentrum.pos, 64, Color(0.9, 0.2, 0.35))
+	_naam_op_dak("POLITIE", spel.politie.bureau.pos, 40, Color(0.15, 0.3, 0.8))
 
 	var winkels := Winkels2D.new()
 	winkels.name = "Winkels"
@@ -176,3 +168,15 @@ func _process(dt: float) -> void:
 	_mensen.bereik = _grond.bereik + 5.0
 	_natuur.bereik = _grond.bereik
 	_natuur.zet_auto(spel.speler_pos())
+
+
+func _naam_op_dak(tekst: String, plek: Vector2, grootte: int, kleur: Color) -> void:
+	var naam := Label.new()
+	naam.name = tekst.replace(" ", "")
+	naam.text = tekst
+	naam.add_theme_font_size_override("font_size", grootte)
+	naam.add_theme_color_override("font_color", kleur)
+	naam.add_theme_color_override("font_outline_color", Color.WHITE)
+	naam.add_theme_constant_override("outline_size", 14)
+	add_child(naam)
+	naam.position = plek * PX - naam.get_combined_minimum_size() * 0.5

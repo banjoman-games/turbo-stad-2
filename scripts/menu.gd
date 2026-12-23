@@ -15,7 +15,7 @@ var _lijst := VBoxContainer.new()
 var _in_start := false              ## het startmenu is open (dus geen pauze)
 var _terug := Callable()            ## wat Esc doet op deze bladzijde
 var _wacht_op := ""                 ## actie die een nieuwe toets krijgt
-var _wacht_knop: Button
+var _toets_knoppen := {}            ## actie -> knop
 var _sinds_bewaren := 0.0
 
 
@@ -78,10 +78,13 @@ func sluit() -> void:
 	get_tree().paused = false
 	main.spel.bediening = true
 	main.hud.visible = true
+	main.hud.grote_kaart.visible = false
+	_wacht_op = ""
 
 
 func _speel(nummer: int, gegevens: Dictionary) -> void:
 	vak = nummer
+	main.hud.opnieuw()
 	main.begin(gegevens)
 	sluit()
 	bewaar()
@@ -89,11 +92,14 @@ func _speel(nummer: int, gegevens: Dictionary) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _wacht_op != "":
-		if event is InputEventKey and event.pressed:
-			if event.physical_keycode != KEY_ESCAPE:
-				Instellingen.zet_toets(_wacht_op, event.physical_keycode)
-			_wacht_knop.text = _toets_tekst(_wacht_op)
+		# Een toets = kiezen. Esc, een controllerknop of een muisklik = toch maar niet.
+		if (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton) and event.pressed:
+			var actie := _wacht_op
 			_wacht_op = ""
+			if event is InputEventKey and event.physical_keycode != KEY_ESCAPE:
+				Instellingen.zet_toets(actie, event.physical_keycode)
+			for a in _toets_knoppen:               # allemaal: er kunnen er twee geruild zijn
+				_toets_knoppen[a].text = Instellingen.toets(a)
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pauze") or (visible and event.is_action_pressed("ui_cancel")):      # Esc, Start of B
@@ -110,6 +116,8 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- bladzijden
 
 func _nieuw_blad(titel: String, terug := Callable()) -> void:
+	_wacht_op = ""
+	_toets_knoppen.clear()
 	_doek.color = Color(0.05, 0.12, 0.24, 0.45 if _in_start else 0.75)
 	for k in _lijst.get_children():
 		_lijst.remove_child(k)
@@ -238,11 +246,11 @@ func _blad_toetsen() -> void:
 		l.add_theme_font_size_override("font_size", 19)
 		rooster.add_child(l)
 		var b := Button.new()
-		b.text = _toets_tekst(t[0])
+		b.text = Instellingen.toets(t[0])
+		_toets_knoppen[t[0]] = b
 		b.custom_minimum_size = Vector2(180, 30)
 		b.pressed.connect(func():
 			_wacht_op = t[0]
-			_wacht_knop = b
 			b.text = "Druk op een toets...")
 		rooster.add_child(b)
 		if t == TOETSEN[0]:
@@ -251,13 +259,6 @@ func _blad_toetsen() -> void:
 		Instellingen.standaard_toetsen()
 		_blad_toetsen())
 	_knop("Terug", _blad_instellingen)
-
-
-func _toets_tekst(actie: String) -> String:
-	for e in InputMap.action_get_events(actie):
-		if e is InputEventKey:
-			return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode))
-	return "-"
 
 
 static func _aan(b: bool) -> String:

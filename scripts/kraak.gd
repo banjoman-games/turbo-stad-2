@@ -62,6 +62,13 @@ static func vlak(p: Vector2, h: float) -> float:
 	return lerpf(HELI_HOOGTE, h, smoothstep(0.0, 12.0, Vliegveld.buiten(HELI_PLEK, p)))
 
 
+## De stenen staan weer voor de uitgang: wie nog in de grot is, staat er nu voor (anders zit je opgesloten).
+func uit_de_grot() -> void:
+	var d := _spel.speler_pos() - GROT
+	if _spel.te_voet and absf(d.x) < 9.0 and d.y > -1.5 and d.y < 40.0 and absf(_spel.speler.hoogte - HOOGTE) < 3.0:
+		_spel.zet_neer(GROT - Vector2(0, 14), -PI / 2.0)
+
+
 ## Alles terug zoals het was: stenen voor de grot, kluis dicht, vulkaan rustig.
 func herstel() -> void:
 	stenen.clear()

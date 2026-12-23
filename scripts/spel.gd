@@ -72,6 +72,7 @@ var bediening := true              ## false in het startmenu: de stad leeft, maa
 var speeltijd := 0.0
 var botsen := true                 ## de meetstand zet dit uit, zodat de testauto overal door kan
 var _laatste_land := Vector2.ZERO  ## om na een plons terug te zetten
+var _laatste_hoogte := 0.0         ## ...en hoe hoog dat was (een dak of een steiger)
 
 
 func _init() -> void:
@@ -104,6 +105,7 @@ func _ready() -> void:
 	auto.hoek = wegen.start_hoek
 	auto.hoogte = terrein.hoogte(auto.pos)
 	_laatste_land = auto.pos
+	_laatste_hoogte = auto.hoogte
 	for a in wagenpark.rond(auto.pos, 8.0):    # de startplek vrijhouden
 		wagenpark.verwijder(a)
 	auto.van_speler = true
@@ -261,8 +263,7 @@ func _naar_bureau() -> void:
 	geld -= boete
 	if boete > 0:
 		melding.emit("Boete: € %d" % boete)
-	auto.snelheid = 0.0
-	auto.zijslip = 0.0
+	_auto_aan_de_grond()
 	trein = null
 	te_voet = true
 	speler.pos = politie.bureau_pos
@@ -277,8 +278,7 @@ func _naar_bureau() -> void:
 
 ## Zet de speler te voet op plek p (ook op een dak); de camera springt mee.
 func zet_neer(p: Vector2, hoek: float) -> void:
-	auto.snelheid = 0.0
-	auto.zijslip = 0.0
+	_auto_aan_de_grond()
 	trein = null
 	te_voet = true
 	speler.pos = p
@@ -305,9 +305,18 @@ func gouden_auto() -> void:
 	melding.emit("Voor de deur staat een cadeau: de Gouden Frikandelwagen!")
 
 
+## Weggehaald? Dan staat er weer een nieuwe klaar: vliegtuigen, boten, fietsen, sneeuwscooters, de politieauto.
+func vul_aan() -> void:
+	wagenpark.vul_vliegveld()
+	wagenpark.vul_steigers()
+	wagenpark.vul_fietsen(fietsplekken)
+	wagenpark.vul_verre_landen(leenplekken)
+	wagenpark.vul_bureau(bureauplek, bureauhoek)
+
+
 ## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
 func reis(land: int) -> void:
-	auto.snelheid = 0.0
+	_auto_aan_de_grond()
 	te_voet = true
 	speler.pos = VerreLanden.aankomst(land)
 	speler.hoogte = terrein.hoogte(speler.pos)
@@ -320,7 +329,7 @@ func reis(land: int) -> void:
 		klimaat.uur -= 24.0
 		klimaat.dag += 1
 	klimaat.naar_land(land)
-	wagenpark.vul_verre_landen(leenplekken)      # weggehaald? Dan staat er weer een nieuwe
+	vul_aan()
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	voetgangers.mensen.clear()
@@ -370,7 +379,8 @@ func bewaar() -> Dictionary:
 	if _moet_naar_bureau:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
 	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
-	var plek := _laatste_land if auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3) else auto.pos
+	var boven_zee := auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3)
+	var plek := _laatste_land if boven_zee else auto.pos
 	var voeten := Vector3(speler.pos.x, speler.pos.y, speler.hoogte)
 	if trein:                      # straks begin je op het perron van het dichtstbijzijnde station
 		voeten = spoor.perron(spoor.dichtste_station(trein.s), 1.0)
@@ -389,7 +399,7 @@ func bewaar() -> Dictionary:
 		"gebied": Gebieden.naam(speler_pos()),
 		"te_voet": te_voet,
 		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
-		"auto": Bezit.auto_bewaar(auto).merged({"plek": [plek.x, plek.y, auto.hoogte, auto.hoek]}, true),
+		"auto": Bezit.auto_bewaar(auto).merged({"plek": [plek.x, plek.y, _laatste_hoogte if boven_zee else auto.hoogte, auto.hoek]}, true),
 		"bezit": bezit.bewaar(),
 		"team": team.bewaar(),
 	}
@@ -430,12 +440,9 @@ func begin(d: Dictionary) -> void:
 		wagenpark.verwijder(a)
 	wagenpark.voeg_toe(auto)
 	bezit.begin(d.get("bezit", {}))
-	wagenpark.vul_vliegveld()
-	wagenpark.vul_steigers()
-	wagenpark.vul_fietsen(fietsplekken)
-	wagenpark.vul_verre_landen(leenplekken)
-	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	vul_aan()
 	_laatste_land = auto.pos
+	_laatste_hoogte = auto.hoogte
 	politie.laatst_gezien = auto.pos
 	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
 	geld = int(d.get("geld", START_GELD))
@@ -457,6 +464,7 @@ func begin(d: Dictionary) -> void:
 		speler.pos = Vector2(s[0], s[1])
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
+	kraak.uit_de_grot()
 	klimaat.land = VerreLanden.van(speler_pos())
 	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
@@ -498,6 +506,7 @@ func _stap_in(a: Auto) -> void:
 	a.glij_draai = 0.0
 	auto = a
 	_laatste_land = a.pos
+	_laatste_hoogte = terrein.hoogte(a.pos) if is_nan(a.hoogte) else a.hoogte
 	var bestuurder := verkeer.van(a)
 	if bestuurder:                         # er zit iemand in: eruit!
 		verkeer.stap_uit(bestuurder)
@@ -723,6 +732,9 @@ func _boom_bij(a: Auto) -> Vector2:
 ## Aangereden auto's glijden weg, remmen af en kunnen zelf weer een andere auto raken.
 func _tik_glijders(dt: float) -> void:
 	for a: Auto in _glijders.duplicate():
+		if not wagenpark.is_van_ons(a):        # net opgeruimd terwijl hij nog gleed
+			_glijders.erase(a)
+			continue
 		var oud := a.pos
 		a.pos += a.glij * dt
 		a.hoek = wrapf(a.hoek + a.glij_draai * dt, -PI, PI)
@@ -861,7 +873,10 @@ func _tik_auto(dt: float) -> void:
 
 ## De grond onder p: het landschap, of een plat dak waar de auto bovenop staat of vliegt.
 func grond(p: Vector2) -> float:
-	return Terrein.WATER if auto.vaart else grond_onder(p, auto.hoogte)
+	if auto.vaart:
+		return Terrein.WATER
+	var g := grond_onder(p, auto.hoogte)
+	return maxf(g, Terrein.WATER) if auto.vliegt and auto.in_lucht else g      # vliegen houdt op bij het water
 
 
 ## Hetzelfde voor iets anders dat nu op hoogte h is (bv. het poppetje).
@@ -898,6 +913,27 @@ func _verticaal(dt: float) -> void:
 		auto.hoogte = grond
 		if not Terrein.is_water(grond):
 			_laatste_land = auto.pos
+			_laatste_hoogte = auto.hoogte
+
+
+## Is de auto (die op hoogte `grond` neerkomt) in het water beland?
+func _in_water(grond: float) -> bool:
+	return Terrein.is_water(grond + 0.3) or grond <= Terrein.WATER and Terrein.is_water(terrein.hoogte(auto.pos) + 0.3)
+
+
+## Je stapt er in de lucht uit (tussenpunt, gepakt, reis): zet hem aan de grond, anders blijft hij hangen.
+func _auto_aan_de_grond() -> void:
+	auto.snelheid = 0.0
+	auto.zijslip = 0.0
+	if not auto.in_lucht:
+		return
+	auto.in_lucht = false
+	auto.vz = 0.0
+	if Terrein.is_water(terrein.hoogte(auto.pos) + 0.3) or Eilanden.is_lava(auto.pos, terrein.hoogte(auto.pos)):
+		auto.pos = _laatste_land
+		auto.hoogte = _laatste_hoogte
+	auto.hoogte = grond_onder(auto.pos, auto.hoogte)
+	wagenpark.verplaatst(auto)
 
 
 func _land(grond: float) -> void:
@@ -910,9 +946,9 @@ func _land(grond: float) -> void:
 	auto.klap_teller += 1
 	if auto.vliegt:
 		_lucht_tijd = 0.0                          # vliegen is geen stunt
-	if not te_voet and not Terrein.is_water(grond + 0.3):
+	if not te_voet and not _in_water(grond):
 		gestunt.emit(_lucht_tijd)
-	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not Terrein.is_water(grond + 0.3):
+	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not _in_water(grond):
 		verdien(roundi(_lucht_tijd * _lucht_tijd * 15.0), "stunt! (%.1f s in de lucht)" % _lucht_tijd)
 	_lucht_tijd = 0.0
 	if auto.klap > 2.0:
@@ -922,11 +958,11 @@ func _land(grond: float) -> void:
 		auto.snelheid *= clampf(1.0 - (auto.klap - HARDE_KLAP) * 0.04, 0.5, 1.0)
 	auto.vz = 0.0
 	var lava := Eilanden.is_lava(auto.pos, grond)
-	if Terrein.is_water(grond + 0.3) or lava:
+	if _in_water(grond) or lava:
 		# In het water geland: terug naar de laatste plek op het land.
 		var ver := auto.pos.distance_to(_laatste_land) > 60.0
 		auto.pos = _laatste_land
-		auto.hoogte = terrein.hoogte(auto.pos)
+		auto.hoogte = grond_onder(auto.pos, _laatste_hoogte)
 		if ver:
 			wagenpark.verplaatst(auto)
 			zoek_zichtbare()
@@ -994,7 +1030,8 @@ func _blijf_op_land(oud: Vector2) -> void:
 ## Andersom voor de boot: hij stopt waar het te ondiep wordt.
 func _blijf_op_water(oud: Vector2) -> void:
 	var neus := auto.pos + auto.vooruit() * signf(auto.snelheid) * auto.lengte * 0.45
-	if terrein.hoogte(neus) > -0.5 or terrein.hoogte(auto.pos) > -0.5:
+	var ondiep := maxf(terrein.hoogte(neus), terrein.hoogte(auto.pos))
+	if ondiep > -0.5 and ondiep >= maxf(terrein.hoogte(neus - auto.pos + oud), terrein.hoogte(oud)):      # naar dieper water mag altijd
 		auto.pos = oud
 		auto.snelheid *= -0.2
 		auto.zijslip = 0.0
