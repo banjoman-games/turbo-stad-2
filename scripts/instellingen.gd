@@ -31,7 +31,37 @@ var msaa := Viewport.MSAA_DISABLED
 var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4)
 
 
+var met_controller := false     ## het laatst gebruikt: controller (true) of toetsenbord en muis
+signal invoer_veranderd         ## gewisseld tussen die twee: teksten met een knop erin moeten opnieuw
+
+const KNOPPEN := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Back", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_LEFT_STICK: "linkerstick indrukken", JOY_BUTTON_RIGHT_STICK: "rechterstick indrukken", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB"}
+
+
+# Namen opzoeken is traag en de teksten in beeld vragen er elk beeldje om: daarom onthouden.
+var _namen := {}                ## actie -> naam
+var _vervang: Array[Array] = [] ## [standaardtekst, met de goede knop]
+
+
+func _vergeet_namen() -> void:
+	_namen.clear()
+	_vervang.clear()
+
+
+func _input(event: InputEvent) -> void:
+	var nu := met_controller
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		nu = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		nu = false
+	if nu != met_controller:
+		met_controller = nu
+		_vergeet_namen()
+		invoer_veranderd.emit()
+
+
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS             # ook in menu's bijhouden waar je mee speelt
 	_menuknoppen()
 	for bus: StringName in [&"Effecten", &"Radio"]:
 		AudioServer.add_bus()
@@ -134,8 +164,40 @@ func _toetscode(actie: String) -> int:
 	return KEY_NONE
 
 
-## De naam van de toets bij een actie, voor de uitleg in beeld.
+## De naam van de toets of controllerknop bij een actie, voor de uitleg in beeld.
 func toets(actie: String) -> String:
+	if not _namen.has(actie):
+		_namen[actie] = _zoek_naam(actie)
+	return _namen[actie]
+
+
+func _zoek_naam(actie: String) -> String:
+	if met_controller:
+		for e in InputMap.action_get_events(actie):
+			if e is InputEventJoypadButton and KNOPPEN.has(e.button_index):
+				return KNOPPEN[e.button_index]
+	return toetsenbord(actie)
+
+
+## In teksten staan de standaardtoetsen; hier komen de toetsen (of knoppen) die de speler echt gebruikt.
+func tekst(t: String) -> String:
+	if _vervang.is_empty():
+		_maak_vervang()
+	for r in _vervang:
+		if r[0] in t:
+			t = t.replace(r[0], r[1])
+	return t
+
+
+func _maak_vervang() -> void:
+	var boost := toets("spring" if met_controller else "turbo")          # in een voertuig is A de boost
+	_vervang = [["E = ", toets("in_uitstappen") + " = "], ["Druk op E ", "Druk op %s " % toets("in_uitstappen")], ["T = telefoon", toets("telefoon") + " = telefoon"],
+			["M = sluiten", toets("kaart") + " = sluiten"], ["G = sirene", toets("gadget") + " = sirene"], ["Shift = omlaag", toets("dalen") + " = omlaag"],
+			["Spatie = omhoog", boost + " = omhoog"], ["spatie = omhoog", boost + " = omhoog"], ["spatie of Shift", boost if met_controller else "spatie of Shift"]]
+
+
+## Alleen de toets van het toetsenbord.
+func toetsenbord(actie: String) -> String:
 	var code := _toetscode(actie)
 	if code == KEY_NONE:
 		return "-"
@@ -159,6 +221,7 @@ func _menuknoppen() -> void:
 func standaard_toetsen() -> void:
 	toetsen.clear()
 	InputMap.load_from_project_settings()
+	_vergeet_namen()
 	_menuknoppen()
 	bewaar()
 
@@ -167,6 +230,7 @@ func standaard_toetsen() -> void:
 func _koppel(actie: String, toets: int) -> void:
 	if not InputMap.has_action(actie):
 		return
+	_vergeet_namen()
 	var nieuw := InputEventKey.new()
 	nieuw.physical_keycode = toets as Key
 	var oude := InputMap.action_get_events(actie)

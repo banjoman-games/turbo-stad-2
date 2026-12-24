@@ -295,7 +295,7 @@ func _blad_lid(id: String) -> void:
 
 func _tekst(tekst: String, grootte: int, kleur := Color.WHITE) -> void:
 	var l := Label.new()
-	l.text = tekst
+	l.text = Instellingen.tekst(tekst)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", grootte)
 	l.add_theme_color_override("font_color", kleur)

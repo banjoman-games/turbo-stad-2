@@ -103,7 +103,7 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, hoek + Kazerne.MIDDEN * schaal, "K", Color(0.75, 0.25, 0.05))
 	Minikaart.teken_letter(self, Vector2(200, 215), "C", Color(0.3, 0.3, 0.33))
 	_tekst(Vector2(224, 221), "Gevangenis (cel)", 17)
-	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
+	_tekst(Vector2(24, size.y - 30), Instellingen.tekst("M = sluiten"), 17)
 
 
 ## De route en het doel van de missie.
@@ -132,7 +132,7 @@ func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 	_tekst(Vector2(60, 116), "Hier ben jij", 17)
 	Minikaart.teken_letter(self, Vector2(36, 145), "V", Color(0.1, 0.45, 0.55))
 	_tekst(Vector2(60, 151), "Vliegveld (terug naar huis)", 17)
-	_tekst(Vector2(24, size.y - 30), "M = sluiten", 17)
+	_tekst(Vector2(24, size.y - 30), Instellingen.tekst("M = sluiten"), 17)
 
 
 func _tekst(p: Vector2, tekst: String, grootte: int, midden := false) -> void:

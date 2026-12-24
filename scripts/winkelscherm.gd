@@ -286,7 +286,7 @@ func _vul_gadgets() -> void:
 	var toon := func():
 		var id: String = ids[_gadget]
 		var d: Dictionary = Gadgets.LIJST[id]
-		uitleg.text = "%s\nIn je rugzak: %d" % [d.uitleg, g.aantal(id)]
+		uitleg.text = "%s\nIn je rugzak: %d" % [get_node("/root/Instellingen").tekst(d.uitleg), g.aantal(id)]
 		var vol: bool = g.aantal(id) >= d.max
 		_koop.text = ("Die heb je al" if d.max == 1 else "Je rugzak is vol") if vol else ("Kopen (%s)" if d.prijs <= spel.geld else "Te duur (%s)") % Winkels.euro(d.prijs)
 		_koop.disabled = vol or d.prijs > spel.geld

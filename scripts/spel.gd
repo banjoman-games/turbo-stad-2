@@ -930,6 +930,11 @@ func _stap_uit(netjes := true) -> void:
 	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
 
+## In een voertuig is de springknop (A) ook boost.
+func wil_boost() -> bool:
+	return mag_sturen() and not te_voet and (Input.is_action_pressed("turbo") or Input.is_action_pressed("spring"))
+
+
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
 	var s := binnen.loper if binnen.kamer else speler
@@ -1295,7 +1300,7 @@ func _tik_auto(dt: float) -> void:
 		if auto.vliegt:
 			# Shift is in de auto ook turbo. Daarom wint dalen, anders heffen ze elkaar op.
 			var omlaag := Input.get_action_strength("dalen")
-			stijgen = -omlaag if omlaag > 0.0 else Input.get_action_strength("turbo")
+			stijgen = -omlaag if omlaag > 0.0 else maxf(Input.get_action_strength("turbo"), Input.get_action_strength("spring"))
 	var oud := auto.pos
 
 	if auto.vliegt and not auto.in_lucht and stijgen > 0.0 and auto.kan_opstijgen():
@@ -1309,7 +1314,7 @@ func _tik_auto(dt: float) -> void:
 		_blijf_op_land(oud)
 	elif auto.vaart:
 		auto.op_weg = true
-		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and Input.is_action_pressed("turbo"))
+		auto.tik(dt, gas, rem, sturen, wil_boost())
 		_blijf_op_water(oud)
 	elif auto.in_lucht:
 		auto.tik_lucht(dt, sturen)
@@ -1319,7 +1324,7 @@ func _tik_auto(dt: float) -> void:
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
 		auto.op_weg = auto.terrein or wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos)
-		auto.tik(dt, gas, rem, sturen, mag_sturen() and not te_voet and not auto.vliegt and Input.is_action_pressed("turbo"))
+		auto.tik(dt, gas, rem, sturen, not auto.vliegt and wil_boost())
 		_blijf_op_land(oud)
 	if botsen:
 		_bots()

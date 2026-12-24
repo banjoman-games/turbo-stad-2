@@ -99,7 +99,7 @@ func _input(event: InputEvent) -> void:
 			if event is InputEventKey and event.physical_keycode != KEY_ESCAPE:
 				Instellingen.zet_toets(actie, event.physical_keycode)
 			for a in _toets_knoppen:               # allemaal: er kunnen er twee geruild zijn
-				_toets_knoppen[a].text = Instellingen.toets(a)
+				_toets_knoppen[a].text = Instellingen.toetsenbord(a)
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pauze") or (visible and event.is_action_pressed("ui_cancel")):      # Esc, Start of B
@@ -246,7 +246,7 @@ func _blad_toetsen() -> void:
 		l.add_theme_font_size_override("font_size", 19)
 		rooster.add_child(l)
 		var b := Button.new()
-		b.text = Instellingen.toets(t[0])
+		b.text = Instellingen.toetsenbord(t[0])
 		_toets_knoppen[t[0]] = b
 		b.custom_minimum_size = Vector2(150, 34)
 		b.pressed.connect(func():
@@ -256,7 +256,7 @@ func _blad_toetsen() -> void:
 		if t == TOETSEN[0]:
 			_focus.call_deferred(b)
 	var uitleg := Label.new()
-	uitleg.text = "Controller:  A = springen,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / turbo / stijgen,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene,  Back = 2D/3D,  Start = pauze"
+	uitleg.text = "Controller:  A = springen / boost,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / boost,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene,  Back = 2D/3D,  Start = pauze"
 	uitleg.add_theme_font_size_override("font_size", 15)
 	uitleg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lijst.add_child(uitleg)

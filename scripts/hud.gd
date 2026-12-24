@@ -2,6 +2,8 @@ class_name Hud
 extends CanvasLayer
 ## Snelheidsmeter, hint, minikaart, grote kaart en de naam van het gebied. Ook geld en sterren.
 
+var _knoppen := KnoppenInBeeld.new()
+var _weergave := ""
 var spel: Spel
 var _snelheid: Label
 var _info: Label
@@ -112,12 +114,15 @@ func start(s: Spel) -> void:
 	_zwart.visible = false
 
 	Instellingen.veranderd.connect(_werk_meter_bij.bind(true))
+	Instellingen.invoer_veranderd.connect(func(): zet_weergave(_weergave))
+	add_child(_knoppen)
+	move_child(_knoppen, 0)
 	_werk_meter_bij(true)
 
 
 ## Korte melding in beeld. Staat er al een, dan wacht de nieuwe even op zijn beurt (behalve met `meteen`).
 func melding(tekst: String, meteen := false) -> void:
-	tekst = _met_toetsen(tekst)
+	tekst = Instellingen.tekst(tekst)
 	if _melding_tijd <= 0.0 or meteen or tekst == _melding.text:
 		_toon_melding(tekst)
 	elif not _rij.has(tekst):
@@ -141,20 +146,8 @@ func opnieuw() -> void:
 	_hint_tijd = 15.0
 
 
-## In de teksten staan de standaardtoetsen; hier komen de toetsen die de speler gekozen heeft.
-func _met_toetsen(tekst: String) -> String:
-	for t: Array in [["E = ", "in_uitstappen", "%s = "], ["T = telefoon", "telefoon", "%s = telefoon"], ["G = sirene", "gadget", "%s = sirene"], ["patie = omhoog", "turbo", ""], ["Shift = omlaag", "dalen", "%s = omlaag"]]:
-		if not t[0] in tekst:
-			continue
-		var toets := Instellingen.toets(t[1])
-		if t[2] == "":
-			tekst = tekst.replace("Spatie = omhoog", toets + " = omhoog").replace("spatie = omhoog", toets + " = omhoog")
-		else:
-			tekst = tekst.replace(t[0], t[2] % toets)
-	return tekst
-
-
 func zet_weergave(naam: String) -> void:
+	_weergave = naam
 	var t := func(actie): return Instellingen.toets(actie)
 	_info.text = "Weergave: %s   (%s = in/uitstappen,  %s = kaart,  %s = telefoon,  %s = radio,  %s = 2D/3D,  F3 = FPS-meter,  F4 = kwaliteit)" % [
 		naam, t.call("in_uitstappen"), t.call("kaart"), t.call("telefoon"), t.call("radio"), t.call("wissel_weergave")]
@@ -165,7 +158,7 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else spel.missies.tekst()
+	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst())
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
@@ -251,7 +244,8 @@ func _process(dt: float) -> void:
 		tekst = "%d m hoog   %s" % [roundi(maxf(0.0, spel.auto.hoogte - maxf(0.0, spel.terrein.hoogte(spel.auto.pos)))), tekst]
 	if spel.in_bosje:
 		tekst = "Verstopt!   " + tekst
-	_snelheid.text = _met_toetsen(tekst) if spel.te_voet else tekst
+	_knoppen.werk_bij(spel, tekst)
+	_snelheid.text = Instellingen.tekst(tekst) if spel.te_voet else tekst
 
 
 func _toon_gebied(dt: float) -> void:
