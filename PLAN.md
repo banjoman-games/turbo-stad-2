@@ -203,3 +203,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 32. (klaar) Politiebureau: gepakt met 1 t/m 4 sterren = een cel op het bureau (straf 15-30 s, borg € 20-50, of de tralies openwrikken en langs de slapende Inspecteur Snor sluipen). Je kunt er ook gewoon op bezoek (B op de kaart). Met 5 sterren ga je naar de gevangenis: daar lopen drie bewakers over het plein. Het gele licht is wat ze zien; verstop je achter de stapels kratten en ren niet. Gezien = terug in de cel en 10 s extra straf.
     - Getest: vanuit elke cel is er een ongeziene route naar de poort. Gemeten: 91 / 71 / 35, 2D 82 FPS, 183-195 MB.
     - Nog te proberen door de speler: is het ontsnappen leuk moeilijk? (`ZICHT`, `HOEK` en `LOOP` bovenaan `bewakers.gd`)
+
+**Deel G – Boeren, hekken en echte prijzen** (gevraagd op 2026-12-24)
+33. (klaar) Daken: de topgevels stonden omgekeerd (je keek erdoor naar binnen) en daken kregen hun licht van onderen. Nu dicht, met een onderkant onder de dakrand, en er blijft weer sneeuw op liggen.
+34. Vliegveld: de ingangen aan de straatkant, een hek eromheen, en over hekken klimmen.
+35. Echte boerderijen met een schuur, een wei, een akker en boeren die er rondlopen.
+36. Rijd je een koe of schaap aan en ziet een boer dat, dan komt hij achter je aan met zijn hooivork.
+37. Realistische prijzen (en beloningen die daarbij passen).

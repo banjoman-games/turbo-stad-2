@@ -244,8 +244,8 @@ func _puntdak(m: _Bouwer, l: Gebouwen.Laag, muur_top: float, g: Gebouwen.Gebouw)
 	# Topgevels (muurkleur, zonder ramen)
 	var a := p - lx * hx
 	var b := p + lx * hx
-	m.vlak([_v3(a + ly * hy, muur_top), _v3(a - ly * hy, muur_top), _v3(a, nok)], g.kleur)
-	m.vlak([_v3(b - ly * hy, muur_top), _v3(b + ly * hy, muur_top), _v3(b, nok)], g.kleur)
+	m.vlak([_v3(a - ly * hy, muur_top), _v3(a + ly * hy, muur_top), _v3(a, nok)], g.kleur)
+	m.vlak([_v3(b + ly * hy, muur_top), _v3(b - ly * hy, muur_top), _v3(b, nok)], g.kleur)
 	# Dakvlakken, met overstek
 	var ox := lx * (hx + OVERSTEEK)
 	var oy := ly * (hy + OVERSTEEK)
@@ -253,6 +253,10 @@ func _puntdak(m: _Bouwer, l: Gebouwen.Laag, muur_top: float, g: Gebouwen.Gebouw)
 	var rand := muur_top - zak
 	m.vlak([_v3(p - ox + oy, rand), _v3(p + ox + oy, rand), _v3(p + ox, nok), _v3(p - ox, nok)], g.dak_kleur, true)
 	m.vlak([_v3(p + ox - oy, rand), _v3(p - ox - oy, rand), _v3(p - ox, nok), _v3(p + ox, nok)], g.dak_kleur.darkened(0.12), true)
+	# En de onderkant: onder de overstek kijk je anders dwars door het dak heen.
+	var hout := g.kleur.lerp(Color(0.45, 0.4, 0.35), 0.5)
+	m.vlak([_v3(p + ox + oy, rand), _v3(p - ox + oy, rand), _v3(p - ox, nok), _v3(p + ox, nok)], hout)
+	m.vlak([_v3(p - ox - oy, rand), _v3(p + ox - oy, rand), _v3(p + ox, nok), _v3(p - ox, nok)], hout)
 
 
 ## Zo begint de telling van de ramen op een muur, zodat ze netjes in het midden staan en nooit half om de hoek.
@@ -421,11 +425,11 @@ class _Bouwer:
 		if top - bodem < 0.3 and maat.y > 0.5:
 			vlak([Vector3(a.x, bodem, a.y), Vector3(b.x, bodem, b.y), Vector3(c.x, bodem, c.y), Vector3(d.x, bodem, d.y)], kleur.darkened(0.25))
 
-	## Een plat vlak (dak, topgevel): punten tegen de klok in van boven/buiten gezien.
+	## Een plat vlak (dak, topgevel): punten met de klok mee van boven/buiten gezien.
 	## Met `pannen` tekent de shader er dakpannen op (p[0] -> p[1] is dan de dakrand).
 	func vlak(p: Array[Vector3], kleur: Color, pannen := false) -> void:
 		var i := punten.size()
-		var n := (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+		var n := (p[2] - p[0]).cross(p[1] - p[0]).normalized()
 		for q in p:
 			punten.append(q)
 			normalen.append(n)
