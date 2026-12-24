@@ -16,7 +16,7 @@ func start(s: Spel) -> void:
 func _process(_dt: float) -> void:
 	if spel == null:
 		return
-	var niets := spel.hulp.zakken.is_empty() and spel.hulp.water.is_empty() and not spel.auto.is_kapot() and spel.missies.nood.vuren.is_empty()
+	var niets := spel.hulp.zakken.is_empty() and spel.hulp.water.is_empty() and not spel.auto.is_kapot() and spel.missies.nood.vuren.is_empty() and spel.hulp.vuren.is_empty()
 	if not (niets and _leeg):
 		queue_redraw()
 	_leeg = niets
@@ -34,7 +34,7 @@ func _draw() -> void:
 	var a := spel.auto
 	if a.is_kapot() and not a.vaart:
 		_vlammen((a.pos + a.vooruit() * a.lengte * 0.33) * PX, 1.0, t)
-	for v in spel.missies.nood.vuren:
+	for v in spel.missies.nood.vuren + spel.hulp.vuren:
 		draw_circle(v.pos * PX, 7.5, Color(0.13, 0.14, 0.17))
 		_vlammen(v.pos * PX, 0.7 + v.kracht, t)
 	if spel.hulp.water.size() == 2:

@@ -29,6 +29,7 @@ class Bestuurder:
 	var aangekomen := false
 	var lijn: Buslijn                       ## alleen een buschauffeur
 	var route_nr := 0                       ## hoe ver zijn planning is langs de route
+	var blijft := false                     ## op weg naar de kazerne: niet opruimen als hij ver weg is
 	var rem_pad: Rijbanen.Pad               ## op dit pad rustig afremmen...
 	var rem_s := 0.0                        ## ...tot hier
 	var opzij := 0.0                        ## > 0: er komt een sirene aan, dus aan de kant (s)
@@ -87,7 +88,7 @@ func tik(dt: float) -> void:
 			var b := bestuurders[i]
 			var d := b.auto.pos.distance_to(p)
 			# Te ver weg, of hopeloos vast en jij kijkt er niet naar: weg ermee.
-			if b.haast == 0.0 and (d > ver or (b.wacht > 30.0 and d > 60.0)):
+			if b.haast == 0.0 and ((d > ver and not b.blijft) or (b.wacht > (90.0 if b.blijft else 30.0) and d > 60.0)):
 				weg_ermee(b)
 	if bestuurders.size() < _doel():
 		for i in 4:
@@ -239,7 +240,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	var midden := b.plek(0.0)
 	var voor := (b.plek(1.3) - b.paden[0].op(b.s - 1.3)).normalized()
 	var links := voor.orthogonal()
-	if b.haast > 0.0 and b.wacht > 0.8 and b.uitwijken <= 0.0 and b.wacht_op is Auto and b.wacht_op != _spel.auto:
+	if b.haast > 0.0 and b.wacht > 0.8 and b.uitwijken <= 0.0 and b.wacht_op is Auto and (b.wacht_op != _spel.auto or _spel.te_voet):
 		b.uitwijken = 14.0                     # een missie-auto wringt zich overal langs, ook bij rood licht
 		b.ruimte = 14.0
 	if b.wacht > 3.0 and b.uitwijken <= 0.0 and b.wacht_op is Auto and not b.paden[0].is_kruising \
@@ -253,8 +254,8 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	if stap > 0.0005:
 		var koers := voor if b.afwijking.is_equal_approx(wens) else (a.pos - oud).normalized().slerp(voor, 0.5)
 		a.hoek = rotate_toward(a.hoek, koers.angle(), (0.4 + a.snelheid * 0.5) * dt)
-		if b.haast == 0.0 or _spel.terrein.is_klaar(a.pos):      # een missie-auto kan ver weg zijn
-			a.hoogte = _spel.terrein.hoogte(a.pos)
+		if (b.haast == 0.0 and not b.blijft) or _spel.terrein.is_klaar(a.pos):      # een missie-auto kan ver weg zijn
+			a.hoogte = _spel.grond_onder(a.pos, a.hoogte) if b.paden[0].op_vloer else _spel.terrein.hoogte(a.pos)
 		_spel.wagenpark.verplaatst(a)
 
 	# Sta jij in de weg? Tuut!
@@ -291,7 +292,7 @@ func _kijk(b: Bestuurder) -> void:
 			var q := b.plek(neus + d) + opzij
 			for x in autos:
 				if Spel._van_auto_af(x, q).length() < a.breedte * 0.5 + 0.1 and absf(x.hoogte - a.hoogte) < 3.0:
-					b.ruimte = d
+					b.ruimte = maxf(d - 11.0, 0.0) if _spel.hulp.ploeg.steekt_in(x) else d      # die moet zo achteruit
 					b.wacht_op = x
 			for m in mensen:
 				if m.pos.distance_squared_to(q) < 2.2 and absf(m.hoogte - a.hoogte) < 2.5:

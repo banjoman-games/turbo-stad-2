@@ -223,3 +223,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 85 / 66 / 33, 2D 81 FPS, 191-204 MB.
 43. (klaar) Brandweerkazerne naast het politiebureau (K op de kaart): een hal waar je in rijdt, twee roldeuren die vanzelf opengaan (met geluid), een slangentoren en altijd een brandweerauto. De brandweermissies beginnen hier.
     - Gemeten: 82 / 66 / 32, 2D 80 FPS, 196-209 MB (de vorige versie op hetzelfde moment: 84 / 67 / 33 / 82).
+44. (klaar) Drie brandweermannen lopen rond in de kazerne. Bij brand gaat de bel, rennen ze naar de wagen, rijden ze door de roldeur naar buiten, blussen ze en steken ze achteruit weer in. Af en toe brandt er een prullenbak in de stad; blus je die zelf met een brandweerauto, dan krijg je € 2.500.
+    - Gemeten: 83 / 65 / 33, 2D 78 FPS, 197-211 MB.

@@ -84,9 +84,10 @@ func tik(spel: Spel, dt: float) -> void:
 	var ver := spel.speler_pos().distance_to(MIDDEN) > 90.0
 	for i in deuren.size():
 		var d := deuren[i]
-		if ver and d.open == 0.0:
+		var ploeg := spel.hulp.ploeg.wil_deur(i)
+		if ver and d.open == 0.0 and not ploeg:
 			continue
-		var wil := not ver and _wil_erdoor(spel, i) or d.open > 0.0 and _staat_eronder(spel, d)
+		var wil := ploeg or not ver and _wil_erdoor(spel, i) or d.open > 0.0 and _staat_eronder(spel, d)
 		if wil != d.gaat_open:
 			d.gaat_open = wil
 			spel.geluid.emit("roldeur", d.laag.pos, 0.8)

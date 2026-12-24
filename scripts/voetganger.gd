@@ -38,6 +38,7 @@ var prik := 0.0                 ## boer: wanneer hij weer kan prikken
 var prikken := 0
 var steek := 0.0                ## > 0: de hooivork schiet naar voren (voor de weergaven)
 var licht := -1                 ## wacht bij het stoplicht van dit kruispunt (-1 = nee)
+var helm := false               ## brandweerman
 var weg_ermee := false          ## ingestapt: mag verdwijnen
 var vast := 0.0                 ## hoe lang hij al niet vooruitkomt
 var huid_nr: int

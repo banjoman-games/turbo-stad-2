@@ -21,7 +21,7 @@ func _draw() -> void:
 	if spel == null:
 		return
 	var font := ThemeDB.fallback_font
-	var lijst := spel.gevangenis.bewakers.mensen + spel.voetgangers.mensen
+	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.voetgangers.mensen
 	for v in lijst:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			teken(self, v, v.pos * PX, v.hoek, v.staat == Voetganger.Staat.LIGT)
@@ -34,6 +34,9 @@ func _draw() -> void:
 					draw_line(kop + d.orthogonal() * k, kop + d.orthogonal() * k + d * 4.0, Color(0.35, 0.36, 0.4), 0.8)
 				draw_circle(v.pos * PX, 3.6, Color(0.88, 0.74, 0.36))
 				draw_circle(v.pos * PX, 1.9, Color(0.78, 0.62, 0.28))
+			if v.helm and v.staat != Voetganger.Staat.LIGT:
+				draw_circle(v.pos * PX, 2.9, Color(0.85, 0.14, 0.08))
+				draw_line(v.pos * PX - Vector2.from_angle(v.hoek) * 2.6, v.pos * PX + Vector2.from_angle(v.hoek) * 2.6, Color(0.98, 0.85, 0.3), 1.0)
 			if v.paraplu_op:
 				draw_circle(v.pos * PX, 6.2, v.paraplu_kleur)
 				for i in 4:

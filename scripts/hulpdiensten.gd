@@ -11,6 +11,7 @@ const SOORTEN := [Auto.Soort.AMBULANCE, Auto.Soort.BRANDWEER, Auto.Soort.VUILNIS
 const KLEUR := {Auto.Soort.AMBULANCE: Color(0.96, 0.96, 0.97), Auto.Soort.BRANDWEER: Color(0.86, 0.13, 0.08), Auto.Soort.VUILNIS: Color(0.25, 0.6, 0.35)}
 const GEBLUST := 55.0                ## schade na het blussen: hij rijdt weer en rookt niet meer
 const TUSSEN_STOPS := 35.0           ## vuilniswagen: meters tot de volgende zakken
+const BRANDJE := 2500                ## verdien je als je zelf een brandje in de stad blust
 const OPGEVEN := 80.0                ## s
 
 class Inzet:
@@ -20,6 +21,8 @@ class Inzet:
 	var doel: Vector2
 	var patient: Voetganger
 	var klus: Klus
+	var erbij: Array[Klus] = []      ## de rest van de ploeg
+	var vuur: Noodklus.Vuur          ## null = jouw kapotte auto
 	var tijd := 0.0
 
 class Klus:
@@ -46,6 +49,9 @@ class Ronde:                         ## van één vuilniswagen
 
 var inzetten: Array[Inzet] = []
 var zakken: Array[Zak] = []
+var ploeg: Ploeg                     ## de brandweermannen van de kazerne
+var vuren: Array[Noodklus.Vuur] = [] ## af en toe brandt er zomaar iets in de stad
+var _vuur_tijd := 70.0               ## tot het volgende brandje, of tot het vanzelf uitgaat
 var water := []                      ## [van, naar] (Vector3: x, hoogte, y) zolang de brandweer spuit
 var _rondes := {}                    ## Bestuurder -> Ronde
 var _klussen := {}                   ## Voetganger -> Klus
@@ -61,6 +67,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(spel: Spel) -> void:
 	_spel = spel
 	_rng.seed = 112
+	ploeg = Ploeg.new(spel)
 
 
 func nieuw(soort: int) -> Auto:
@@ -92,6 +99,15 @@ func sirenes() -> Array[Auto]:
 	return uit
 
 
+## Alle brandweermannen die je kunt zien lopen (voor de helmen).
+func met_helm() -> Array[Voetganger]:
+	var uit := ploeg.mensen.duplicate()
+	for v: Voetganger in _klussen:
+		if v.helm and not v.weg_ermee and v.staat != Voetganger.Staat.LIGT:
+			uit.append(v)
+	return uit
+
+
 func opnieuw() -> void:
 	inzetten.clear()
 	zakken.clear()
@@ -101,6 +117,9 @@ func opnieuw() -> void:
 	_passant = null
 	_gemeld = null
 	_brand_tijd = 0.0
+	vuren.clear()
+	_vuur_tijd = 70.0
+	ploeg.opnieuw()
 
 
 func tik(dt: float) -> void:
@@ -108,6 +127,8 @@ func tik(dt: float) -> void:
 	if _water_tijd <= 0.0:
 		water = []
 	_kijk_brand(dt)
+	_tik_brandjes(dt)
+	ploeg.tik(dt)
 	for i in inzetten.duplicate():
 		_tik_inzet(i, dt)
 	_tik_vuilnis(dt)
@@ -126,9 +147,11 @@ func tik(dt: float) -> void:
 # ---------------------------------------------------------------- met sirene
 
 ## Laat er een komen. False = lukt nu niet (geen goede weg, of er is er al een onderweg).
-func roep(soort: int, doel: Vector2, patient: Voetganger = null) -> bool:
-	if inzetten.any(func(i): return i.soort == soort):
+func roep(soort: int, doel: Vector2, patient: Voetganger = null, vuur: Noodklus.Vuur = null) -> bool:
+	if inzetten.any(func(i): return i.soort == soort) or (soort == Auto.Soort.BRANDWEER and ploeg.rukt_uit()):
 		return false
+	if soort == Auto.Soort.BRANDWEER and ploeg.alarm(doel, vuur):
+		return true                                    # de ploeg van de kazerne rukt uit
 	var v := _spel.verkeer
 	var bij := v.banen.dichtstbij(doel, Vector2.ZERO)
 	if bij.op(bij.dichtstbij(doel)).distance_to(doel) > 40.0:
@@ -159,20 +182,28 @@ func roep(soort: int, doel: Vector2, patient: Voetganger = null) -> bool:
 				beste = [m, plek[0], plek[1], route, naar]
 	if beste.is_empty() or beste[0] > 700.0:
 		return false
+	var b := v.maak(beste[1], beste[2], nieuw(soort), null, 0, beste[3])
+	var i := rijd_uit(soort, b, doel, beste[4], clampf(beste[4].dichtstbij(doel) - 8.0, 3.0, beste[4].lengte - 3.0), vuur)
+	i.patient = patient
+	return true
+
+
+## Deze bestuurder gaat met sirene op weg naar `doel` en stopt op `pad` bij `eind` meter.
+func rijd_uit(soort: int, b: Verkeer.Bestuurder, doel: Vector2, pad: Rijbanen.Pad, eind: float, vuur: Noodklus.Vuur = null) -> Inzet:
 	var i := Inzet.new()
 	i.soort = soort
 	i.doel = doel
-	i.patient = patient
-	i.auto = nieuw(soort)
+	i.vuur = vuur
+	i.auto = b.auto
 	i.auto.zwaailicht = true
-	i.b = v.maak(beste[1], beste[2], i.auto, null, 0, beste[3])
-	i.b.haast = HAAST
-	i.b.laatste = beste[4]
-	i.b.eind_s = clampf(beste[4].dichtstbij(doel) - 8.0, 3.0, beste[4].lengte - 3.0)
-	i.b.rem_pad = beste[4]
-	i.b.rem_s = i.b.eind_s + 0.5
+	i.b = b
+	b.haast = HAAST
+	b.laatste = pad
+	b.eind_s = eind
+	b.rem_pad = pad
+	b.rem_s = eind + 0.5
 	inzetten.append(i)
-	return true
+	return i
 
 
 func _tik_inzet(i: Inzet, dt: float) -> void:
@@ -183,18 +214,25 @@ func _tik_inzet(i: Inzet, dt: float) -> void:
 		_einde(i)
 		return
 	if i.klus:
-		if i.klus.klaar:
-			i.auto.zwaailicht = false
-			_rij_door(i.b)
-			_einde(i)
+		if i.klus.klaar and i.erbij.all(func(k): return k.klaar):
+			_klaar(i)
+		return
+	if i.vuur and not vuren.has(i.vuur):               # jij was ze voor
+		_klaar(i)
 		return
 	if i.b.aangekomen or (i.b.wacht > 1.5 and i.auto.pos.distance_to(i.doel) < 18.0):
 		i.b.aangekomen = true
 		_begin_werk(i)
 	elif i.tijd > OPGEVEN:
-		i.auto.zwaailicht = false
-		_rij_door(i.b)
-		_einde(i)
+		_klaar(i)
+
+
+func _klaar(i: Inzet) -> void:
+	i.auto.zwaailicht = false
+	vuren.erase(i.vuur)                                # ook als jij te ver weg was om de mannen te zien blussen
+	rij_door(i.b)
+	ploeg.naar_huis(i.b)
+	_einde(i)
 
 
 func _einde(i: Inzet) -> void:
@@ -204,8 +242,9 @@ func _einde(i: Inzet) -> void:
 
 
 ## Klaar: weer gewoon verkeer.
-func _rij_door(b: Verkeer.Bestuurder) -> void:
+func rij_door(b: Verkeer.Bestuurder) -> void:
 	b.haast = 0.0
+	b.blijft = false
 	b.laatste = null
 	b.eind_s = 0.0
 	b.route = []
@@ -223,10 +262,13 @@ func _begin_werk(i: Inzet) -> void:
 		i.klus = bemanning(i.auto, i.b, deur, Color(0.96, 0.96, 0.98), [[p + (deur - p).normalized() * 1.1, 3.5, "verband"], [deur, 0.2, ""]])
 		i.klus.v.zeg("Aan de kant, pleisters!")
 	else:
-		var weg := _spel.auto.pos - deur
+		var weg := (i.vuur.pos if i.vuur else _spel.auto.pos) - deur
 		var p := deur + weg.normalized() * clampf(weg.length() - 6.0, 0.0, 14.0)
-		i.klus = bemanning(i.auto, i.b, deur, Color(0.75, 0.6, 0.15), [[p, 6.0, "blus"], [deur, 0.2, ""]])
+		i.klus = bemanning(i.auto, i.b, deur, Ploeg.JAS, [[p, 6.0, "blus"], [deur, 0.2, ""]])
 		i.klus.v.zeg("Water marsj!")
+		for k: float in [-1.0, 1.0]:                   # de rest houdt de slang vast en kijkt streng
+			var q := p + weg.normalized() * -1.6 + weg.normalized().orthogonal() * k * 1.1
+			i.erbij.append(bemanning(i.auto, i.b, deur - i.auto.vooruit() * (1.0 + k * 0.6), Ploeg.JAS, [[q, 5.0, "kijk"], [deur, 0.2, ""]]))
 
 
 func bemanning(a: Auto, b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten: Array) -> Klus:
@@ -236,6 +278,7 @@ func bemanning(a: Auto, b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten:
 	v.grond = v.hoogte
 	v.hoek = a.hoek
 	v.shirt = shirt
+	v.helm = a.soort == Auto.Soort.BRANDWEER
 	v.heeft_paraplu = false
 	v.ren_snelheid = 3.2
 	v.oplettend = 1.4
@@ -267,7 +310,9 @@ func werk(v: Voetganger, dt: float) -> void:
 	v.tik_richting(dt, Vector2.ZERO, false)
 	k.tijd += dt
 	if punt[2] == "blus":
-		_spuit(v)
+		_spuit(v, k, dt)
+	elif punt[2] == "kijk" and _water_tijd > 0.0:
+		v.hoek = Vector2(water[1].x - v.pos.x, water[1].z - v.pos.y).angle()
 	if k.tijd < punt[1]:
 		return
 	_gedaan(k, punt[2])
@@ -285,13 +330,25 @@ func spuit(van: Vector3, naar: Vector3) -> void:
 	water = [van, naar]
 
 
-func _spuit(v: Voetganger) -> void:
+func _spuit(v: Voetganger, k: Klus, dt: float) -> void:
+	var vuur := _vuur_van(k)
 	var a := _spel.auto
-	v.hoek = (a.pos - v.pos).angle()
-	if v.pos.distance_to(a.pos) < 32.0:
+	var p := vuur.pos if vuur else a.pos
+	v.hoek = (p - v.pos).angle()
+	if v.pos.distance_to(p) < 32.0:
 		var h := v.hoogte + 1.15
 		var hand := v.pos + v.vooruit() * 0.5
-		spuit(Vector3(hand.x, h, hand.y), Vector3(a.pos.x, a.hoogte + 0.8, a.pos.y))
+		spuit(Vector3(hand.x, h, hand.y), Vector3(p.x, vuur.hoogte + 0.4 if vuur else a.hoogte + 0.8, p.y))
+		if vuur:
+			vuur.kracht = maxf(0.05, vuur.kracht - dt / 6.0)
+
+
+## Het brandje waar deze ploeg voor kwam; null = jouw auto.
+func _vuur_van(k: Klus) -> Noodklus.Vuur:
+	for i in inzetten:
+		if i.klus == k:
+			return i.vuur
+	return null
 
 
 func _gedaan(k: Klus, wat: String) -> void:
@@ -304,8 +361,12 @@ func _gedaan(k: Klus, wat: String) -> void:
 					i.patient.staat = Voetganger.Staat.LOOPT
 					i.patient.zeg(["Dank je wel, dokter!", "Oh, het was alleen mijn teen.", "Mag ik een dinopleister?"][_rng.randi() % 3])
 		"blus":
+			var vuur := _vuur_van(k)
 			var a := _spel.auto
-			if a.is_kapot() and k.v.pos.distance_to(a.pos) < 32.0:
+			if vuur:
+				vuren.erase(vuur)
+				k.v.zeg("Uit! Wie gooit er nou vuurwerk weg?")
+			elif a.is_kapot() and k.v.pos.distance_to(a.pos) < 32.0:
 				a.schade = GEBLUST
 				_spel.melding.emit("Geblust! Hij rijdt weer, maar die deuken zijn voor de werkplaats")
 				k.v.zeg("Niet met vuur spelen, hè?")
@@ -344,6 +405,53 @@ func _kijk_brand(dt: float) -> void:
 		if roep(Auto.Soort.BRANDWEER, a.pos):
 			_gemeld = a
 			_spel.melding.emit("Iemand heeft 112 gebeld: de brandweer komt eraan!")
+
+
+## Af en toe vliegt er in de stad een prullenbak in brand. De brandweer komt, maar jij mag het ook doen.
+func _tik_brandjes(dt: float) -> void:
+	var a := _spel.auto
+	for v in vuren.duplicate():
+		if _spel.te_voet or a.soort != Auto.Soort.BRANDWEER or absf(a.snelheid) > 5.0 or v.pos.distance_to(a.pos) > Noodklus.BLUS_VER:
+			continue
+		var p := a.pos + a.vooruit() * 1.2
+		spuit(Vector3(p.x, a.hoogte + 3.0, p.y), Vector3(v.pos.x, v.hoogte + 0.4, v.pos.y))
+		v.kracht -= dt / Noodklus.BLUS_TIJD
+		if v.kracht <= 0.0:
+			vuren.erase(v)
+			_spel.verdien(BRANDJE, "Zelf geblust!")
+	_vuur_tijd -= dt
+	if _vuur_tijd > 0.0:
+		return
+	if not vuren.is_empty():
+		if inzetten.any(func(i): return i.vuur and vuren.has(i.vuur)) or ploeg.rukt_uit():
+			_vuur_tijd = 5.0
+			return
+		vuren.clear()                                  # vanzelf uitgebrand
+	_vuur_tijd = _rng.randf_range(150.0, 300.0)
+	var ps := _spel.speler_pos()
+	if _spel.klimaat.land != VerreLanden.Land.THUIS or not Terrein.in_stad(ps) or _spel.missies.nood.totaal > 0 or _spel.politie.sterren() > 0 \
+			or _spel.zit_vast() or _spel.klimaat.regen > 0.3 or inzetten.any(func(i): return i.soort == Auto.Soort.BRANDWEER):
+		_vuur_tijd = 15.0
+		return
+	for n in 60:
+		var plek: Array = _spel.verkeer.plekken[_rng.randi() % _spel.verkeer.plekken.size()]
+		var d := ps.distance_to(plek[2])
+		if d > 35.0 and d < 100.0 and Kazerne.MIDDEN.distance_to(plek[2]) > 40.0 and _spel.terrein.is_klaar(plek[2]):
+			var p := MissiesNood._stoepen(_spel.missies, [plek[2]])[0]
+			if _spel.wegen.afstand_tot_weg(p) > 0.5 and p.distance_to(ps) > 20.0:
+				steek_aan(p)
+				return
+	_vuur_tijd = 10.0
+
+
+func steek_aan(p: Vector2) -> void:
+	var v := Noodklus.Vuur.new()
+	v.pos = p
+	v.hoogte = _spel.terrein.hoogte(p)
+	vuren.append(v)
+	_vuur_tijd = 90.0
+	roep(Auto.Soort.BRANDWEER, p, null, v)
+	_spel.melding.emit("Er staat een prullenbak in brand! " + ("De ploeg van de kazerne rukt uit" if ploeg.rukt_uit() else "De brandweer is gebeld"))
 
 
 ## Af en toe zet een ambulance of brandweerauto uit het verkeer zomaar de sirene aan.
@@ -386,7 +494,7 @@ func _tik_vuilnis(dt: float) -> void:
 				r.meters = 0.0
 				r.stop = -1.0
 				_ruim_op(r)
-				_rij_door(b)
+				rij_door(b)
 			continue
 		var pad := b.paden[0]
 		r.meters += b.auto.snelheid * dt

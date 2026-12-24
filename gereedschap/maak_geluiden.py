@@ -231,6 +231,12 @@ def roldeur():
     x[a:] += (np.sin(2 * np.pi * 85 * tijd(0.15)) * uitsterven(0.15, 25))[:len(x) - a] * 0.8
     bewaar("roldeur", np.tanh(x * 1.4), 0.6)
 
+    # De brandbel: een klepel die twaalf keer per seconde tegen een metalen schaal slaat.
+    t = tijd(2.2)
+    klank = sum(h * np.sin(2 * np.pi * f * t) for f, h in ((1180, 1.0), (1930, 0.6), (2870, 0.45), (4110, 0.25)))
+    slag = np.exp(-((t * 12) % 1) * 2.2)
+    bewaar("brandbel", np.tanh(klank * slag * 0.8) * np.minimum(1, (2.2 - t) * 3), 0.55)
+
 
 def radio_platzak():
     """Vrolijke pop: C - G - Am - F."""

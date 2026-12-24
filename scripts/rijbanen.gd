@@ -15,6 +15,7 @@ class Pad:
 	var vmax := PackedFloat32Array()      ## maximale snelheid per punt (bochten, en remmen ervoor)
 	var lengte := 0.0
 	var is_kruising := false
+	var op_vloer := false                 ## begint in de kazerne: de hoogte van de vloer telt mee
 	var van := -1                         ## kruispunt-nummers
 	var naar := -1
 	var weg := -1                         ## nummer in Wegen.wegen (alleen rijstroken)

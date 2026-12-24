@@ -5,11 +5,12 @@ extends Node3D
 const DUUR := 0.8                    ## zo lang is een druppel onderweg (s)
 const VAL := 9.0
 const MAX_ZAKKEN := 20
-const MAX_VUREN := 4
+const MAX_VUREN := 5
 
 var spel: Spel
 var _zakken := MultiMeshInstance3D.new()
 var _water := CPUParticles3D.new()
+var _helmen := MultiMeshInstance3D.new()
 var _vlam: CPUParticles3D            ## uit de motorkap van jouw auto
 var _vuren: Array[CPUParticles3D] = []   ## van een missie, elk op een hoopje rommel
 var _hopen: Array[MeshInstance3D] = []
@@ -30,6 +31,23 @@ func start(s: Spel) -> void:
 	_zakken.multimesh.visible_instance_count = 0
 	_zakken.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
 	add_child(_zakken)
+
+	var helm := SphereMesh.new()
+	helm.radius = 0.24
+	helm.height = 0.27
+	helm.is_hemisphere = true
+	helm.radial_segments = 8
+	helm.rings = 3
+	helm.material = StandardMaterial3D.new()
+	helm.material.albedo_color = Color(0.85, 0.14, 0.08)
+	helm.material.roughness = 0.5
+	_helmen.multimesh = MultiMesh.new()
+	_helmen.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_helmen.multimesh.mesh = helm
+	_helmen.multimesh.instance_count = 8
+	_helmen.multimesh.visible_instance_count = 0
+	_helmen.custom_aabb = _zakken.custom_aabb
+	add_child(_helmen)
 
 	var druppel := BoxMesh.new()
 	druppel.size = Vector3(0.16, 0.16, 0.16)
@@ -128,6 +146,14 @@ func _process(_dt: float) -> void:
 		_zakken.multimesh.set_instance_transform(i, Transform3D(Basis(), p))
 	_zakken.multimesh.visible_instance_count = n
 
+	n = 0
+	for v: Voetganger in h.met_helm():
+		if n < 8:
+			var draai := Basis(Vector3.UP, -v.hoek).scaled(Vector3.ONE * v.maat)
+			_helmen.multimesh.set_instance_transform(n, Transform3D(draai, Vector3(v.pos.x, v.hoogte, v.pos.y) + draai * Vector3(-0.02, 1.68, 0.0)))
+			n += 1
+	_helmen.multimesh.visible_instance_count = n
+
 	_water.emitting = not h.water.is_empty()
 	if _water.emitting:
 		var weg: Vector3 = h.water[1] - h.water[0]
@@ -137,7 +163,7 @@ func _process(_dt: float) -> void:
 		_water.initial_velocity_min = v.length() * 0.96
 		_water.initial_velocity_max = v.length() * 1.04
 
-	var vuren := spel.missies.nood.vuren
+	var vuren := spel.missies.nood.vuren + h.vuren
 	for i in MAX_VUREN:
 		var brandt: bool = i < vuren.size() and vuren[i].pos.distance_to(spel.speler_pos()) < 110.0
 		_vuren[i].emitting = brandt
