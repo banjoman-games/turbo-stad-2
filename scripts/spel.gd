@@ -60,6 +60,7 @@ var bezit: Bezit
 var binnen: Binnen                 ## de kamer waar je in rondloopt; `binnen.kamer` null = buiten
 var team: Team
 var gevangenis: Gevangenis
+var boeren: Boeren
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -101,6 +102,7 @@ func _init() -> void:
 	politie.gepakt.connect(_gepakt)
 	winkels = Winkels.new(self)
 	gevangenis = Gevangenis.new(self)
+	boeren = Boeren.new(self)
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
 	gadgets = Gadgets.new(self)
@@ -234,6 +236,7 @@ func _physics_process(dt: float) -> void:
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
 	dieren.tik(dt)
+	boeren.tik(dt)
 	if VerreLanden.van(speler_pos()) != klimaat.land:
 		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)

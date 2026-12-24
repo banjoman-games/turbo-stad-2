@@ -6,6 +6,7 @@ extends RefCounted
 ## gewond. Vaak springt het nog op tijd weg. Een koe houdt je auto flink tegen!
 
 signal geaaid(d: Dier)
+signal omgereden(d: Dier)
 
 enum Soort {HOND, KAT, DUIF, EEND, MEEUW, KOE, SCHAAP, HERT, PINGUIN, KAMEEL}
 enum Staat {RUST, LOOP, VLUCHT, VLIEG, VOLG, ROL}
@@ -379,6 +380,7 @@ func _rijd_om(d: Dier, a: Auto, voor: Vector2, kant: Vector2, v: float) -> void:
 	if _oeps <= 0.0:
 		_oeps = 8.0
 		_spel.melding.emit("Oeps! De %s rolt om, maar staat zo weer op" % g.naam)
+	omgereden.emit(d)
 
 
 ## Omrollen, op zijn rug spartelen, en hup: weer overeind.

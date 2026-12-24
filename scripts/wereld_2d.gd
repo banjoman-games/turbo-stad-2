@@ -30,6 +30,10 @@ func start(s: Spel) -> void:
 	vliegveld.hekken = spel.gebouwen.hekken
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)
+	var boerderijen := Boerderijen2D.new()
+	boerderijen.name = "Boerderijen"
+	add_child(boerderijen)
+	boerderijen.start(spel)
 	var eilanden := Eilanden2D.new()
 	eilanden.name = "Eilanden"
 	add_child(eilanden)

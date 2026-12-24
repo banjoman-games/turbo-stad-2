@@ -207,6 +207,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 **Deel G – Boeren, hekken en echte prijzen** (gevraagd op 2026-12-24)
 33. (klaar) Daken: de topgevels stonden omgekeerd (je keek erdoor naar binnen) en daken kregen hun licht van onderen. Nu dicht, met een onderkant onder de dakrand, en er blijft weer sneeuw op liggen.
 34. (klaar) Vliegveld: de ingangen (tickets, Wim en Gekke Gerrit) zitten nu aan de straatkant. Er staat een gaashek omheen. Loop ertegenaan en blijf lopen = eroverheen klimmen (agenten kunnen dat ook!). De poort gaat open met een eigen vliegtuig of heli, met een politieauto, en van binnenuit altijd.
-35. Echte boerderijen met een schuur, een wei, een akker en boeren die er rondlopen.
-36. Rijd je een koe of schaap aan en ziet een boer dat, dan komt hij achter je aan met zijn hooivork.
+35. (klaar) 16 boerderijen met een schuur, silo, hooibalen, een wei met hek en koeien, en een akker met mais, kool of zonnebloemen. Op elk erf lopen een boer en een boerin met strohoed van klusje naar klusje. Op de kaart zie je de weilanden (groen) en akkers (bruin).
+36. (klaar) Rijd je een koe of schaap (of de boer zelf) omver en ziet een boer dat, dan rent hij achter je aan met zijn hooivork. Hij klimt over hekken, prikt in je broek of in je auto, en is na drie prikken tevreden. Wegrijden of in zee springen helpt ook.
+    - Gemeten: 89 / 71 / 35, 2D 82 FPS, 187-201 MB. Het laden duurt ongeveer 1 seconde langer.
 37. Realistische prijzen (en beloningen die daarbij passen).

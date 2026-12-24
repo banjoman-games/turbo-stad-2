@@ -145,6 +145,22 @@ func agent(a: Auto) -> Voetganger:
 	return v
 
 
+## Rennen naar `naar` (vanaf waar hij staat). Komt hij niet vooruit (auto of muur in de weg), dan loopt hij er omheen.
+func _ren_achter(v: Voetganger, naar: Vector2, dt: float) -> void:
+	if _teller % 30 == 0:
+		if naar.length() > 1.1 and v.pos.distance_to(v.ijkpunt) < 0.8:
+			if v.omweg > 0.0:
+				v.omweg_kant = -v.omweg_kant       # deze kant lukt ook niet
+			v.omweg = 1.1
+		v.ijkpunt = v.pos
+	v.omweg -= dt
+	var kant := naar.normalized()
+	if v.omweg > 0.0:
+		kant = kant.orthogonal() * v.omweg_kant
+	v.tik_richting(dt, kant if naar.length() > 0.8 else Vector2.ZERO, true)
+	_klim(v, naar.normalized(), dt)
+
+
 ## Staat er een hek tussen hem en jou? Dan klimt hij eroverheen, net als jij.
 func _klim(v: Voetganger, kant: Vector2, dt: float) -> void:
 	var l := null if v.in_lucht else _spel.gebouwen.klimbaar(v.pos + kant * 0.6, v.hoogte)
@@ -212,6 +228,8 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 			v.tik_richting(dt, v.vlucht, true)
 			if v.tijd <= 0.0:
 				v.staat = Voetganger.Staat.LOOPT
+				if v.erf:
+					_spel.boeren.bedaar(v)
 		Voetganger.Staat.LIGT:
 			v.pos += v.worp * dt
 			v.worp = v.worp.move_toward(Vector2.ZERO, (3.0 if v.in_lucht else 14.0) * dt)
@@ -223,24 +241,17 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 				v.hoek = (_spel.speler_pos() - v.pos).angle()
 				v.zeg(BOOS[_rng.randi() % BOOS.size()])
 		Voetganger.Staat.AGENT:
+			_ren_achter(v, _spel.speler_pos() - v.pos, dt)
+			controle = controle or _teller % 2 == 0
 			var naar := _spel.speler_pos() - v.pos
 			# Jij weer in een auto, of te ver weg: hij gaat terug (en verdwijnt).
 			if not _spel.te_voet or naar.length() > 45.0 or _spel.politie.sterren() == 0:
 				v.weg_ermee = true
-			# Komt hij niet vooruit (auto of muur in de weg), dan loopt hij er omheen.
-			if _teller % 30 == 0:
-				if naar.length() > 1.1 and v.pos.distance_to(v.ijkpunt) < 0.8:
-					if v.omweg > 0.0:
-						v.omweg_kant = -v.omweg_kant       # deze kant lukt ook niet
-					v.omweg = 1.1
-				v.ijkpunt = v.pos
-			v.omweg -= dt
-			var kant := naar.normalized()
-			if v.omweg > 0.0:
-				kant = kant.orthogonal() * v.omweg_kant
-			v.tik_richting(dt, kant if naar.length() > 0.8 else Vector2.ZERO, true)
+		Voetganger.Staat.WERK:
+			_spel.boeren.werk(v, dt)
+		Voetganger.Staat.BOER:
+			_ren_achter(v, _spel.boeren.jaag(v, dt), dt)
 			controle = controle or _teller % 2 == 0
-			_klim(v, naar.normalized(), dt)
 		Voetganger.Staat.WACHT:
 			v.tik_richting(dt, Vector2.ZERO, false)
 		Voetganger.Staat.INSTAP:
@@ -254,6 +265,8 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 			v.tik_richting(dt, Vector2.ZERO, false)
 			if v.tijd <= 0.0:
 				v.staat = Voetganger.Staat.LOOPT
+				if v.erf:                      # een boer laat het daar niet bij zitten
+					_spel.boeren.maak_boos(v)
 
 	if v.staat == Voetganger.Staat.WACHT and controle and v.pos.distance_squared_to(_spel.speler_pos()) > afstand * afstand:
 		v.halte.leeg = 99.0
@@ -261,8 +274,8 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		var duw := _spel._duw_speler(v.pos, v.hoogte)
 		v.pos += duw
 		# Komt hij al een tijdje niet vooruit? Dan keert hij om.
-		v.vast = v.vast + 0.1 if duw.length() > 0.05 and v.staat == Voetganger.Staat.LOOPT else maxf(0.0, v.vast - 0.05)
-		if v.vast > 1.5:
+		v.vast = v.vast + 0.1 if duw.length() > 0.05 and v.staat in [Voetganger.Staat.LOOPT, Voetganger.Staat.WERK] else maxf(0.0, v.vast - 0.05)
+		if v.vast > 1.5 and v.erf == null:
 			v.vast = 0.0
 			v.richting = -v.richting
 			_volgend_punt(v)
@@ -277,7 +290,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		v.hoogte = lerpf(v.hoogte, v.grond, 0.25)
 
 	# Loopt de speler tegen hem aan, dan stapt hij opzij.
-	if _spel.te_voet and v.staat != Voetganger.Staat.LIGT and v.staat != Voetganger.Staat.AGENT:
+	if _spel.te_voet and not v.staat in [Voetganger.Staat.LIGT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
 		var weg := v.pos - _spel.speler.pos
 		var d := weg.length()
 		if d < 0.75 and absf(v.hoogte - _spel.speler.hoogte) < 1.5:
@@ -350,7 +363,7 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			continue
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())
-		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and v.staat != Voetganger.Staat.VLUCHT and v.staat != Voetganger.Staat.AGENT:
+		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and not v.staat in [Voetganger.Staat.VLUCHT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
 			v.staat = Voetganger.Staat.VLUCHT
 			v.tijd = 0.9
 			v.vlucht = voor.orthogonal() * (1.0 if opzij >= 0.0 else -1.0)

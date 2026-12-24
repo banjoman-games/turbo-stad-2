@@ -25,6 +25,15 @@ func _draw() -> void:
 	for v in lijst:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			teken(self, v, v.pos * PX, v.hoek, v.staat == Voetganger.Staat.LIGT)
+			if v.erf and v.staat != Voetganger.Staat.LIGT:          # strohoed en hooivork
+				var d := Vector2.from_angle(v.hoek)
+				var hand := v.pos * PX + d.orthogonal() * -3.4 + d * (v.steek * 18.0)
+				var kop := hand + d * (13.0 if v.staat == Voetganger.Staat.BOER else 5.0)
+				draw_line(hand - d * 4.0, kop, Color(0.5, 0.34, 0.18), 1.2)
+				for k: float in [-1.6, 0.0, 1.6]:
+					draw_line(kop + d.orthogonal() * k, kop + d.orthogonal() * k + d * 4.0, Color(0.35, 0.36, 0.4), 0.8)
+				draw_circle(v.pos * PX, 3.6, Color(0.88, 0.74, 0.36))
+				draw_circle(v.pos * PX, 1.9, Color(0.78, 0.62, 0.28))
 			if v.paraplu_op:
 				draw_circle(v.pos * PX, 6.2, v.paraplu_kleur)
 				for i in 4:

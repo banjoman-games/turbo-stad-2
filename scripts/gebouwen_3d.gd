@@ -180,6 +180,8 @@ func _bouw(m: _Bouwer, g: Gebouwen.Gebouw) -> void:
 			_puntdak(m, l, top, g)
 	if Gebouwen.is_woonhuis(g):
 		_versier_huis(m, g)
+	elif g.soort == Gebouwen.Soort.SCHUUR and g.vorm == Gebouwen.Vorm.HUIS:
+		_versier_schuur(m, g)
 	elif g.soort in [Gebouwen.Soort.FLAT, Gebouwen.Soort.HOOGBOUW]:
 		_versier_flat(m, g)
 
@@ -312,6 +314,24 @@ func _versier_huis(m: _Bouwer, g: Gebouwen.Gebouw) -> void:
 		m.kist(p, Vector2(1.15, 0.24), hoek, g.basis + 0.72, g.basis + 0.84, Color(0.25, 0.5, 0.22))
 		for k in 3:
 			m.kist(p + dwars * (k - 1) * 0.38, Vector2(0.2, 0.2), hoek, g.basis + 0.8, g.basis + 0.95, bloem)
+
+
+## Grote staldeuren met een wit kruis in beide zijgevels, en een luik voor het hooi.
+func _versier_schuur(m: _Bouwer, g: Gebouwen.Gebouw) -> void:
+	var l := g.lagen[0]
+	var x := Vector2.from_angle(l.hoek)
+	var y := x.orthogonal()
+	var wit := Color(0.93, 0.92, 0.88)
+	var vloer := l.top - g.nok - 3.8
+	for kant: float in [-1.0, 1.0]:
+		var p := l.pos + x * kant * (l.maat.x * 0.5 + 0.05)
+		m.kist(p, Vector2(0.12, 3.8), l.hoek, g.basis, vloer + 3.2, g.kleur.darkened(0.3))
+		for y0: float in [-1.9, 0.0, 1.9]:
+			m.kist(p + y * y0, Vector2(0.2, 0.16), l.hoek, g.basis, vloer + 3.2, wit)
+		for h: float in [0.5, 1.75, 3.1]:
+			m.kist(p, Vector2(0.18, 3.8), l.hoek, vloer + h, vloer + h + 0.16, wit)
+		m.kist(p, Vector2(0.16, 1.5), l.hoek, vloer + 4.2, vloer + 5.5, wit)
+		m.kist(p, Vector2(0.2, 1.2), l.hoek, vloer + 4.35, vloer + 5.35, Color(0.16, 0.11, 0.09))
 
 
 ## Flats en kantoren: een lijst rond het dak, een luifel boven de deur en soms balkons.

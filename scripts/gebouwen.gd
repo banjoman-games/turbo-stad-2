@@ -9,7 +9,7 @@ extends RefCounted
 ## dan de auto, en kan landen op een plat dak.
 
 enum Vorm {BLOK, ROND, TRAP, HUIS}
-enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD, HAVEN, VER}
+enum Soort {HOOGBOUW, FLAT, HUIS, BOERDERIJ, WINKELCENTRUM, FABRIEK, LOODS, TANK, CONTAINERS, VLIEGVELD, HAVEN, VER, SCHUUR}
 enum Ramen {GEEN, KANTOOR, HUIS, WINKEL}
 
 const RASTER := 2.0                          ## bezet-rooster om overlap te voorkomen (m)
@@ -57,6 +57,7 @@ var winkelcentrum: Gebouw
 var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
 var hekken: Hekken
+var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
@@ -102,6 +103,17 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	for l in spoor.lagen:
 		_in_rooster(l)
 	hekken = Hekken.new(self)
+	erven = Erven.new(self, terrein, wegen)
+
+
+## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.
+func _zet_erbij(g: Gebouw) -> void:
+	var c := Vector2i(floori(g.pos.x / Terrein.CHUNK), floori(g.pos.y / Terrein.CHUNK))
+	if not _per_chunk.has(c):
+		_per_chunk[c] = []
+	_per_chunk[c].append(g)
+	for l in g.lagen:
+		_in_rooster(l)
 
 
 ## Een vast "toevalsgetal" 0..1 per huis, zodat niet elk huis er hetzelfde uitziet.

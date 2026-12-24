@@ -101,6 +101,11 @@ func _teken() -> void:
 	_tekenaar.draw_dashed_line(Vliegveld.BAAN.get_center() - Vector2(0, 160), Vliegveld.BAAN.get_center() + Vector2(0, 160), Color.WHITE, 3.0, 16.0)
 	for land in VerreLanden.LANDEN:
 		_tekenaar.draw_rect(VerreLanden.vlak(land, VerreLanden.BAAN), Color(0.2, 0.2, 0.22))
+	for e in _spel.gebouwen.erven.lijst:
+		for v: Array in [[e.wei, Color(0.55, 0.72, 0.36)], [e.akker, Color(0.55, 0.4, 0.24)]]:
+			_tekenaar.draw_set_transform(v[0].pos, v[0].hoek)
+			_tekenaar.draw_rect(Rect2(-v[0].maat * 0.5, v[0].maat), v[1])
+		_tekenaar.draw_set_transform(Vector2.ZERO)
 	for g in _spel.gebouwen.gebouwen:
 		var kleur := Color(0.9, 0.25, 0.4) if g.soort == Gebouwen.Soort.WINKELCENTRUM else Color(0.62, 0.58, 0.55)
 		for l in g.lagen:

@@ -50,6 +50,10 @@ func start(s: Spel) -> void:
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)
 	vliegveld.start(spel)
+	var boerderijen := Boerderijen3D.new()
+	boerderijen.name = "Boerderijen"
+	add_child(boerderijen)
+	boerderijen.start(spel)
 	var eilanden := Eilanden3D.new()
 	eilanden.name = "Eilanden"
 	add_child(eilanden)
