@@ -13,7 +13,8 @@ const MODELLEN := {
 	"sedan": [4.4, 1.9, 1.32, Vector2i(13, 1)], "suv": [4.4, 1.95, 1.4, Vector2i(7, 1)], "suv-luxury": [4.4, 1.95, 1.36, Vector2i(9, 1)],
 	"truck": [4.6, 1.95, 1.38, Vector2i(7, 1)], "van": [4.4, 1.95, 1.45, Vector2i(15, 1)],
 	"sedan-sports": [4.3, 1.95, 1.18, Vector2i(13, 1)], "hatchback-sports": [4.3, 1.95, 1.22, Vector2i(7, 1)],
-	"taxi": [4.4, 1.9, 1.32, Vector2i(9, 1)], "police": [4.4, 1.95, 1.3, Vector2i(13, 2)], "delivery": [5.3, 2.1, 1.5, Vector2i(7, 1)]}
+	"taxi": [4.4, 1.9, 1.32, Vector2i(9, 1)], "police": [4.4, 1.95, 1.3, Vector2i(13, 2)], "delivery": [5.3, 2.1, 1.5, Vector2i(7, 1)],
+	"tractor": [3.9, 2.1, 1.6, Vector2i(9, 1)]}
 const GLAS := Vector2i(1, 3)
 
 var _plaat: Image
@@ -42,11 +43,13 @@ func _maak(naam: String, m: Array) -> void:
 		var b := _plek(n, boom) * n.mesh.get_aabb()
 		doos = b if doos.size == Vector3.ZERO else doos.merge(b)
 	var midden := doos.get_center()
-	var schaal := Vector3(m[1] / 1.5 if naam not in ["sedan-sports", "hatchback-sports", "delivery"] else m[1] / 1.4, m[2], m[0] / doos.size.z)
+	var schaal := Vector3(m[1] / 1.5 if naam not in ["sedan-sports", "hatchback-sports", "delivery", "tractor"] else m[1] / 1.4, m[2], m[0] / doos.size.z)
 	var p := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var kl := PackedColorArray()
 	var ix := PackedInt32Array()
+	var uv1 := PackedVector2Array()      # wielen: het midden, zie lak.gdshader
+	var uv2 := PackedVector2Array()
 	for n in delen:
 		var t := _plek(n, boom)
 		var wiel := n.name.begins_with("wheel")
@@ -55,7 +58,6 @@ func _maak(naam: String, m: Array) -> void:
 			var begin := p.size()
 			var weg := {}
 			for i in a[Mesh.ARRAY_VERTEX].size():
-				var uv: Vector2 = a[Mesh.ARRAY_TEX_UV][i]
 				var q: Vector3
 				var r: Vector3 = (t.basis * a[Mesh.ARRAY_NORMAL][i]).normalized()
 				if wiel:                                    # wielen blijven rond
@@ -67,6 +69,9 @@ func _maak(naam: String, m: Array) -> void:
 				p.append(Vector3(q.z, q.y, -q.x))           # de neus van +z naar +x
 				nor.append(Vector3(r.z, r.y, -r.x))
 				kl.append(Color.BLACK)
+				var as_plek := (t.origin - Vector3(midden.x, 0, midden.z)) * schaal
+				uv1.append(Vector2(as_plek.z, as_plek.y) if wiel else Vector2.ZERO)
+				uv2.append(Vector2(-as_plek.x, 2.0 if as_plek.z > 0.0 else 1.0) if wiel else Vector2.ZERO)
 			var lijst: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for i in range(0, lijst.size(), 3):
 				var uv: Vector2 = (a[Mesh.ARRAY_TEX_UV][lijst[i]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 1]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 2]]) / 3.0
@@ -92,6 +97,8 @@ func _maak(naam: String, m: Array) -> void:
 	arr[Mesh.ARRAY_VERTEX] = p
 	arr[Mesh.ARRAY_NORMAL] = nor
 	arr[Mesh.ARRAY_COLOR] = kl
+	arr[Mesh.ARRAY_TEX_UV] = uv1
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_INDEX] = ix
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
 	im.generate_lods(25.0, 60.0, [])

@@ -5,12 +5,22 @@ extends Node3D
 
 const GLAS := Color(0.35, 0.5, 0.65)
 const ZWART := Color(0.08, 0.08, 0.09)
+const UITLAAT := Vector3(0.66, 2.0, 0.16)   ## van de tractor
+const WIELEN_TOT := 45.0    ## verder weg zie je niet of ze draaien (m)
 
 var spel: Spel
 var _nodes := {}            ## Auto -> Node3D
+var _rol := {}              ## Auto -> Rol: hoe ver zijn wielen gedraaid zijn
 var _meshes := {}           ## [soort, kleur] -> Mesh
 var _materiaal := StandardMaterial3D.new()
 static var _lak := {}       ## kleur -> ShaderMaterial
+
+
+class Rol:
+	var pos: Vector2
+	var hoek: float
+	var meters := 0.0
+	var stuur := 0.0
 
 
 func start(s: Spel) -> void:
@@ -47,6 +57,7 @@ func _process(dt: float) -> void:
 		if a != spel.auto and not spel.zichtbaar.has(a):
 			_nodes[a].queue_free()
 			_nodes.erase(a)
+			_rol.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
 		if a.soort == Auto.Soort.POLITIE:
@@ -55,9 +66,44 @@ func _process(dt: float) -> void:
 			_rotor(n, a, dt)
 		elif a.vaart:
 			_zog(n, a)
+		elif a.soort == Auto.Soort.TRACTOR:
+			_pufjes(n, a)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
 		if a != spel.auto and n.position != Vector3(a.pos.x, a.hoogte, a.pos.y):
 			_zet_neer(a, n)
+		_draai_wielen(a, n, dt)
+
+
+## Rollen en sturen volgt uit hoe de auto beweegt, dus het werkt ook voor het verkeer. De shader (lak.gdshader) draait ze.
+func _draai_wielen(a: Auto, n: Node3D, dt: float) -> void:
+	var r: Rol = _rol.get(a)
+	if r and r.pos == a.pos and a != spel.auto:              # geparkeerd: dat zijn de meeste
+		return
+	if a.vaart or a.soort == Auto.Soort.HELI or a.soort == Auto.Soort.SNEEUWSCOOTER:
+		return
+	if r == null:
+		r = Rol.new()
+		r.pos = a.pos
+		r.hoek = a.hoek
+		_rol[a] = r
+	var stap := a.pos - r.pos
+	var bocht := angle_difference(r.hoek, a.hoek)
+	r.pos = a.pos
+	r.hoek = a.hoek
+	if a.pos.distance_squared_to(spel.speler_pos()) > WIELEN_TOT * WIELEN_TOT or stap.length_squared() > 25.0:
+		return
+	var ds := stap.dot(a.vooruit())
+	var wens := r.stuur
+	if a == spel.auto and not spel.te_voet:
+		wens = a.stuur * 0.5
+	elif absf(ds) > 0.01:
+		wens = clampf(atan(a.lengte * 0.6 * bocht / ds), -0.55, 0.55)
+	if ds == 0.0 and absf(wens - r.stuur) < 0.002:
+		return                                               # staat stil: niets te doen
+	if not (a.vliegt and a.in_lucht):
+		r.meters = fposmod(r.meters + ds, 4000.0)
+	r.stuur = lerpf(r.stuur, wens, minf(1.0, dt * 10.0))
+	(n as GeometryInstance3D).set_instance_shader_parameter("rollen", Vector3(r.meters, r.stuur, smoothstep(7.0, 16.0, absf(a.snelheid))))
 
 
 ## Propeller of rotor: draait als jij erin zit.
@@ -83,6 +129,38 @@ func _rotor(n: Node3D, a: Auto, dt: float) -> void:
 			r.rotation.y = wrapf(r.rotation.y + dt * 23.0, 0.0, TAU)
 		else:
 			r.rotation.x = wrapf(r.rotation.x + dt * 31.0, 0.0, TAU)
+
+
+## Grijze wolkjes uit de uitlaat van een rijdende tractor.
+func _pufjes(n: Node3D, a: Auto) -> void:
+	var z := n.get_node_or_null("Pufjes") as CPUParticles3D
+	if z == null:
+		z = CPUParticles3D.new()
+		z.name = "Pufjes"
+		z.amount = 7
+		z.lifetime = 1.3
+		z.local_coords = false
+		z.direction = Vector3.UP
+		z.spread = 12.0
+		z.initial_velocity_min = 0.9
+		z.initial_velocity_max = 1.4
+		z.gravity = Vector3(0, 0.3, 0)
+		z.scale_amount_min = 0.5
+		z.scale_amount_max = 1.2
+		var wolk := SphereMesh.new()
+		wolk.radius = 0.13
+		wolk.height = 0.26
+		wolk.radial_segments = 6
+		wolk.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.45, 0.45, 0.47)
+		wolk.material = mat
+		z.mesh = wolk
+		z.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		z.position = UITLAAT
+		z.emitting = false
+		n.add_child(z)
+	z.emitting = absf(a.snelheid) > 0.4
 
 
 ## Wit schuim achter een varende boot.
@@ -155,12 +233,14 @@ func _maak(a: Auto) -> Node3D:
 			_meshes[a.model()] = load("res://assets/autos/%s.res" % a.model())
 		auto.mesh = _meshes[a.model()]
 		auto.material_override = lak(a.kleur)
+		auto.lod_bias = 0.5                                  # iets eerder de eenvoudige versie
 		return auto
 	var sleutel := [a.soort, a.kleur]
 	if not _meshes.has(sleutel):
 		_meshes[sleutel] = _bouw(a)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _meshes[sleutel]
+	mi.material_override = lak(Color.WHITE)               # de kleur zit al in de mesh; dit materiaal laat de wielen draaien
 	return mi
 
 
@@ -178,6 +258,7 @@ static func lak(kleur: Color) -> ShaderMaterial:
 func _bouw(a: Auto) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_geen_wiel(st)
 	var l := a.lengte * 0.5
 	var b := a.breedte * 0.5
 	var k := a.kleur
@@ -380,6 +461,13 @@ static func _in3(p: Vector2, z: float) -> Vector3:
 
 ## Een smalle band; binnen > 0 laat het midden open (spaken zie je toch niet).
 func _dun_wiel(st: SurfaceTool, m: Vector2, straal: float, binnen: float, half: float) -> void:
+	_is_wiel(st, Vector3(m.x, m.y, 0.0), false)
+	if binnen > 0.0:                                       # spaken
+		for i in 5:
+			var d := Vector2.from_angle(i * PI / 5.0) * binnen
+			var o := d.orthogonal().normalized() * 0.006
+			for z: float in [-1.0, 1.0]:
+				_vlak(st, [_in3(m - d - o, 0.0), _in3(m + d - o, 0.0), _in3(m + d + o, 0.0), _in3(m - d + o, 0.0)], _in3(m, -z), Color(0.75, 0.76, 0.8))
 	for i in 12:
 		var a := Vector2.from_angle(i * TAU / 12.0)
 		var b := Vector2.from_angle((i + 1) * TAU / 12.0)
@@ -395,6 +483,7 @@ func _dun_wiel(st: SurfaceTool, m: Vector2, straal: float, binnen: float, half: 
 		_vlak(st, [_in3(m + a * straal, -half), _in3(m + b * straal, -half), _in3(m + b * straal, half), _in3(m + a * straal, half)], kern, ZWART)
 		if binnen > 0.0:
 			_vlak(st, [_in3(m + a * binnen, -half), _in3(m + b * binnen, -half), _in3(m + b * binnen, half), _in3(m + a * binnen, half)], kern, ZWART)
+	_geen_wiel(st)
 
 
 func _bouw_heli(st: SurfaceTool, k: Color) -> void:
@@ -446,7 +535,19 @@ static func _kist(st: SurfaceTool, y0: float, y1: float, x: Vector4, z_onder: fl
 	_vlak(st, [p[4], p[5], p[6], p[7]], m, dak)
 
 
+## Alles hierna hoort bij een wiel met as `m` (zie lak.gdshader), tot _geen_wiel().
+static func _is_wiel(st: SurfaceTool, m: Vector3, stuurt: bool) -> void:
+	st.set_uv(Vector2(m.x, m.y))
+	st.set_uv2(Vector2(m.z, 2.0 if stuurt else 1.0))
+
+
+static func _geen_wiel(st: SurfaceTool) -> void:
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+
+
 func _wiel(st: SurfaceTool, m: Vector3, zij: float, straal := 0.35) -> void:
+	_is_wiel(st, m, m.x > 0.5)
 	var rand: Array[Vector3] = []
 	for i in 12:
 		rand.append(Vector3(cos(i * TAU / 12.0), sin(i * TAU / 12.0), 0.0) * straal)
@@ -462,6 +563,7 @@ func _wiel(st: SurfaceTool, m: Vector3, zij: float, straal := 0.35) -> void:
 	_vlak(st, band, m, ZWART)
 	_vlak(st, velg, m, Color(0.7, 0.71, 0.76))
 	_kist(st, m.y - straal * 0.16, m.y + straal * 0.16, Vector4(m.x - straal * 0.16, m.x + straal * 0.16, m.x - straal * 0.16, m.x + straal * 0.16), 0.02, 0.02, Color(0.4, 0.41, 0.46), ZWART, m.z + zij * 0.16)
+	_geen_wiel(st)
 
 
 ## Een plat vlak met de voorkant van `midden` af, dus de volgorde van de punten maakt niet uit.

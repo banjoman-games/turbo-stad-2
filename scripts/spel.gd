@@ -360,6 +360,7 @@ func vul_aan() -> void:
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	boeren.vul_trekkers()
 
 
 ## Met het vliegtuig naar een ander land (Reisscherm roept dit aan als het beeld helemaal bedekt is).
@@ -532,6 +533,7 @@ func begin(d: Dictionary) -> void:
 	gezond.leven = clampf(d.get("leven", Gezondheid.MAX), 1.0, Gezondheid.MAX)
 	in_bosje = false
 	voetgangers.mensen.clear()
+	boeren.opnieuw()
 	_glijders.clear()
 	for a in wagenpark.autos.duplicate():
 		if a.van_speler:                   # de auto's van het vorige potje
@@ -669,6 +671,7 @@ func _stap_in(a: Auto) -> void:
 	auto = a
 	_laatste_land = a.pos
 	_laatste_hoogte = terrein.hoogte(a.pos) if is_nan(a.hoogte) else a.hoogte
+	boeren.gestolen(a)
 	var bestuurder := verkeer.van(a)
 	if bestuurder:                         # er zit iemand in: eruit!
 		verkeer.stap_uit(bestuurder)

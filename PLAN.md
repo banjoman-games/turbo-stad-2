@@ -214,3 +214,6 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 89 / 72 / 36, 2D 83 FPS, 187-201 MB.
 38. (klaar) Mooiere automodellen uit de Kenney Car Kit (gratis, CC0): sedan, terreinwagen, gezinsauto, pick-up, busje, coupé, hatchback, taxi, politieauto en bestelbus. In de autozaak kies je het model, overspuiten werkt nog, en in 2D zie je dezelfde auto's van bovenaf. De stadsbus is in code opnieuw gemaakt (zit niet in de Car Kit).
     - Gemeten: 87 / 70 / 34, 2D 82 FPS, 201-214 MB.
+39. (klaar) Wielen draaien mee met de snelheid en de voorwielen sturen, ook bij het verkeer, de bus, de buggy en de fietsen. De velgen hebben spaken.
+40. (klaar) Elke boerderij heeft een tractor (groen, rood, blauw of geel). De boer rijdt er rondjes mee over de akker. Steel je hem of ram je hem, dan komt hij achter je aan. Tractors rijden 40 km/u, gaan overal doorheen en zijn te koop voor € 74.500.
+    - Gemeten: 87 / 67 / 32, 2D 82 FPS, 188-202 MB.

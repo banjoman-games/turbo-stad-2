@@ -229,7 +229,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 			if v.tijd <= 0.0:
 				v.staat = Voetganger.Staat.LOOPT
 				if v.erf:
-					_spel.boeren.bedaar(v)
+					_spel.boeren.bedaar(v, true)
 		Voetganger.Staat.LIGT:
 			v.pos += v.worp * dt
 			v.worp = v.worp.move_toward(Vector2.ZERO, (3.0 if v.in_lucht else 14.0) * dt)

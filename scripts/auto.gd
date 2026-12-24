@@ -4,13 +4,13 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor"]
 ## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
 const UITVOERINGEN := {
 	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
 	Soort.SPORT: [["sedan-sports", "Coupé"], ["hatchback-sports", "Hatchback"]],
-	Soort.TAXI: [["taxi", "Taxi"]], Soort.POLITIE: [["police", "Politieauto"]], Soort.BESTEL: [["delivery", "Bestelbus"]]}
+	Soort.TAXI: [["taxi", "Taxi"]], Soort.POLITIE: [["police", "Politieauto"]], Soort.BESTEL: [["delivery", "Bestelbus"]], Soort.TRACTOR: [["tractor", "Tractor"]]}
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
@@ -183,6 +183,19 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			remkracht = 22.0
 			stuurkracht = 2.5
 			grip = 5.5                 # lekker driften
+		Soort.TRACTOR:     # langzaam, maar komt overal en duwt alles weg
+			terrein = true
+			grip_hulp = 1.5
+			lengte = 3.9
+			massa = 5.0
+			max_snelheid = 11.0        # 40 km/u
+			turbo_snelheid = 15.0
+			versnelling = 5.0
+			remkracht = 14.0
+			max_achteruit = 5.0
+			stuurkracht = 1.9
+			draai_vanaf = 3.0
+			grip = 10.0
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5

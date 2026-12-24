@@ -9,6 +9,7 @@ const WEI := Vector2(26, 20)
 const AKKER := Vector2(20, 12)
 const HEK := 1.15                    ## zo hoog is het hek om de wei (m)
 const OPENING := 8.0
+const BAAN_HOEK := -3.75
 const MAX_ERVEN := 16
 const NAMEN := ["De Volle Emmer", "Modderlust", "Het Scheve Dak", "Koe & Co", "De Late Haan", "Boerenkoolzicht", "De Stille Mestvork", "Klompenlust",
 	"De Dikke Uier", "Hooi Hooi", "Het Verdwaalde Schaap", "De Gouden Gier", "Tractorrust", "De Laatste Wortel", "Nooit Vakantie", "Bietenberg"]
@@ -37,6 +38,7 @@ class Erf:
 	var hek: Array = []             ## [van, naar] in wereldmeters, stukken van hoogstens 4 m
 	var midden: Vector2
 	var straal: float
+	var trekker: Vector2            ## hier staat de tractor geparkeerd, met de neus langs de akker
 	var punten: Array[Vector2] = [] ## hier is altijd wel wat te doen
 
 var lijst: Array[Erf] = []
@@ -79,6 +81,7 @@ func _probeer(huis: Gebouwen.Gebouw) -> void:
 	_bouw_hek(e)
 	e.punten = [e.schuur.plek(Vector2(SCHUUR.x * 0.5 + 1.6, 0)), e.wei.plek(Vector2(-6, 3)), e.wei.plek(Vector2(6, -3)), e.wei.plek(Vector2(0, WEI.y * 0.5 + 1.5)),
 		e.akker.plek(Vector2(-AKKER.x * 0.5, 0)), e.akker.plek(Vector2(0, 2.4)), e.akker.plek(Vector2(AKKER.x * 0.5, -3))]
+	e.trekker = _trekker_plek(e)
 	if huis.deur:
 		e.punten.append(huis.deur.pos + huis.deur.naar * 2.0)
 
@@ -166,6 +169,20 @@ func _bouw_schuur(e: Erf) -> void:
 			_g._zet_erbij(silo)
 
 
+## Naast de akker, en als daar geen ruimte is op de hoek van de akker zelf.
+func _trekker_plek(e: Erf) -> Vector2:
+	var h := AKKER * 0.5
+	for q: Vector2 in [Vector2(-5, -h.y - 2.4), Vector2(-5, h.y + 2.4), Vector2(4, -h.y - 2.4), Vector2(4, h.y + 2.4), Vector2(-h.x - 3.2, 0), Vector2(h.x + 3.2, 0)]:
+		var p := e.akker.plek(q)
+		if e.wei.heeft(p, 2.4) or e.schuur.heeft(p, 2.6) or absf(_t.bereken(p.x, p.y) - _t.bereken(e.akker.pos.x, e.akker.pos.y)) > 2.5:
+			continue
+		if [Vector2.ZERO, Vector2(1.6, 0), Vector2(-1.6, 0)].all(func(d):
+				var r := e.akker.plek(q + d)
+				return _g.vrij(r, 1.4) and _w.afstand_tot_weg(r) > 2.5 and _g.botsing(r, 1.3, _t.bereken(r.x, r.y)) == Vector2.ZERO):
+			return p
+	return e.akker.plek(Vector2(-6.5, BAAN_HOEK))
+
+
 ## Een houten hek langs de helling, met een opening aan de kant van het huis.
 func _bouw_hek(e: Erf) -> void:
 	var h := e.wei.maat * 0.5
@@ -196,6 +213,6 @@ func _bouw_hek(e: Erf) -> void:
 ## Hier groeien geen bomen (Natuur) en lopen de koeien.
 func op_erf(p: Vector2) -> bool:
 	for e in lijst:
-		if e.midden.distance_squared_to(p) < e.straal * e.straal and (e.wei.heeft(p, 1.5) or e.akker.heeft(p, 1.5) or e.schuur.heeft(p, 4.0)):
+		if e.midden.distance_squared_to(p) < e.straal * e.straal and (e.wei.heeft(p, 1.5) or e.akker.heeft(p, 1.5) or e.trekker.distance_squared_to(p) < 12.0 or e.schuur.heeft(p, 4.0)):
 			return true
 	return false
