@@ -29,6 +29,19 @@ func start(s: Spel) -> void:
 	_bundel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bundel.visible = false
 	add_child(_bundel)
+	# Het naambord boven de deur van het bureau.
+	var deur := spel.politie.bureau.deur
+	var bord := Label3D.new()
+	bord.text = "POLITIEBUREAU"
+	bord.font_size = 96
+	bord.outline_size = 24
+	bord.pixel_size = 0.008
+	bord.double_sided = false
+	bord.outline_modulate = Color(0.08, 0.12, 0.35)
+	bord.position = Vector3(deur.pos.x + deur.naar.x * 1.6, deur.hoogte + 3.5, deur.pos.y + deur.naar.y * 1.6)
+	bord.rotation.y = PI * 0.5 - deur.naar.angle()
+	bord.visibility_range_end = 120.0
+	add_child(bord)
 	var hek := _hek_model()
 	for i in 3:
 		var h := MeshInstance3D.new()

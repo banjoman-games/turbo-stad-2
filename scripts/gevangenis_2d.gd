@@ -4,6 +4,7 @@ extends Node2D
 
 var spel: Spel
 var _was := 0.0
+var _licht := false                      ## de kegels van de bewakers staan nog op het beeld
 
 
 func start(s: Spel) -> void:
@@ -17,7 +18,8 @@ func _process(_dt: float) -> void:
 	var som := 0.0
 	for d in spel.gevangenis.deuren:
 		som += d.open
-	if visible and som != _was:
+	if visible and (som != _was or spel.gevangenis.zit or _licht):
+		_licht = spel.gevangenis.zit
 		_was = som
 		queue_redraw()
 
@@ -26,6 +28,13 @@ func _draw() -> void:
 	if spel == null:
 		return
 	var px := Wereld2D.PX
+	var wacht := spel.gevangenis.bewakers
+	if spel.gevangenis.zit:
+		for i in wacht.mensen.size():
+			var p := wacht.kegel(i)
+			for k in range(1, p.size() - 1):
+				if absf((p[k] - p[0]).cross(p[k + 1] - p[0])) > 0.02:
+					draw_colored_polygon(PackedVector2Array([p[0] * px, p[k] * px, p[k + 1] * px]), wacht.kleur(i))
 	for d in spel.gevangenis.deuren:
 		var links := (d.laag.pos + Vector2(d.open * 0.92 - 0.5, 0) * Vector2(d.laag.maat.x, 0)) * px
 		var breed := d.laag.maat.x * px

@@ -723,6 +723,11 @@ func wissel_in_uit() -> void:
 			melding.emit("Eerst de politie afschudden!")
 		else:
 			binnen.ga(null)
+	elif bij_bureau():
+		if politie.sterren() > 0:
+			melding.emit("Daar naar binnen? Met al die sterren?")
+		else:
+			binnen.ga_bureau()
 	elif te_voet:
 		var a := instap_auto()
 		var dier := dieren.aaibaar()
@@ -739,6 +744,10 @@ func wissel_in_uit() -> void:
 
 
 ## Sta je voor de deur van het ziekenhuis?
+func bij_bureau() -> bool:
+	return te_voet and not reist() and speler.pos.distance_to(politie.bureau_pos) < Winkels.BIJ_DE_DEUR
+
+
 func bij_ziekenhuis() -> bool:
 	return te_voet and not reist() and speler.pos.distance_to(gezond.ziekenhuis_pos) < Winkels.BIJ_DE_DEUR
 

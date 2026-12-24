@@ -57,7 +57,8 @@ class Kamer:
 	var autos: Array[Auto] = []     ## in de showroom: `pos`, `hoogte` en `hoek` in kamermeters
 
 var kamer: Kamer                    ## null = je bent buiten
-var winkel: Winkels.Winkel          ## null = het ziekenhuis
+var winkel: Winkels.Winkel          ## null = het ziekenhuis of het bureau
+var bureau := false                 ## je bent op het politiebureau
 var loper: Poppetje
 var _spel: Spel
 var _rng := RandomNumberGenerator.new()
@@ -74,8 +75,9 @@ func _init(spel: Spel) -> void:
 # ---------------------------------------------------------------- in en uit
 
 ## Door de deur van deze winkel (of null: het ziekenhuis).
-func ga(w: Winkels.Winkel) -> void:
+func ga(w: Winkels.Winkel, naar_bureau := false) -> void:
 	winkel = w
+	bureau = naar_bureau
 	kamer = _maak(w)
 	loper = null
 	_nieuwe_loper(Vector2(0, kamer.maat.y * 0.5 - 1.1), -PI * 0.5)
@@ -92,6 +94,14 @@ func ga_ziekenhuis() -> void:
 	loper.hoek = PI
 
 
+## Het politiebureau in: op bezoek, of rechtstreeks de cel in.
+func ga_bureau() -> void:
+	ga(null, true)
+	if _spel.gevangenis.zit:
+		loper.pos = Gevangenis.bureau_cel(_spel.gevangenis.cel)
+		loper.hoek = PI * 0.5
+
+
 ## Net van poppetje gewisseld: je staat naast je eigen bed.
 func thuis(huis: Winkels.Winkel) -> void:
 	ga(huis)
@@ -105,6 +115,7 @@ func uit() -> void:
 		return
 	kamer = null
 	winkel = null
+	bureau = false
 	loper = null
 	var s := _spel.speler
 	s.hoek = wrapf(s.hoek + PI, -PI, PI)
@@ -159,6 +170,11 @@ func tik(dt: float) -> void:
 		s.snelheid = 0.0
 	for m in kamer.mensen:
 		_tik_mens(m, dt)
+	if bureau:
+		_spel.gevangenis.tik_bureau(dt)
+		if kamer == null:                          # vrijgelaten
+			return
+		s = loper
 	# Door de deur lopen = naar buiten.
 	if mag and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
 		uit()
@@ -230,13 +246,23 @@ func punt() -> Punt:
 	return beste
 
 
+## Zit je achter de tralies van het bureau?
+func in_cel() -> bool:
+	return bureau and _spel.gevangenis.zit and not _spel.gevangenis.vlucht
+
+
 ## De regel rechtsonder in beeld.
 func hint() -> String:
+	if in_cel():
+		return "E = borg betalen (€ %d)" % _spel.gevangenis.borg()
 	var p := punt()
 	return "E = " + p.tekst if p else "E = naar buiten" if bij_deur() else kamer.naam
 
 
 func doe() -> void:
+	if in_cel():
+		_spel.gevangenis.betaal_borg()
+		return
 	var p := punt()
 	if p == null:
 		if bij_deur():
@@ -359,10 +385,13 @@ func _balie(x: float, y: float, breed: float, kleur: Color, tekst: String, regel
 
 func _maak(w: Winkels.Winkel) -> Kamer:
 	kamer = Kamer.new()
-	kamer.naam = w.naam if w else "Ziekenhuis"
+	kamer.naam = w.naam if w else "Politiebureau" if bureau else "Ziekenhuis"
 	_rng.seed = hash(kamer.naam)                 # steeds dezelfde mensen
 	if w == null:
-		_maak_ziekenhuis()
+		if bureau:
+			_maak_bureau()
+		else:
+			_maak_ziekenhuis()
 		return kamer
 	match w.soort:
 		Winkels.Soort.KLEDING: _maak_kleding()
@@ -625,6 +654,63 @@ func _maak_gadgets() -> void:
 	_ton(Vector2(-2.6, 2.0), 0.8, 0.9, Color(0.5, 0.5, 0.55))
 	_ton(Vector2(-2.6, 2.0), 0.6, 1.35, Color(0.4, 1.0, 0.5), 0.9)                            # borrelend spul
 	_punt(Vector2(-2.6, 3.0), "aan het groene spul ruiken", "Mmm, appel. En een beetje sok.")
+
+
+## Drie cellen achterin, de balie van Inspecteur Snor rechts en de uitgang vooraan.
+func _maak_bureau() -> void:
+	_ruimte(Vector2(15, 11), Color(0.62, 0.64, 0.66), Color(0.55, 0.66, 0.8))
+	var g := _spel.gevangenis
+	var staal := Color(0.24, 0.26, 0.3)
+	var n := Gevangenis.BUREAU_CELLEN
+	var achter := -kamer.maat.y * 0.5
+	var diep := Gevangenis.BUREAU_DEUR - achter
+	for i in n + 1:                                                      # hekken tussen de cellen
+		var x := (i - n * 0.5) * 4.0
+		_blok(Vector2(x, achter + diep * 0.5), Vector2(0.14, diep), 0.5, staal)
+		_blok(Vector2(x, achter + diep * 0.5), Vector2(0.1, diep), 2.6, staal, 2.5)
+		for k in 9:
+			_blok(Vector2(x, achter + (k + 0.5) * diep / 9.0), Vector2(0.07, 0.07), 2.5, staal, 0.5)
+	var praat := [["Ik heb alleen een fiets geleend. Van de politie.", "Psst... tegen de tralies duwen helpt!"], ["Is er al soep?", "Ik zit hier voor de rust."], ["Ik ben onschuldig! Een beetje.", "Snor snurkt. De hele nacht."]]
+	for i in n:
+		var c := Gevangenis.bureau_cel(i)
+		_blok(Vector2(c.x - 1.2, achter + 1.3), Vector2(1.0, 2.1), 0.5, Color(0.35, 0.42, 0.6))      # bed
+		_blok(Vector2(c.x - 1.2, achter + 0.55), Vector2(0.8, 0.45), 0.62, Color.WHITE, 0.5)
+		_ton(Vector2(c.x + 1.3, achter + 0.6), 0.6, 0.5, Color(0.9, 0.9, 0.92))                       # wc
+		var van_mij := g.zit and g.cel == i
+		if van_mij and g.vlucht:
+			for k in 4:                                                  # kromme tralies op de grond
+				_blok(Vector2(c.x - 0.9 + k * 0.5, Gevangenis.BUREAU_DEUR + 0.7), Vector2(0.07, 1.8), 0.07, staal, 0.0, 0.3 * k - 0.5).botst = false
+			continue
+		_blok(Vector2(c.x, Gevangenis.BUREAU_DEUR), Vector2(3.86, 0.14), 0.12, staal)
+		_blok(Vector2(c.x, Gevangenis.BUREAU_DEUR), Vector2(3.86, 0.1), 2.6, staal, 2.5)
+		for k in 11:
+			_blok(Vector2(c.x - 1.75 + k * 0.35, Gevangenis.BUREAU_DEUR), Vector2(0.07, 0.07), 2.5, staal, 0.12)
+		if not van_mij and _rng.randf() < 0.8:
+			_mens(c + Vector2(0.6, -0.2), PI * 0.5, praat[i], Color(0.95, 0.55, 0.15))
+	# De balie
+	var slaapt := g.zit and g.vlucht
+	_blok(Vector2(4.6, 1.2), Vector2(3.4, 0.8), 1.05, Color(0.25, 0.35, 0.6))
+	_blok(Vector2(4.6, 1.2), Vector2(3.5, 0.9), 1.12, Color(0.75, 0.8, 0.88), 1.05)
+	_blok(Vector2(5.7, 1.2), Vector2(0.45, 0.4), 1.5, Color(0.2, 0.2, 0.24), 1.12)
+	_ton(Vector2(3.6, 1.2), 0.22, 1.32, Color(0.9, 0.9, 0.85), 1.12)                                   # koffie
+	var snor := _mens(Vector2(4.6, 0.2), PI * 0.5, ["Zzzz... nog vijf minuutjes, mam...", "Zzz... handen omhoog... zzz..."] if slaapt \
+			else ["Goedemiddag! Komt u iets aangeven?", "Wie heeft mijn donut opgegeten? WIE?", "Ik hou jou in de gaten. Met mijn snor."], Color(0.12, 0.2, 0.42))
+	snor.pop.haar = Color(0.35, 0.2, 0.1)
+	snor.pop.extra = "baard"
+	if not g.zit:
+		_punt(Vector2(4.6, 2.3), "iets aangeven", ["Inspecteur Snor: \"Uw kat zit in de boom? Dan is hij dus niet weg.\"", "Inspecteur Snor: \"Gestolen fiets? Welke kleur? Dan rijd ik er misschien op.\""][_rng.randi() % 2])
+	# Prikbord, bankje en donuts
+	_blok(Vector2(7.42, 3.6), Vector2(0.1, 2.4), 2.2, Color(0.7, 0.52, 0.32), 1.0).botst = false
+	_bord("GEZOCHT\nTurbo Tim\n(snel)", Vector2(7.36, 3.6), 1.6, 0.24, Color(1.0, 0.95, 0.8), PI)
+	for i in 3:
+		_stoel(Vector2(-6.8, 1.0 + i), 0.0, Color(0.2, 0.3, 0.5))
+	_ton(Vector2(-4.4, 3.6), 1.1, 0.75, Color(0.62, 0.42, 0.25))
+	for i in 5:
+		_ton(Vector2(-4.4, 3.6) + Vector2.from_angle(i * TAU / 5.0) * 0.3, 0.24, 0.83, Color.from_hsv(i * 0.19, 0.5, 0.95), 0.75).botst = false
+	if not g.zit:
+		_punt(Vector2(-4.4, 2.5), "donut pakken", "Je pakt een donut. Snor kijkt de andere kant op. Expres?")
+	_plant(Vector2(6.8, -0.8))
+	_bord("POLITIEBUREAU", Vector2(0, achter), 2.85, 0.4, Color(0.75, 0.88, 1.0))
 
 
 func _maak_ziekenhuis() -> void:

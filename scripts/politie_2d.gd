@@ -10,6 +10,13 @@ var _leeg := true
 
 func start(s: Spel) -> void:
 	spel = s
+	var bord := Label.new()
+	bord.text = "POLITIEBUREAU"
+	bord.add_theme_font_size_override("font_size", 22)
+	bord.add_theme_constant_override("outline_size", 8)
+	bord.add_theme_color_override("font_outline_color", Color(0.08, 0.12, 0.35))
+	bord.position = s.politie.bureau.pos * PX - bord.get_minimum_size() * 0.5
+	add_child(bord)
 
 
 func _process(_dt: float) -> void:

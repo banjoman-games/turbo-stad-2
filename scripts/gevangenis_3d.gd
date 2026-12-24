@@ -4,6 +4,7 @@ extends Node3D
 
 var spel: Spel
 var _hekken: Array[MeshInstance3D] = []
+var _licht := ImmediateMesh.new()        ## wat de bewakers zien, als vlek op de grond
 
 
 func start(s: Spel) -> void:
@@ -31,6 +32,17 @@ func start(s: Spel) -> void:
 		hek.visibility_range_end = 150.0
 		add_child(hek)
 		_hekken.append(hek)
+	var licht := MeshInstance3D.new()
+	licht.mesh = _licht
+	licht.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ml := StandardMaterial3D.new()
+	ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ml.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ml.vertex_color_use_as_albedo = true
+	ml.vertex_color_is_srgb = true
+	ml.cull_mode = BaseMaterial3D.CULL_DISABLED
+	licht.material_override = ml
+	add_child(licht)
 	var bord := Label3D.new()
 	bord.text = "GEVANGENIS\nDe Kromme Tralie"
 	bord.font_size = 96
@@ -51,6 +63,20 @@ func _process(_dt: float) -> void:
 	visible = spel.speler_pos().distance_to(Gevangenis.MIDDEN) < 180.0
 	if not visible:
 		return
+	_licht.clear_surfaces()
+	var wacht := spel.gevangenis.bewakers
+	if spel.gevangenis.zit and not wacht.mensen.is_empty():
+		_licht.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in wacht.mensen.size():
+			var p := wacht.kegel(i)
+			var kleur := wacht.kleur(i)
+			kleur.a = minf(1.0, kleur.a * 1.7)
+			var rand := Color(kleur, kleur.a * 0.45)
+			for k in range(1, p.size() - 1):
+				for hoek: int in [0, k, k + 1]:
+					_licht.surface_set_color(kleur if hoek == 0 else rand)
+					_licht.surface_add_vertex(Vector3(p[hoek].x, Gevangenis.VLOER + 0.06, p[hoek].y))
+		_licht.surface_end()
 	for i in _hekken.size():
 		var d := spel.gevangenis.deuren[i]
 		_hekken[i].position = Vector3(d.laag.pos.x + d.open * d.laag.maat.x * 0.92, d.laag.bodem, d.laag.pos.y)

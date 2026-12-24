@@ -1,6 +1,7 @@
 class_name Gevangenis
 extends RefCounted
-## Gevangenis De Kromme Tralie, op het haveneiland. Gepakt = de cel in. Eruit kan op drie manieren:
+## Gepakt = de cel in. Met 1 t/m 4 sterren is dat een cel op het politiebureau (een kamer, zie Binnen), met 5 sterren
+## Gevangenis De Kromme Tralie op het haveneiland, met bewakers op het plein (Bewakers). Eruit kan op drie manieren:
 ## je straf uitzitten, borg betalen (E), of de tralies en de poort openwrikken en vluchten.
 ## Plekken staan hier in "eigen" meters: het midden is (0, 0) en de poort zit aan de +y-kant.
 
@@ -12,6 +13,8 @@ const MUUR := 5.0
 const CELLEN := 4
 const CEL := 6.0                    ## een cel is zo breed en zo diep
 const POORT := 5.0
+const BUREAU_CELLEN := 3
+const BUREAU_DEUR := -1.7            ## y van de celdeuren op het bureau, in kamermeters
 const WRIK_TIJD := 8.0              ## zo lang moet je tegen een deur duwen (s)
 
 class Deur:
@@ -26,11 +29,18 @@ var zit := false
 var vlucht := false                 ## de celdeur is opengewrikt
 var cel := 0
 var sterren := 1
+var op_bureau := false              ## je zit op het politiebureau en niet in de gevangenis
+var bureau_deur := Deur.new()       ## van jouw cel op het bureau
+var bewakers: Bewakers
+var _betrapt := false
 var _spel: Spel
 
 
 func _init(spel: Spel) -> void:
 	_spel = spel
+	bewakers = Bewakers.new(spel)
+	bureau_deur.laag = Gebouwen.Laag.new()
+	bureau_deur.laag.maat = Vector2(3.2, 0.3)
 	for i in CELLEN + 1:
 		var d := Deur.new()
 		var poort := i == CELLEN
@@ -54,19 +64,46 @@ static func cel_midden(i: int) -> Vector2:
 
 
 func borg() -> int:
-	return 15 + 20 * sterren
+	return 10 + 10 * sterren if op_bureau else 15 + 20 * sterren
+
+
+## De plek van een cel op het bureau, in kamermeters.
+static func bureau_cel(i: int) -> Vector2:
+	return Vector2((i - (BUREAU_CELLEN - 1) * 0.5) * 4.0, BUREAU_DEUR - 1.8)
 
 
 ## Gepakt met zoveel sterren.
 func opsluiten(aantal: int) -> void:
 	sterren = clampi(aantal, 1, Politie.MAX_STERREN)
+	_betrapt = false
+	op_bureau = sterren < Politie.MAX_STERREN
+	if op_bureau:
+		_naar_bureau()
+		return
 	straf = 15.0 + 9.0 * sterren
 	cel = randi() % CELLEN
 	zit = true
 	vlucht = false
 	_alles_dicht()
+	bewakers.opnieuw()
 	_spel.zet_neer(plek(cel_midden(cel)), PI * 0.5)
-	_spel.melding.emit("Cel %d. Hier blijf je nog even zitten!" % (cel + 1))
+	_spel.melding.emit("Vijf sterren? Dan is het de gevangenis! Cel %d" % (cel + 1))
+
+
+## Een cel op het politiebureau. De straat staat stil: je zit in een kamer van Binnen.
+func _naar_bureau() -> void:
+	straf = 10.0 + 5.0 * sterren
+	cel = randi() % BUREAU_CELLEN
+	vlucht = false
+	_alles_dicht()
+	bureau_deur.laag.pos = Vector2(bureau_cel(cel).x, BUREAU_DEUR)
+	bureau_deur.gaat_open = false
+	bureau_deur.gewrikt = 0.0
+	var p := _spel.politie.bureau_pos
+	_spel.zet_neer(p, (p - _spel.politie.bureau.pos).angle())
+	zit = true
+	_spel.binnen.ga_bureau()
+	_spel.melding.emit("Inspecteur Snor: \"Zo! Cel %d is nog vrij.\"" % (cel + 1))
 
 
 func _alles_dicht() -> void:
@@ -86,11 +123,25 @@ func betaal_borg() -> void:
 		_spel.melding.emit("Zoveel geld heb je niet. Zitten blijven, of wrikken...")
 
 
-## Netjes vrij: je staat voor de poort, met je auto erbij.
+## Netjes vrij: je staat voor de deur of de poort, met je auto erbij.
 func _laat_gaan(tekst: String) -> void:
+	var bureau := op_bureau
 	weg()
-	_spel.zet_neer(plek(Vector2(0, MAAT.y * 0.5 + 4.0)), PI * 0.5)
 	var a := _spel.auto
+	if bureau:
+		_spel.binnen.uit()
+		var q := _spel.stoepplek(_spel.politie.bureau_pos)
+		if not (a.vliegt or a.vaart) and q[0] != Vector2.INF:
+			a.pos = q[0]
+			a.hoek = q[1]
+			a.snelheid = 0.0
+			a.hoogte = _spel.terrein.hoogte(a.pos)
+			_spel.wagenpark.verplaatst(a)
+			_spel.zoek_zichtbare()
+			tekst += " Je %s staat klaar." % a.naam()
+		_spel.melding.emit(tekst)
+		return
+	_spel.zet_neer(plek(Vector2(0, MAAT.y * 0.5 + 4.0)), PI * 0.5)
 	if not (a.vliegt or a.vaart):
 		for b in _spel.wagenpark.rond(plek(Vector2(7, MAAT.y * 0.5 + 6.0)), 4.0):
 			if b != a:
@@ -109,6 +160,7 @@ func weg() -> void:
 	zit = false
 	vlucht = false
 	straf = 0.0
+	_betrapt = false
 
 
 func tik(dt: float) -> void:
@@ -117,7 +169,30 @@ func tik(dt: float) -> void:
 			d.open = minf(1.0, d.open + dt * 1.2)
 			if d.open > 0.6:
 				d.laag.top = d.laag.bodem          # nu kun je erdoor
+	if zit and op_bureau:                          # loop je weer buiten?
+		if _spel.binnen.kamer:
+			return
+		if vlucht:
+			_spel.politie.hitte = maxf(_spel.politie.hitte, 1.0)
+			_spel.politie.laatst_gezien = _spel.speler_pos()
+			_spel.melding.emit("Ontsnapt! Nu wegwezen!")
+		weg()
+		return
+	if _betrapt:
+		if _spel.gepakt_tijd <= 1.0:               # het beeld is zwart: terug naar af
+			_betrapt = false
+			var rest := straf
+			opsluiten(Politie.MAX_STERREN)
+			straf = clampf(rest + 10.0, 20.0, 60.0)
+		return
+	var gezien := bewakers.tik(dt, _spel.speler_pos() - MIDDEN, zit and vlucht and _spel.te_voet and _spel.mag_sturen())
 	if not zit or not _spel.mag_sturen():
+		return
+	if gezien:
+		_betrapt = true
+		_spel.gepakt_tekst = "BETRAPT!"
+		_spel.gepakt_tijd = 3.0
+		_spel.geluid.emit("gepakt", _spel.speler_pos(), 0.7)
 		return
 	var p := _spel.speler_pos() - MIDDEN
 	if absf(p.x) > MAAT.x * 0.5 + 3.0 or absf(p.y) > MAAT.y * 0.5 + 2.0 or not _spel.te_voet:
@@ -130,12 +205,24 @@ func tik(dt: float) -> void:
 		if straf <= 0.0:
 			_laat_gaan("Je straf zit erop!")
 			return
-	_wrik(deuren[-1] if vlucht else deuren[cel], dt)
+	_wrik(deuren[-1] if vlucht else deuren[cel], _spel.speler, dt)
+
+
+## Zolang je op het bureau bent (aangeroepen door Binnen, want buiten staat alles stil).
+func tik_bureau(dt: float) -> void:
+	if not zit or not op_bureau or vlucht or not _spel.mag_sturen():
+		return
+	straf -= dt
+	if straf <= 0.0:
+		_laat_gaan("Je straf zit erop!")
+		return
+	_wrik(bureau_deur, _spel.binnen.loper, dt)
+	if vlucht:
+		_spel.binnen.vernieuw()                    # zonder tralies voor jouw cel
 
 
 ## Tegen de deur aan lopen = wrikken. Bas en Sanne zijn er veel sneller mee.
-func _wrik(d: Deur, dt: float) -> void:
-	var s := _spel.speler
+func _wrik(d: Deur, s: Poppetje, dt: float) -> void:
 	var naar := d.laag.pos - s.pos
 	if d.gaat_open or absf(naar.x) > d.laag.maat.x * 0.5 or absf(naar.y) > 1.1 or absf(s.snelheid) < 0.3 or s.vooruit().y < 0.5:
 		return
@@ -148,7 +235,7 @@ func _wrik(d: Deur, dt: float) -> void:
 	_spel.geluid.emit("krak", s.pos, 0.8)
 	if not vlucht:
 		vlucht = true
-		_spel.melding.emit("De deur is los! Nu de poort nog")
+		_spel.melding.emit("De deur is los! Snor slaapt... sluip naar buiten" if op_bureau else "De deur is los! Sluip naar de poort, uit het licht van de bewakers")
 	else:
 		_spel.politie.hitte = maxf(_spel.politie.hitte, 2.0)
 		_spel.politie.laatst_gezien = s.pos
@@ -158,15 +245,19 @@ func _wrik(d: Deur, dt: float) -> void:
 func tekst() -> String:
 	if not zit:
 		return ""
-	var d := deuren[-1] if vlucht else deuren[cel]
+	if op_bureau and vlucht:
+		return "Ontsnappen! Loop naar de uitgang"
+	var d := bureau_deur if op_bureau else deuren[-1] if vlucht else deuren[cel]
 	var wrik := "  (%d%%)" % roundi(100.0 * d.gewrikt / WRIK_TIJD) if d.gewrikt > 0.0 and not d.gaat_open else ""
 	if vlucht:
-		return "Ontsnappen! Duw tegen de poort" + wrik if not d.gaat_open else "Rennen!"
+		if d.gaat_open:
+			return "Rennen!"
+		return ("Pas op, ze zien je!" if bewakers.argwaan.any(func(a): return a > 0.0) else "Ontsnappen! Duw tegen de poort. Blijf uit het licht, en ren niet") + wrik
 	return "In de cel: nog %d seconden\nOf duw tegen de tralies om te ontsnappen%s" % [ceili(straf), wrik]
 
 
 func bewaar() -> Dictionary:
-	return {"straf": straf, "sterren": sterren, "cel": cel} if zit else {}
+	return {"straf": straf, "sterren": sterren, "cel": cel, "bureau": op_bureau} if zit else {}
 
 
 ## Na het laden staat de speler al in zijn cel; op de vlucht opslaan = terug achter slot en grendel.
@@ -175,6 +266,7 @@ func begin(d: Dictionary) -> void:
 	_alles_dicht()
 	if d.is_empty():
 		return
+	# In een oud vak zat je met elk aantal sterren in de gevangenis; dat wordt nu gewoon het bureau.
 	opsluiten(int(d.get("sterren", 1)))
 	straf = clampf(d.get("straf", 15.0), 1.0, 60.0)
 
@@ -198,4 +290,7 @@ static func lagen() -> Array:
 		uit.append([Vector2((i - CELLEN * 0.5) * CEL, -h.y + 0.8 + CEL * 0.5), Vector2(0.5, CEL), false, -0.5, 3.0, beton.darkened(0.2)])
 	for i in CELLEN:                            # een hard bed
 		uit.append([cel_midden(i) + Vector2(-1.9, -1.4), Vector2(1.0, 2.2), false, -0.5, 0.5, Color(0.35, 0.42, 0.6)])
+	for k: Array in Bewakers.DEKKING:           # stapels kratten om je achter te verstoppen
+		uit.append([k[0], k[1], false, -0.5, k[2], Color(0.55, 0.4, 0.24)])
+		uit.append([k[0], k[1] - Vector2(0.5, 0.5), false, k[2], k[2] + 0.35, Color(0.46, 0.33, 0.2)])
 	return uit

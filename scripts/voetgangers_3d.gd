@@ -101,6 +101,9 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var lijst := spel.voetgangers.mensen
+	var bewakers := spel.gevangenis.bewakers.mensen
+	if not bewakers.is_empty():
+		lijst = bewakers + lijst
 	var n := mini(lijst.size(), multimesh.instance_count)
 	var buffer := PackedFloat32Array()
 	buffer.resize(multimesh.instance_count * 20)
