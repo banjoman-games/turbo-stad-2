@@ -36,7 +36,7 @@
 - Landschap aangepast: gladde bergtop (kegel) voor de bergweg, rondere kammen, meer verplaatst naar (1160, 610).
 - "Verre grond": één grof model van het hele eiland onder de chunks, zichtbaar waar (nog) geen chunk ligt. Gedetailleerde chunks alleen tot `detail_afstand` (Laag 200 / Middel 300 / Hoog 420 m).
 - Gemeten (met het spel tegelijk open in de editor, dus te laag): 3D Laag ~54, Middel ~47, Hoog ~25 FPS; 2D ~97 FPS.
-- Nog open: het Kenney Car Kit-model; een eerlijke FPS-meting zonder tweede spel.
+- (Het Kenney Car Kit-model kwam in stap 38.) Nog open: een eerlijke FPS-meting zonder tweede spel.
 
 ## Stappen
 - [x] Leeg Godot-project aangemaakt (Godot 4.8, Compatibility)
@@ -212,3 +212,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 89 / 71 / 35, 2D 82 FPS, 187-201 MB. Het laden duurt ongeveer 1 seconde langer.
 37. (klaar) Realistische prijzen, met puntjes (€ 1.450.000). Huizen van € 95.000 tot € 1.450.000, een gewone auto € 23.950, sportwagen € 129.000, heli € 465.000, fiets € 650, kapper € 32 tot € 65, bus € 3. Missies leveren € 16.000 tot € 60.000 op, de Vulkaankraak € 2.500.000. Je begint met € 500. Spaargeld in oude vakken wordt één keer omgerekend (x 200). Het ziekenhuis kost hoogstens € 385.
     - Gemeten: 89 / 72 / 36, 2D 83 FPS, 187-201 MB.
+38. (klaar) Mooiere automodellen uit de Kenney Car Kit (gratis, CC0): sedan, terreinwagen, gezinsauto, pick-up, busje, coupé, hatchback, taxi, politieauto en bestelbus. In de autozaak kies je het model, overspuiten werkt nog, en in 2D zie je dezelfde auto's van bovenaf. De stadsbus is in code opnieuw gemaakt (zit niet in de Car Kit).
+    - Gemeten: 87 / 70 / 34, 2D 82 FPS, 201-214 MB.

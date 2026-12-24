@@ -352,6 +352,7 @@ func _vul_werkplaats() -> void:
 	_blader("Kleur", LAK.map(func(k): return k[0]), nu, func(i):
 		keuze[0] = i
 		var proef := Auto.new(a.soort, LAK[i][1])
+		proef.uitvoering = a.uitvoering
 		_nieuw_voertuig(proef)
 		spuit[0].disabled = _gelijk(LAK[i][1], a.kleur) or spel.geld < Bezit.SPUIT_PRIJS)
 	spuit[0] = _knop("Overspuiten (%s)" % Winkels.euro(Bezit.SPUIT_PRIJS), func():
@@ -376,11 +377,19 @@ func _vul_verkoop(soorten: Array, inruilen: bool) -> void:
 			_koop.text = "Te duur (%s)" % Winkels.euro(p)
 		elif not b.plek_vrij(nieuw, _winkel):
 			_koop.text = "Haal eerst je vorige aankoop weg"
-	_blader("Model", soorten.map(func(s): return (Auto.NAMEN[s] as String).capitalize()), 0, func(i):
-		keuze[0] = Auto.new(soorten[i], keuze[0].kleur)
+	var modellen := []                                 # [soort, uitvoering, naam]
+	for s: int in soorten:
+		var u: Array = Auto.UITVOERINGEN.get(s, [])
+		for i in maxi(1, u.size()):
+			modellen.append([s, i, u[i][1] if u.size() > 1 else (Auto.NAMEN[s] as String).capitalize()])
+	_blader("Model", modellen.map(func(m): return m[2]), 0, func(i):
+		keuze[0] = Auto.new(modellen[i][0], keuze[0].kleur)
+		keuze[0].uitvoering = modellen[i][1]
 		toon.call())
 	_blader("Kleur", LAK.map(func(k): return k[0]), 0, func(i):
+		var u: int = keuze[0].uitvoering
 		keuze[0] = Auto.new(keuze[0].soort, LAK[i][1])
+		keuze[0].uitvoering = u
 		toon.call())
 	_koop = _knop("", func():
 		if b.koop(keuze[0], _winkel):

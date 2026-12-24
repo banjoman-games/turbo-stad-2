@@ -160,7 +160,9 @@ static func nieuwe_auto(rng: RandomNumberGenerator, taxi: bool) -> Auto:
 		soort = Auto.Soort.BESTEL
 	elif r < 0.5 and taxi:
 		soort = Auto.Soort.TAXI
-	return Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else KLEUREN[rng.randi() % KLEUREN.size()])
+	var a := Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else KLEUREN[rng.randi() % KLEUREN.size()])
+	a.uitvoering = absi(hash(rng.state)) % 10             # geen extra worp: dan blijven alle auto's waar ze waren
+	return a
 
 
 func _langs(weg: Wegen.Weg) -> void:

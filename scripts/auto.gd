@@ -6,9 +6,15 @@ extends RefCounted
 
 enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY}   # nieuwe achteraan (opslag)
 const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy"]
+## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
+const UITVOERINGEN := {
+	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
+	Soort.SPORT: [["sedan-sports", "Coupé"], ["hatchback-sports", "Hatchback"]],
+	Soort.TAXI: [["taxi", "Taxi"]], Soort.POLITIE: [["police", "Politieauto"]], Soort.BESTEL: [["delivery", "Bestelbus"]]}
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
+var uitvoering := 0      ## welk model uit UITVOERINGEN; alleen uiterlijk
 var lengte := 4.4
 var breedte := 2.0
 var massa := 1.2         ## ton: een zware auto duwt een lichte makkelijk weg
@@ -193,6 +199,14 @@ func zet_upgrades(u: Dictionary) -> void:
 	versnelling = _fabriek[2] * (1.0 + 0.15 * upgrades.motor)
 	remkracht = _fabriek[3] * (1.0 + 0.2 * upgrades.remmen)
 	grip = _fabriek[4] * (1.0 + 0.2 * upgrades.banden)
+
+
+## Bestandsnaam van het model, of "" als het in code gemaakt wordt.
+func model() -> String:
+	if not UITVOERINGEN.has(soort):
+		return ""
+	var u: Array = UITVOERINGEN[soort]
+	return u[posmod(uitvoering, u.size())][0]
 
 
 func naam() -> String:

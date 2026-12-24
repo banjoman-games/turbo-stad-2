@@ -1,7 +1,7 @@
 class_name Autos3D
 extends Node3D
 ## Alle auto's in de buurt in 3D. Elke auto is één mesh (één tekenopdracht), gemaakt in code.
-## Bestaat er een model in res://assets/autos/ (bv. taxi.glb, neus naar +x), dan gebruiken we dat.
+## Of een mesh uit assets/autos (`Auto.model()`, gemaakt met gereedschap/maak_autos.gd) met een materiaal per lakkleur.
 
 const GLAS := Color(0.35, 0.5, 0.65)
 const ZWART := Color(0.08, 0.08, 0.09)
@@ -10,6 +10,7 @@ var spel: Spel
 var _nodes := {}            ## Auto -> Node3D
 var _meshes := {}           ## [soort, kleur] -> Mesh
 var _materiaal := StandardMaterial3D.new()
+static var _lak := {}       ## kleur -> ShaderMaterial
 
 
 func start(s: Spel) -> void:
@@ -35,6 +36,7 @@ func _andere_kleur(a: Auto) -> void:
 	if _nodes.get(a) is MeshInstance3D:
 		var nieuw := _maak(a) as MeshInstance3D
 		(_nodes[a] as MeshInstance3D).mesh = nieuw.mesh
+		(_nodes[a] as MeshInstance3D).material_override = nieuw.material_override
 		nieuw.free()
 
 
@@ -121,15 +123,15 @@ func _zwaai(n: Node3D, aan: bool) -> void:
 		var houder := Node3D.new()
 		houder.name = "Zwaai"
 		n.add_child(houder)
-		for z: float in [-0.38, 0.38]:
+		for z: float in [-0.23, 0.23]:
 			var box := BoxMesh.new()
-			box.size = Vector3(0.3, 0.16, 0.42)
+			box.size = Vector3(0.28, 0.15, 0.42)
 			var mat := StandardMaterial3D.new()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			box.material = mat
 			var mi := MeshInstance3D.new()
 			mi.mesh = box
-			mi.position = Vector3(-0.45, 1.64, z)
+			mi.position = Vector3(0.14, 1.63, z)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			houder.add_child(mi)
 	var links := Time.get_ticks_msec() % 360 < 180
@@ -147,15 +149,28 @@ func _zet_neer(a: Auto, n: Node3D) -> void:
 
 
 func _maak(a: Auto) -> Node3D:
-	var pad := "res://assets/autos/%s.glb" % a.naam()
-	if ResourceLoader.exists(pad):
-		return (load(pad) as PackedScene).instantiate()
+	if a.model() != "":
+		var auto := MeshInstance3D.new()
+		if not _meshes.has(a.model()):
+			_meshes[a.model()] = load("res://assets/autos/%s.res" % a.model())
+		auto.mesh = _meshes[a.model()]
+		auto.material_override = lak(a.kleur)
+		return auto
 	var sleutel := [a.soort, a.kleur]
 	if not _meshes.has(sleutel):
 		_meshes[sleutel] = _bouw(a)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _meshes[sleutel]
 	return mi
+
+
+static func lak(kleur: Color) -> ShaderMaterial:
+	if not _lak.has(kleur):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/autos/lak.gdshader")
+		m.set_shader_parameter("lak", kleur)
+		_lak[kleur] = m
+	return _lak[kleur]
 
 
 # ---------------------------------------------------------------- modellen
@@ -166,7 +181,6 @@ func _bouw(a: Auto) -> Mesh:
 	var l := a.lengte * 0.5
 	var b := a.breedte * 0.5
 	var k := a.kleur
-	var licht_y := 0.72
 	if a.tweewieler:
 		if a.soort == Auto.Soort.FIETS:
 			_bouw_fiets(st, k)
@@ -195,47 +209,48 @@ func _bouw(a: Auto) -> Mesh:
 		var m := st.commit()
 		m.surface_set_material(0, _materiaal)
 		return m
-	match a.soort:
-		Auto.Soort.SPORT:
-			_kist(st, 0.25, 0.8, Vector4(-l, l, -l, l * 0.92), b, b * 0.95, k, k)
-			_kist(st, 0.8, 1.18, Vector4(-l * 0.65, l * 0.35, -l * 0.4, l * 0.02), b * 0.85, b * 0.68, GLAS, k)
-			_kist(st, 1.02, 1.08, Vector4(-l, -l * 0.84, -l, -l * 0.84), b * 0.9, b * 0.9, ZWART, ZWART)   # spoiler
-			for z: float in [-0.6, 0.6]:
-				_kist(st, 0.78, 1.03, Vector4(-l * 0.95, -l * 0.9, -l * 0.95, -l * 0.9), 0.04, 0.04, ZWART, ZWART, z)
-			licht_y = 0.58
-		Auto.Soort.BESTEL:
-			_kist(st, 0.3, 1.1, Vector4(-l, l, -l, l), b, b, k, k)
-			_kist(st, 1.1, 2.25, Vector4(-l, l * 0.35, -l, l * 0.35), b, b * 0.95, k, k.lightened(0.1))      # laadruimte
-			_kist(st, 1.1, 1.95, Vector4(l * 0.35, l * 0.82, l * 0.35, l * 0.5), b * 0.96, b * 0.88, GLAS, k)
-		Auto.Soort.BUS:
-			_kist(st, 0.35, 1.25, Vector4(-l, l, -l, l), b, b, k, k)
-			_kist(st, 1.25, 2.3, Vector4(-l, l, -l, l * 0.985), b * 0.985, b * 0.97, GLAS, k)
-			for i in 6:                                                           # stijlen tussen de ramen
-				var x := -l + 0.1 + i * (l * 2.0 - 0.5) / 5.0
-				_kist(st, 1.25, 2.3, Vector4(x - 0.09, x + 0.09, x - 0.09, x + 0.09), b, b * 0.98, k, k)
-			_kist(st, 2.3, 2.75, Vector4(-l, l, -l, l), b, b * 0.96, k, Color(0.92, 0.92, 0.92))
-			_kist(st, 2.36, 2.68, Vector4(l, l + 0.03, l, l + 0.03), b * 0.6, b * 0.6, Color(1.0, 0.65, 0.1), ZWART)   # lijnbord
-		_:
-			_kist(st, 0.28, 0.95, Vector4(-l, l, -l, l * 0.96), b, b * 0.96, k, k)
-			_kist(st, 0.95, 1.5, Vector4(-l * 0.75, l * 0.4, -l * 0.55, l * 0.12), b * 0.9, b * 0.74, GLAS, k)
-			if a.soort == Auto.Soort.POLITIE:
-				_kist(st, 1.5, 1.56, Vector4(-0.65, -0.25, -0.65, -0.25), 0.62, 0.62, ZWART, ZWART)
-				for zij: float in [-1.0, 1.0]:                                        # blauwe en rode streep
-					_kist(st, 0.62, 0.8, Vector4(-l * 0.95, l * 0.92, -l * 0.95, l * 0.92), 0.015, 0.015, Color(0.1, 0.25, 0.75), ZWART, zij * b)
-					_kist(st, 0.5, 0.58, Vector4(-l * 0.95, l * 0.92, -l * 0.95, l * 0.92), 0.015, 0.015, Color(0.85, 0.15, 0.1), ZWART, zij * b)
-			if a.soort == Auto.Soort.TAXI:
-				_kist(st, 1.5, 1.72, Vector4(-0.65, -0.2, -0.6, -0.25), 0.42, 0.38, Color.WHITE, Color.WHITE)
-				for zij: float in [-1.0, 1.0]:                                        # zwarte band
-					_kist(st, 0.58, 0.72, Vector4(-l * 0.9, l * 0.9, -l * 0.9, l * 0.9), 0.012, 0.012, ZWART, ZWART, zij * b)
-	for z: float in [-b * 0.68, b * 0.68]:
-		_kist(st, licht_y - 0.08, licht_y + 0.08, Vector4(l - 0.1, l + 0.02, l - 0.1, l + 0.02), 0.18, 0.18, Color(1, 0.95, 0.7), Color(1, 0.95, 0.7), z)
-		_kist(st, licht_y - 0.08, licht_y + 0.08, Vector4(-l - 0.02, -l + 0.1, -l - 0.02, -l + 0.1), 0.18, 0.18, Color(0.75, 0.04, 0.04), Color(0.75, 0.04, 0.04), z)
-	for x: float in [-l * 0.62, l * 0.62]:
-		for zij: float in [-1.0, 1.0]:
-			_wiel(st, Vector3(x, 0.35, zij * (b - 0.12)), zij)
+	_bouw_bus(st, l, b, k)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, _materiaal)
 	return mesh
+
+
+## De stadsbus (die zit niet in de Car Kit): grote ramen, deuren rechts, een lijnbord en spiegels.
+func _bouw_bus(st: SurfaceTool, l: float, b: float, k: Color) -> void:
+	var grijs := Color(0.27, 0.28, 0.32)
+	var dak := Color(0.94, 0.94, 0.92)
+	var assen: Array[float] = [-l * 0.58, l * 0.6]
+	_kist(st, 0.3, 0.55, Vector4(-l + 0.05, l - 0.05, -l, l), b * 0.96, b, grijs, grijs)                 # bumperrand
+	var vanaf := -l
+	for as_x: float in [assen[0], assen[1], INF]:                                                          # zijkant met wielkasten
+		var tot := minf(as_x - 0.62, l)
+		_kist(st, 0.55, 1.15, Vector4(vanaf, tot, vanaf, tot), b, b, k, k)
+		if as_x < l:
+			_kist(st, 0.95, 1.15, Vector4(as_x - 0.62, as_x + 0.62, as_x - 0.62, as_x + 0.62), b, b, k, k)
+			_kist(st, 0.3, 0.95, Vector4(as_x - 0.62, as_x + 0.62, as_x - 0.62, as_x + 0.62), b * 0.72, b * 0.72, ZWART, ZWART)
+			for zij: float in [-1.0, 1.0]:
+				_wiel(st, Vector3(as_x, 0.46, zij * (b - 0.13)), zij, 0.46)
+		vanaf = as_x + 0.62
+	_kist(st, 1.15, 1.27, Vector4(-l, l, -l, l), b * 1.005, b * 1.005, dak, dak)                         # witte bies
+	_kist(st, 1.27, 2.3, Vector4(-l + 0.03, l - 0.03, -l + 0.06, l - 0.16), b * 0.975, b * 0.95, GLAS, k)
+	for i in 7:                                                                                             # stijlen tussen de ramen
+		var x := -l + 0.14 + i * (l * 2.0 - 0.75) / 6.0
+		_kist(st, 1.27, 2.3, Vector4(x - 0.08, x + 0.08, x - 0.08, x + 0.08), b, b * 0.975, k, k)
+	_kist(st, 2.3, 2.62, Vector4(-l, l, -l, l - 0.05), b, b * 0.98, k, k)
+	_kist(st, 2.62, 2.78, Vector4(-l, l - 0.05, -l + 0.2, l - 0.3), b * 0.98, b * 0.84, dak, dak)        # rond dak
+	for x: float in [-l * 0.5, l * 0.25]:
+		_kist(st, 2.78, 2.94, Vector4(x - 0.75, x + 0.75, x - 0.65, x + 0.65), 0.6, 0.52, grijs.lightened(0.45), grijs.lightened(0.55))
+	_kist(st, 2.34, 2.62, Vector4(l - 0.02, l + 0.03, l - 0.04, l + 0.01), b * 0.68, b * 0.68, Color(1.0, 0.65, 0.1), ZWART)   # lijnbord
+	for x: float in [l * 0.83, -l * 0.08]:                                                                 # deuren, rechts
+		_kist(st, 0.5, 2.25, Vector4(x - 0.52, x + 0.52, x - 0.52, x + 0.52), 0.02, 0.02, grijs, grijs, b * 1.0)
+		for d: float in [-0.25, 0.25]:
+			_kist(st, 0.68, 2.12, Vector4(x + d - 0.2, x + d + 0.2, x + d - 0.2, x + d + 0.2), 0.02, 0.02, GLAS.lightened(0.15), GLAS, b + 0.02)
+	for zij: float in [-1.0, 1.0]:
+		_kist(st, 1.7, 2.2, Vector4(l + 0.05, l + 0.15, l + 0.05, l + 0.15), 0.12, 0.12, ZWART, ZWART, zij * (b + 0.1))   # spiegels
+		_kist(st, 2.18, 2.24, Vector4(l - 0.15, l + 0.14, l - 0.15, l + 0.14), 0.05, 0.05, ZWART, ZWART, zij * (b + 0.0))
+		_kist(st, 0.64, 0.86, Vector4(l - 0.05, l + 0.03, l - 0.05, l + 0.02), 0.24, 0.24, LAMP, LAMP, zij * b * 0.7)
+		_kist(st, 0.66, 0.98, Vector4(-l - 0.03, -l + 0.05, -l - 0.02, -l + 0.05), 0.12, 0.12, ACHTERLICHT, ACHTERLICHT, zij * b * 0.8)
+	_kist(st, 0.36, 0.52, Vector4(l - 0.02, l + 0.03, l - 0.02, l + 0.03), 0.3, 0.3, Color(0.98, 0.8, 0.2), ZWART)   # nummerbord
 
 
 const WIT := Color(0.93, 0.93, 0.91)
@@ -433,20 +448,20 @@ static func _kist(st: SurfaceTool, y0: float, y1: float, x: Vector4, z_onder: fl
 
 func _wiel(st: SurfaceTool, m: Vector3, zij: float, straal := 0.35) -> void:
 	var rand: Array[Vector3] = []
-	for i in 8:
-		rand.append(Vector3(cos(i * TAU / 8.0), sin(i * TAU / 8.0), 0.0) * straal)
+	for i in 12:
+		rand.append(Vector3(cos(i * TAU / 12.0), sin(i * TAU / 12.0), 0.0) * straal)
 	var buiten := m + Vector3(0, 0, zij * 0.14)
 	var binnen := m - Vector3(0, 0, zij * 0.14)
+	var band: Array[Vector3] = []
 	var velg: Array[Vector3] = []
-	for i in 8:
-		var j := (i + 1) % 8
+	for i in 12:
+		var j := (i + 1) % 12
 		_vlak(st, [binnen + rand[i], binnen + rand[j], buiten + rand[j], buiten + rand[i]], m, ZWART)
-		velg.append(buiten + rand[i])
-	_vlak(st, velg, m, ZWART)
-	var klein: Array[Vector3] = []
-	for i in [0, 2, 4, 6]:
-		klein.append(buiten + rand[i] * 0.55 + Vector3(0, 0, zij * 0.01))
-	_vlak(st, klein, m, Color(0.7, 0.7, 0.72))
+		band.append(buiten + rand[i])
+		velg.append(buiten + rand[i] * 0.6 + Vector3(0, 0, zij * 0.01))
+	_vlak(st, band, m, ZWART)
+	_vlak(st, velg, m, Color(0.7, 0.71, 0.76))
+	_kist(st, m.y - straal * 0.16, m.y + straal * 0.16, Vector4(m.x - straal * 0.16, m.x + straal * 0.16, m.x - straal * 0.16, m.x + straal * 0.16), 0.02, 0.02, Color(0.4, 0.41, 0.46), ZWART, m.z + zij * 0.16)
 
 
 ## Een plat vlak met de voorkant van `midden` af, dus de volgorde van de punten maakt niet uit.

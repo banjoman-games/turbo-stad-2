@@ -366,6 +366,7 @@ func _bord(tekst: String, p: Vector2, hoogte := 2.4, groot := 0.35, kleur := Col
 
 func _auto(soort: Auto.Soort, kleur: Color, p: Vector2, hoek: float, hoogte := 0.0) -> void:
 	var a := Auto.new(soort, kleur)
+	a.uitvoering = kamer.autos.size()
 	a.pos = p
 	a.hoek = hoek
 	a.hoogte = hoogte

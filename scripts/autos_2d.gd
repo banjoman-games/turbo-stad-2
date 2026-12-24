@@ -158,52 +158,47 @@ func _teken(n: Node2D, a: Auto) -> void:
 	if a.vaart:
 		_teken_boot(n, a)
 		return
-	var l := a.lengte * PX
+	if a.model() != "":
+		_teken_model(n, a)
+		return
+	var l := a.lengte * PX                                  # de stadsbus
 	var b := a.breedte * PX
 	var k := a.kleur
-	var ruit := Color(0.55, 0.75, 0.9)
-	for x: float in [-l * 0.31, l * 0.31]:
-		for y: float in [-b / 2 - 1, b / 2 - 5]:
-			n.draw_rect(Rect2(x - 6, y, 12, 6), Color(0.08, 0.08, 0.08))
+	var ruit := Color(0.4, 0.55, 0.68)
 	n.draw_rect(Rect2(-l / 2, -b / 2, l, b), k)
 	n.draw_rect(Rect2(-l / 2, -b / 2, l, b), k.darkened(0.4), false, 1.5)
-	match a.soort:
-		Auto.Soort.BESTEL:
-			n.draw_rect(Rect2(-l * 0.48, -b * 0.45, l * 0.65, b * 0.9), k.lightened(0.15))
-			n.draw_line(Vector2(-l * 0.48, 0), Vector2(l * 0.17, 0), k.darkened(0.15), 1.0)
-			n.draw_rect(Rect2(l * 0.2, -b * 0.42, l * 0.12, b * 0.84), k.darkened(0.15))
-			n.draw_rect(Rect2(l * 0.32, -b * 0.42, l * 0.09, b * 0.84), ruit)
-		Auto.Soort.SPORT:
-			n.draw_rect(Rect2(-l * 0.5, -b * 0.12, l, b * 0.24), Color(0.95, 0.95, 0.95) if k.v < 0.9 or k.s > 0.3 else ZWART)
-			n.draw_rect(Rect2(-l * 0.2, -b * 0.36, l * 0.22, b * 0.72), k.darkened(0.15))
-			n.draw_rect(Rect2(l * 0.02, -b * 0.38, l * 0.14, b * 0.76), ruit)
-			n.draw_rect(Rect2(-l * 0.32, -b * 0.34, l * 0.11, b * 0.68), ruit.darkened(0.2))
-			n.draw_rect(Rect2(-l * 0.5, -b * 0.46, l * 0.06, b * 0.92), ZWART)
-		Auto.Soort.BUS:
-			n.draw_rect(Rect2(-l * 0.49, -b * 0.46, l * 0.95, b * 0.92), Color(0.92, 0.92, 0.92))
-			n.draw_rect(Rect2(l * 0.455, -b * 0.44, l * 0.035, b * 0.88), ruit)
-			for x: float in [-0.3, 0.12]:                          # dakluiken
-				n.draw_rect(Rect2(l * x, -b * 0.2, l * 0.1, b * 0.4), Color(0.7, 0.72, 0.75))
-			n.draw_string(ThemeDB.fallback_font, Vector2(-l * 0.13, 6), "1", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, k)
-		_:
-			n.draw_rect(Rect2(-l * 0.22, -b * 0.4, l * 0.4, b * 0.8), k.darkened(0.15))
-			n.draw_rect(Rect2(l * 0.18, -b * 0.38, l * 0.1, b * 0.76), ruit)
-			n.draw_rect(Rect2(-l * 0.3, -b * 0.36, l * 0.08, b * 0.72), ruit.darkened(0.2))
-			if a.soort == Auto.Soort.POLITIE:
-				for y: float in [-b * 0.46, b * 0.38]:
-					n.draw_rect(Rect2(-l * 0.48, y, l * 0.94, b * 0.08), Color(0.1, 0.25, 0.75))
-				var links := a.zwaailicht and Time.get_ticks_msec() % 360 < 180
-				var rechts := a.zwaailicht and not links
-				n.draw_rect(Rect2(-l * 0.1, -b * 0.36, l * 0.07, b * 0.36), Color(0.35, 0.6, 1.0) if links else Color(0.05, 0.1, 0.4))
-				n.draw_rect(Rect2(-l * 0.1, 0.0, l * 0.07, b * 0.36), Color(0.35, 0.6, 1.0) if rechts else Color(0.05, 0.1, 0.4))
-				if a.zwaailicht:
-					n.draw_circle(Vector2(-l * 0.07, -b * 0.2 if links else b * 0.2), 22.0, Color(0.3, 0.55, 1.0, 0.25))
-			if a.soort == Auto.Soort.TAXI:
-				n.draw_rect(Rect2(-l * 0.08, -b * 0.22, l * 0.1, b * 0.44), Color.WHITE)
-				n.draw_rect(Rect2(-l * 0.08, -b * 0.22, l * 0.1, b * 0.44), ZWART, false, 1.0)
-	for y: float in [-b / 2 + 2, b / 2 - 7]:
-		n.draw_rect(Rect2(l / 2 - 3, y, 3, 5), Color(1, 0.95, 0.6))
-		n.draw_rect(Rect2(-l / 2, y, 2, 5), Color(0.8, 0.05, 0.05))
+	n.draw_rect(Rect2(-l * 0.485, -b * 0.42, l * 0.93, b * 0.84), Color(0.92, 0.92, 0.9))
+	n.draw_rect(Rect2(l * 0.45, -b * 0.42, l * 0.035, b * 0.84), ruit)
+	for x: float in [-0.33, 0.04]:                          # airco's
+		n.draw_rect(Rect2(l * x, -b * 0.24, l * 0.17, b * 0.48), Color(0.66, 0.68, 0.72))
+		n.draw_rect(Rect2(l * x, -b * 0.24, l * 0.17, b * 0.48), Color(0.5, 0.52, 0.56), false, 1.0)
+	n.draw_string(ThemeDB.fallback_font, Vector2(-l * 0.1, 6), "1", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, k)
+	for kant: float in [-1.0, 1.0]:
+		n.draw_rect(Rect2(l / 2 - 1, kant * (b / 2 + 1) - 1.2, 2.5, 2.4), ZWART)            # spiegels
+		n.draw_rect(Rect2(l / 2 - 2, kant * b * 0.35 - 2.5, 3, 5), Color(1, 0.95, 0.6))
+		n.draw_rect(Rect2(-l / 2 - 1, kant * b * 0.4 - 2, 2, 4), Color(0.8, 0.05, 0.05))
 
 
+## Het plaatje van bovenaf (gereedschap/maak_autos.gd): eerst de vaste kleuren, dan de lak in de kleur van de auto.
+func _teken_model(n: Node2D, a: Auto) -> void:
+	if not _platen.has(a.model()):
+		_platen[a.model()] = load("res://assets/autos/%s.png" % a.model())
+	var plaat: Texture2D = _platen[a.model()]
+	var stuk := Vector2(plaat.get_width(), plaat.get_height() / 2)
+	var maat := stuk * PX / PLAAT_PXM
+	var plek := Rect2(-maat * 0.5, maat)
+	n.draw_texture_rect_region(plaat, plek, Rect2(Vector2.ZERO, stuk))
+	n.draw_texture_rect_region(plaat, plek, Rect2(Vector2(0, stuk.y), stuk), a.kleur)
+	if a.soort != Auto.Soort.POLITIE:
+		return
+	var links := Time.get_ticks_msec() % 360 < 180
+	for i in 2:                                              # zwaailampen
+		var aan := a.zwaailicht and links == (i == 0)
+		n.draw_rect(Rect2(0.0, -4.4 + i * 4.6, 2.8, 4.2), Color(0.35, 0.6, 1.0) if aan else Color(0.05, 0.1, 0.4))
+		if aan:
+			n.draw_circle(Vector2(1.4, -2.3 + i * 4.6), 22.0, Color(0.3, 0.55, 1.0, 0.25))
+
+
+const PLAAT_PXM := 30.0                                      ## PXM in gereedschap/maak_autos.gd
+static var _platen := {}
 const ZWART := Color(0.08, 0.08, 0.08)
