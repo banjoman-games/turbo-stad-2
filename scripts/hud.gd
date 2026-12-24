@@ -235,6 +235,8 @@ func _process(dt: float) -> void:
 			tekst = "E = %s aaien" % Dieren.GEGEVENS[spel.dieren.aaibaar().soort].naam
 		elif halte:
 			tekst = "%s:  lijn 1 over %d s" % [halte.naam, ceili(spel.buslijn.wachttijd(halte))]
+		elif spel.speler.zwemt:
+			tekst = "Zwemmen   (E = reddingsboot roepen)"
 		else:
 			tekst = spel.speler.naam
 	elif spel.auto.turbo_actief:

@@ -114,7 +114,7 @@ func gebruik() -> void:
 			_spel.geluid.emit("landing", s.pos, 1.0)
 			_spel.melding.emit("PFFFF! Blijf in de rook, dan zien ze je niet")
 		"veren":
-			if s.in_lucht or _spel.kraak.actief:
+			if s.in_lucht or s.zwemt or _spel.kraak.actief:
 				return
 			s.vz = SPRONG
 			s.in_lucht = true

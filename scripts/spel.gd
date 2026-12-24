@@ -328,6 +328,7 @@ func zet_neer(p: Vector2, hoek: float) -> void:
 	speler.snelheid = 0.0
 	speler.vz = 0.0
 	speler.in_lucht = false
+	speler.zwemt = false
 	speler.parachute = false
 	zoek_zichtbare()
 	verplaatst.emit()
@@ -527,8 +528,8 @@ func begin(d: Dictionary) -> void:
 		speler.pos = Vector2(s[0], s[1])
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
-		if Terrein.is_water(speler.hoogte):          # bewaard terwijl je boven zee viel
-			_spoel_aan()
+		speler.hoogte = maxf(speler.hoogte, DRIJF)
+		speler.zwemt = grond_onder(speler.pos, speler.hoogte) < DRIJF
 	kraak.uit_de_grot()
 	gevangenis.begin(d.get("gevangenis", {}))
 	gadgets.begin(d.get("gadgets", {}))
@@ -546,6 +547,45 @@ func begin(d: Dictionary) -> void:
 ## Waar de speler nu is: het poppetje, of de auto waar hij in zit. Voor camera's en later de politie.
 func speler_pos() -> Vector2:
 	return speler.pos if te_voet else auto.pos
+
+
+## Zwemmen: dieper dan dit kun je niet staan, dus blijf je drijven (hoogte van je voeten).
+const DRIJF := -1.15
+const KANT := 3.2                   ## zo hoog mag een steiger of kade zijn om eruit te klimmen
+
+## In ondiep water loop je langzaam, in diep water zwem je. Kapitein Kees is het snelst.
+func _tik_water(s: Poppetje, rennen: bool) -> void:
+	var g := grond_onder(s.pos, s.hoogte)
+	s.zwemt = g < DRIJF
+	if g > -0.15:
+		return
+	s.schaatsen = false
+	s.wiel_factor = lerpf(1.0, 0.5 if rennen else 0.8, clampf(-g, 0.0, 1.0)) * (1.35 if team.wie == "kees" else 1.0)
+
+
+## Zwem je tegen een steiger of kade aan, dan klim je erop.
+func _klim_op_de_kant(s: Poppetje) -> void:
+	if not s.zwemt or s.snelheid < 0.5:
+		return
+	for ver: float in [0.7, 1.2, 1.7, 2.2]:
+		var q := s.pos + s.vooruit() * ver
+		var top := gebouwen.dak(q, KANT)
+		if top > 0.1 and _duw_speler(q, top).length() < 0.01:
+			s.pos = q
+			s.hoogte = top
+			s.zwemt = false
+			geluid.emit("plons", q, 0.3)
+			return
+
+
+## Heel ver uit de kust en moe? De reddingsboot brengt je naar het dichtstbijzijnde strand.
+func _roep_reddingsboot() -> void:
+	if politie.sterren() > 0:
+		melding.emit("Nu niet: de reddingsboot is vrienden met de politie")
+		return
+	geluid.emit("toeter", speler.pos, 0.6)
+	_spoel_aan()
+	melding.emit("De reddingsboot zet je op het strand. \"Volgende keer zwembandjes om!\"")
 
 
 ## De dichtstbijzijnde auto waar je nu in kunt stappen, of null.
@@ -643,6 +683,8 @@ func wissel_in_uit() -> void:
 			_stap_in(a)
 		elif dier:
 			dieren.aai(dier)
+		elif speler.zwemt:
+			_roep_reddingsboot()
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
 		melding.emit("Eerst stoppen!")
 	else:
@@ -778,6 +820,17 @@ func _stap_uit(netjes := true) -> void:
 		if netjes:
 			geluid.emit("klik" if auto.tweewieler else "deur", p, 0.6)
 		return
+	if auto.vaart and terrein.hoogte(auto.pos - opzij) < DRIJF:       # dan maar het water in
+		speler.pos = auto.pos - opzij
+		speler.hoogte = DRIJF
+		speler.hoek = (-opzij).angle()
+		speler.snelheid = 0.0
+		speler.vz = 0.0
+		speler.in_lucht = false
+		speler.zwemt = true
+		te_voet = true
+		geluid.emit("plons", speler.pos, 0.7)
+		return
 	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
 
@@ -825,8 +878,9 @@ func _speler_landt(g: float, v: float) -> void:
 	speler.parachute = false
 	if Terrein.is_water(g):
 		geluid.emit("plons", speler.pos, 0.8)
-		_spoel_aan()
-		melding.emit("Plons! Je spoelt aan op het strand")
+		speler.zwemt = g < DRIJF
+		if v > 5.0:
+			melding.emit("Plons!")
 		gezond.val(v * 0.6)                        # water is zachter dan straat
 	elif Eilanden.is_lava(speler.pos, g):
 		_spoel_aan()
@@ -850,6 +904,7 @@ func _tik_speler(dt: float) -> void:
 		var rennen := mag_sturen() and Input.is_action_pressed("turbo")
 		var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if mag_sturen() else 0.0
 		var opzij := Input.get_axis("links", "rechts") if mag_sturen() else 0.0
+		_tik_water(s, rennen)
 		if van_boven:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
@@ -860,12 +915,16 @@ func _tik_speler(dt: float) -> void:
 	var grens := VerreLanden.GEBIED[VerreLanden.van(oud)].grow(-5.0)
 	s.pos = s.pos.clamp(grens.position, grens.end)
 
-	var g := grond_onder(s.pos, s.hoogte)
-	# Zwemmen kan niet, en in een hoek geklemd kom je nooit door een muur.
-	if not s.in_lucht and (Terrein.is_water(g) or Eilanden.is_lava(s.pos, g)) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
+	if s.in_lucht:
+		s.zwemt = false
+	else:
+		_klim_op_de_kant(s)
+	var g := maxf(grond_onder(s.pos, s.hoogte), DRIJF)
+	# Door lava lopen kan niet, en in een hoek geklemd kom je nooit door een muur.
+	if not s.in_lucht and Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
-		g = grond_onder(oud, s.hoogte)
+		g = maxf(grond_onder(oud, s.hoogte), DRIJF)
 	if not s.in_lucht and g >= s.hoogte - 0.6:
 		s.hoogte = g
 		s.vz = 0.0

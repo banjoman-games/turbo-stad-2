@@ -35,6 +35,8 @@ var parachute := false          ## hij hangt aan een open parachute
 var schaatsen := false
 var wiel_factor := 1.0          ## zoveel harder ga je op je rolschaatsen
 
+var zwemt := false              ## het water is hier te diep om te staan
+
 var conditie := 0               ## 0..5, van de sportschool
 
 

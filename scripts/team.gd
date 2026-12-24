@@ -63,7 +63,7 @@ func wissel(id: String) -> bool:
 	var oud := _spel.speler
 	wie = id
 	_spel.speler = maak(id)
-	for veld in ["pos", "hoogte", "hoek", "in_lucht", "vz", "snelheid", "parachute"]:
+	for veld in ["pos", "hoogte", "hoek", "zwemt", "in_lucht", "vz", "snelheid", "parachute"]:
 		_spel.speler.set(veld, oud.get(veld))
 	_stil = 0.0
 	gewisseld.emit()

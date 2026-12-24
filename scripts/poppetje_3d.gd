@@ -10,6 +10,7 @@ var op_auto: Auto
 const SCHERM := [Color(0.95, 0.3, 0.2), Color(1.0, 0.9, 0.75)]     ## de banen van de parachute
 var _scherm: MeshInstance3D
 var _wielen: Array[Node3D] = []
+var _plat := 0.0              ## 0 = rechtop .. 1 = plat op het water (zwemmen)
 var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
@@ -88,12 +89,26 @@ func _process(dt: float) -> void:
 	var v := absf(pop.snelheid)
 	var uitslag := clampf(v / pop.ren_snelheid, 0.0, 1.0) * 0.6 + (0.35 if v > 0.3 else 0.0)
 	var zwaai := sin(pop.stap * PAS) * uitslag
+	_plat = move_toward(_plat, clampf(v / 1.2, 0.15, 1.0) if pop.zwemt else 0.0, dt * 2.5)
 	if pop.in_lucht:
 		zwaai = 0.7
 	for i in 2:
 		var kant := 1.0 if i == 0 else -1.0
 		_benen[i].rotation.z = zwaai * kant
 		_armen[i].rotation.z = 2.7 if pop.parachute else -zwaai * kant       # hangen aan de touwen
+	if _plat > 0.0:
+		_zwem()
+
+
+## Borst op het water, benen trappelen en de armen maken om de beurt een grote slag.
+func _zwem() -> void:
+	rotation.z = -1.42 * _plat
+	var voor := pop.vooruit() * -0.95 * _plat
+	position += Vector3(voor.x, (Terrein.WATER - 0.22 - pop.hoogte) * _plat, voor.y)
+	var t := pop.stap * 1.9 if _plat > 0.4 else Time.get_ticks_msec() * 0.003
+	for i in 2:
+		_benen[i].rotation.z = sin(t * 3.0 + i * PI) * 0.35
+		_armen[i].rotation.z = fposmod(t + i * PI, TAU) if _plat > 0.4 else 1.2 + sin(t + i * PI) * 0.5
 
 
 ## De parachute en de wieltjes worden pas gemaakt als je ze voor het eerst gebruikt.

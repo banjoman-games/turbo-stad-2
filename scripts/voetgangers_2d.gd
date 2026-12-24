@@ -39,6 +39,18 @@ func _draw() -> void:
 
 ## Een poppetje met de neus naar rechts (+x): schoenen, schouders, handen, hoofd. Ook voor de speler.
 static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt := false) -> void:
+	if s.zwemt:                                  # alleen hoofd, schouders en armen steken boven water uit
+		op.draw_set_transform(plek, hoek)
+		var golf := fposmod(Time.get_ticks_msec() * 0.001, 1.0)
+		op.draw_arc(Vector2(-1, 0), 4.0 + golf * 5.0, 0.0, TAU, 20, Color(1, 1, 1, 0.5 * (1.0 - golf)), 0.8)
+		for kant: float in [-1.0, 1.0]:
+			var slag := sin(s.stap * 1.9 + (PI if kant > 0.0 else 0.0))
+			op.draw_line(Vector2(-1, kant * 2.4), Vector2(1.0 + slag * 5.0, kant * 3.4), s.huid, 1.5)
+		op.draw_rect(Rect2(-5.5, -2.0, 5.5, 4.0), Color(s.shirt.lerp(Color(0.2, 0.5, 0.7), 0.35), 0.85))
+		op.draw_circle(Vector2(1.6, 0), 2.0, s.huid)
+		op.draw_circle(Vector2(0.9, 0), 1.9, s.haar if s.kapsel != 5 else s.huid)
+		op.draw_set_transform(Vector2.ZERO)
+		return
 	var zwaai := sin(s.stap * Poppetje3D.PAS) * minf(absf(s.snelheid) / 3.0, 1.0)
 	op.draw_set_transform(plek + Vector2(1.5, 1.5), hoek)
 	op.draw_circle(Vector2.ZERO, 4.5, Color(0, 0, 0, 0.25))

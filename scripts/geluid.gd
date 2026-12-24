@@ -158,7 +158,8 @@ func _process(dt: float) -> void:
 	if stap != _stap:
 		_stap = stap
 		if spel.te_voet and not spel.speler.in_lucht:
-			_speel_los("stap", spel.speler.pos, 0.3)
+			var nat := not spel.binnen.kamer and spel.speler.hoogte < -0.15
+			_speel_los("plons" if nat else "stap", spel.speler.pos, 0.14 if nat else 0.3)
 	_werk_radio_bij()
 
 
