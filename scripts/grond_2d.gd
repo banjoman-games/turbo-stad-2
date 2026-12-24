@@ -434,13 +434,37 @@ func _puntdak_2d(punten: PackedVector2Array, kleuren: PackedColorArray, g: Gebou
 		var poly := PackedVector2Array([
 			(l.pos - lx * hx) * Wereld2D.PX, (l.pos + lx * hx) * Wereld2D.PX,
 			(l.pos + lx * hx + ly * hy * k) * Wereld2D.PX, (l.pos - lx * hx + ly * hy * k) * Wereld2D.PX])
-		_veelhoek(punten, kleuren, poly, licht if k == zon_kant else donker)
+		var helft := licht if k == zon_kant else donker
+		_veelhoek(punten, kleuren, poly, helft)
+		for rij: float in [0.25, 0.5, 0.75, 0.97]:      # rijen dakpannen, en de goot
+			var streep := Gebouwen.Laag.new()
+			streep.pos = l.pos + ly * hy * k * rij
+			streep.hoek = l.hoek
+			streep.maat = Vector2(hx * 2.0, 0.09 if rij < 0.9 else 0.2)
+			_veelhoek(punten, kleuren, _omtrek(streep, 0.0), helft.darkened(0.12) if rij < 0.9 else Color(0.9, 0.89, 0.85))
 	# nok
 	var nok := Gebouwen.Laag.new()
 	nok.pos = l.pos
 	nok.hoek = l.hoek
 	nok.maat = Vector2(hx * 2.0, 0.25)
 	_veelhoek(punten, kleuren, _omtrek(nok, 0.0), g.dak_kleur.darkened(0.35))
+	var blokje := func(langs: float, opzij: float, maat: Vector2, kleur: Color) -> void:
+		var b := Gebouwen.Laag.new()
+		b.pos = l.pos + lx * langs + ly * opzij
+		b.hoek = l.hoek
+		b.maat = maat
+		_veelhoek(punten, kleuren, _omtrek(b, 0.0), kleur)
+	var voor := Gebouwen.voorkant(g)
+	for langs in Gebouwen.kapellen(g):
+		var y := voor * l.maat.y * 0.5 * 0.62
+		blokje.call(langs + 0.3, y - voor * 0.1, Vector2(2.3, 2.3), Color(0, 0, 0, 0.2))
+		blokje.call(langs, y - voor * 0.42, Vector2(2.25, 2.3), g.dak_kleur.darkened(0.2))
+		blokje.call(langs, y + voor * 0.72, Vector2(1.9, 0.16), Color(0.93, 0.92, 0.88))
+	var s := Gebouwen.schoorsteen(g)
+	if s != Vector2.INF:
+		blokje.call(s.x + 0.35, s.y + 0.35, Vector2(0.95, 0.95), Color(0, 0, 0, 0.25))
+		blokje.call(s.x, s.y, Vector2(0.95, 0.95), Color(0.55, 0.3, 0.24))
+		blokje.call(s.x, s.y, Vector2(0.45, 0.45), Color(0.12, 0.1, 0.1))
 
 
 ## De omtrek van een laag in pixels (ingekrompen met "in" meter, verschoven met "schuif").

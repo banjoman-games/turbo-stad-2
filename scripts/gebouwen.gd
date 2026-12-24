@@ -36,6 +36,8 @@ class Deur:
 	var hoogte: float       ## van de stoep
 	var maat: Vector2       ## breed, hoog
 
+const CEL_HUIS := 3.2                ## zo ver staan de ramen van een huis uit elkaar (ook in de shader van Gebouwen3D)
+
 class Gebouw:
 	var pos: Vector2
 	var hoek: float
@@ -97,6 +99,41 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	spoor = Spoor.new(terrein, wegen)
 	for l in spoor.lagen:
 		_in_rooster(l)
+
+
+## Een vast "toevalsgetal" 0..1 per huis, zodat niet elk huis er hetzelfde uitziet.
+static func gok(g: Gebouw, nr: int) -> float:
+	return fposmod(sin(g.pos.x * 12.9898 + g.pos.y * 78.233 + nr * 37.7) * 43758.5453, 1.0)
+
+
+## Woonhuis met puntdak: dat krijgt een schoorsteen, dakkapel, afdakje en bloembakken.
+static func is_woonhuis(g: Gebouw) -> bool:
+	return g.vorm == Vorm.HUIS and g.ramen == Ramen.HUIS
+
+
+## Aan welke kant (+1 / -1) van de lengteas zit de voordeur? 0 = in de zijgevel, of geen deur.
+static func voorkant(g: Gebouw) -> float:
+	if g.deur == null:
+		return 0.0
+	var d := g.deur.naar.dot(Vector2.from_angle(g.lagen[0].hoek).orthogonal())
+	return signf(d) if absf(d) > 0.5 else 0.0
+
+
+## Plek van de schoorsteen, van het midden van het huis langs de nok en opzij (m). INF = geen.
+static func schoorsteen(g: Gebouw) -> Vector2:
+	if not is_woonhuis(g) or g.nok < 2.4:            # strandhutjes stoken niet
+		return Vector2.INF
+	return Vector2(g.lagen[0].maat.x * (0.32 if gok(g, 1) < 0.5 else -0.32), g.lagen[0].maat.y * 0.1 * (1.0 if gok(g, 2) < 0.5 else -1.0))
+
+
+## De dakkapellen aan de straatkant: plek langs de nok (m).
+static func kapellen(g: Gebouw) -> Array[float]:
+	if not is_woonhuis(g) or g.nok < 2.4 or voorkant(g) == 0.0 or gok(g, 3) < 0.35:
+		return []
+	var breed := g.lagen[0].maat.x
+	if breed > 9.5 and gok(g, 4) < 0.6:
+		return [-breed * 0.22, breed * 0.22]
+	return [0.0]
 
 
 func _maak_deur(g: Gebouw) -> void:
