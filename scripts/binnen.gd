@@ -92,6 +92,13 @@ func ga_ziekenhuis() -> void:
 	loper.hoek = PI
 
 
+## Net van poppetje gewisseld: je staat naast je eigen bed.
+func thuis(huis: Winkels.Winkel) -> void:
+	ga(huis)
+	loper.pos = Vector2(kamer.maat.x * 0.5 - 1.6, -kamer.maat.y * 0.5 + 2.2)
+	loper.hoek = PI * 0.75
+
+
 ## Weer naar buiten, met je rug naar de deur. Mag altijd aangeroepen worden.
 func uit() -> void:
 	if kamer == null:

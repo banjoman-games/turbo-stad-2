@@ -199,5 +199,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 29. (klaar) Zwemmen: loop gewoon de zee of een meer in. Ondiep = waden, diep = borstcrawl (turbo = sneller, Kapitein Kees is het snelst). Tegen een steiger of kade aan zwemmen = eropklimmen, uit de boot stappen kan nu ook op zee, en E = de reddingsboot brengt je naar het strand (niet met sterren). In zee vallen = verder zwemmen.
 30. (klaar) Mooiere huizen: bakstenen of planken, witte kozijnen met kruis, gekleurde luiken, vensterbanken, dakpannen, dakgoten, schoorstenen, dakkapellen, een afdakje boven de deur en bloembakken. Flats krijgen een dakrand, een luifel en vaak balkons. Ook in 2D (dakkapel, schoorsteen, rijen pannen).
     - Gemeten: 90 / 71 / 36, 2D 82 FPS, 180-192 MB (alles zit in dezelfde mesh en shader, dus evenveel tekenopdrachten).
-31. Wissel je van poppetje, dan begin je in het huis van dat poppetje. Geen huis? Dan ergens op straat.
+31. (klaar) Wissel je op de telefoon van poppetje, dan sta je in het huis van dat poppetje, naast het bed. Geen huis? Dan loopt het ergens in de stad of op het haveneiland op straat, elke keer ergens anders. Tijdens een missie wissel je gewoon op je plek.
 32. Politiebureau met cellen voor 1 t/m 4 sterren; met 5 sterren ga je naar de gevangenis. Daar lopen bewakers op het plein die je niet mogen zien als je ontsnapt.

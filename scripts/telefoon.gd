@@ -283,11 +283,11 @@ func _blad_lid(id: String) -> void:
 		else:
 			var sterren := spel.politie.sterren() > 0
 			var bezig: bool = spel.missies.actief != null and (spel.missies.actief.wie != "" or spel.missies.actief.heel_team)
-			sterren = sterren or bezig
-			var b := _knop("Eerst de missie afmaken" if bezig else "Eerst de politie kwijtraken" if sterren else "Speel met dit poppetje", func():
-				spel.team.wissel(id)
-				spel.melding.emit("Je bent nu %s" % spel.team.naam(id))
-				sluit(), not sterren)
+			var vast := spel.zit_vast()
+			sterren = sterren or bezig or vast
+			var b := _knop("Eerst vrijkomen" if vast else "Eerst de missie afmaken" if bezig else "Eerst de politie kwijtraken" if sterren else "Speel met dit poppetje", func():
+				sluit()
+				spel.wissel_poppetje(id), not sterren)
 			b.disabled = sterren
 			kan = not sterren
 	_knop("Terug", _blad_team, not kan)

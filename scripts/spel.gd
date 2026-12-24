@@ -376,6 +376,12 @@ func reis(land: int) -> void:
 		klimaat.dag += 1
 	klimaat.naar_land(land)
 	vul_aan()
+	_vul_omgeving()
+	verplaatst.emit()
+
+
+## De speler staat opeens ergens anders: verkeer, mensen en dieren horen nu daar.
+func _vul_omgeving() -> void:
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	voetgangers.mensen.clear()
@@ -385,7 +391,48 @@ func reis(land: int) -> void:
 	dieren.opnieuw()
 	verkeer.vul()
 	zoek_zichtbare()
-	verplaatst.emit()
+
+
+## Verder spelen met een ander poppetje: je begint bij hem thuis. Heeft hij geen huis, dan loopt hij ergens op straat.
+## (Tijdens een missie wissel je gewoon op de plek waar je bent.)
+func wissel_poppetje(id: String) -> void:
+	if zit_vast() or not team.wissel(id):
+		return
+	var huis := bezit.huis_van(id)
+	if missies.actief:
+		melding.emit("Je bent nu %s" % team.naam(id))
+		return
+	zet_neer(huis.pos if huis else _ergens_op_straat(), randf() * TAU)
+	if VerreLanden.van(speler.pos) != klimaat.land:
+		klimaat.naar_land(VerreLanden.van(speler.pos))
+	_vul_omgeving()
+	if huis:
+		binnen.thuis(huis)
+		melding.emit("Welkom thuis, %s!" % team.naam(id))
+	else:
+		melding.emit("%s loopt ergens in %s. Een eigen huis koop je bij een W op de kaart" % [team.naam(id), Gebieden.naam(speler.pos)])
+
+
+## Zit je in de cel op het bureau of in de gevangenis?
+func zit_vast() -> bool:
+	return gevangenis.zit
+
+
+## Een vrij plekje op een stoep in de stad.
+func _ergens_op_straat() -> Vector2:
+	for poging in 400:
+		var weg: Wegen.Weg = wegen.wegen.pick_random()
+		if weg.punten.size() < 12:
+			continue
+		var i := randi_range(4, weg.punten.size() - 6)
+		if VerreLanden.van(weg.punten[i]) != VerreLanden.Land.THUIS or Voetgangers.drukte(weg.punten[i]) < 0.3:
+			continue                       # alleen waar het gezellig druk is, en nooit in een ver land
+		var voor := (weg.punten[i + 1] - weg.punten[i]).normalized()
+		var p := weg.punten[i] + voor.orthogonal() * (weg.breedte * 0.5 + 2.6) * (1.0 if randf() < 0.5 else -1.0)
+		var h := terrein.bereken(p.x, p.y)
+		if h > 0.8 and wegen.afstand_tot_weg(p) > 1.2 and gebouwen.vrij(p, 0.8) and _duw_speler(p, h) == Vector2.ZERO:
+			return p
+	return wegen.start_pos
 
 
 # ---------------------------------------------------------------- geld
