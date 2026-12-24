@@ -120,6 +120,10 @@ func start(s: Spel) -> void:
 	rook.name = "Rook"
 	add_child(rook)
 	rook.start(spel)
+	var hulp := Hulp3D.new()
+	hulp.name = "Hulp"
+	add_child(hulp)
+	hulp.start(spel)
 	var kraak := Kraak3D.new()
 	kraak.name = "Kraak"
 	add_child(kraak)

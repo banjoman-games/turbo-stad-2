@@ -189,14 +189,17 @@ func _teken_model(n: Node2D, a: Auto) -> void:
 	var plek := Rect2(-maat * 0.5, maat)
 	n.draw_texture_rect_region(plaat, plek, Rect2(Vector2.ZERO, stuk))
 	n.draw_texture_rect_region(plaat, plek, Rect2(Vector2(0, stuk.y), stuk), a.kleur)
-	if a.soort != Auto.Soort.POLITIE:
+	if not a.heeft_sirene():
 		return
 	var links := Time.get_ticks_msec() % 360 < 180
 	for i in 2:                                              # zwaailampen
 		var aan := a.zwaailicht and links == (i == 0)
-		n.draw_rect(Rect2(0.0, -4.4 + i * 4.6, 2.8, 4.2), Color(0.35, 0.6, 1.0) if aan else Color(0.05, 0.1, 0.4))
-		if aan:
-			n.draw_circle(Vector2(1.4, -2.3 + i * 4.6), 22.0, Color(0.3, 0.55, 1.0, 0.25))
+		for lamp: Array in Auto.ZWAAILAMPEN[a.soort]:
+			var m := Vector2(lamp[0].x, lamp[0].z * (i * 2 - 1)) * PX
+			var groot := Vector2(lamp[1].x, lamp[1].z) * PX
+			n.draw_rect(Rect2(m - groot * 0.5, groot), Color(0.35, 0.6, 1.0) if aan else Color(0.05, 0.1, 0.4))
+			if aan:
+				n.draw_circle(m, 22.0, Color(0.3, 0.55, 1.0, 0.25))
 
 
 const PLAAT_PXM := 30.0                                      ## PXM in gereedschap/maak_autos.gd

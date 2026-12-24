@@ -61,6 +61,7 @@ var binnen: Binnen                 ## de kamer waar je in rondloopt; `binnen.kam
 var team: Team
 var gevangenis: Gevangenis
 var boeren: Boeren
+var hulp: Hulpdiensten            ## ambulance, brandweer en vuilniswagen
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -72,6 +73,7 @@ var fietsplekken: Array = []       ## [plek, hoek]: hier staan fietsen en scoote
 var leenplekken: Array[Vector2] = []   ## hier staan de sneeuwscooters en buggy's
 var bureauplek := Vector2.INF       ## hier staat de politieauto bij het bureau
 var bureauhoek := 0.0
+var ambulanceplek := [Vector2.INF, 0.0]   ## en hier een ambulance, bij het ziekenhuis
 var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwart)
 var gepakt_tekst := "GEPAKT!"      ## dat staat er dan in beeld
 var _moet_naar_bureau := false
@@ -103,6 +105,7 @@ func _init() -> void:
 	winkels = Winkels.new(self)
 	gevangenis = Gevangenis.new(self)
 	boeren = Boeren.new(self)
+	hulp = Hulpdiensten.new(self)
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
 	gadgets = Gadgets.new(self)
@@ -133,6 +136,7 @@ func _ready() -> void:
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
 	zoek_zichtbare()
 
 
@@ -176,6 +180,7 @@ func _zoek_bureauplek() -> void:
 	var p := stoepplek(politie.bureau_pos)
 	bureauplek = p[0]
 	bureauhoek = p[1]
+	ambulanceplek = stoepplek(gezond.ziekenhuis_pos)
 
 
 ## Een vrije parkeerplek langs de stoeprand, zo dicht mogelijk bij `bij`: [plek, hoek].
@@ -218,7 +223,10 @@ func _physics_process(dt: float) -> void:
 		gepakt_tijd = maxf(0.0, gepakt_tijd - dt)
 		return
 	if mag_sturen() and Input.is_action_just_pressed("gadget"):
-		gadgets.gebruik()
+		if not te_voet and auto.heeft_sirene():
+			auto.zwaailicht = not auto.zwaailicht
+		else:
+			gadgets.gebruik()
 	gadgets.tik(dt)
 	team.tik(dt)
 	_tik_auto(dt)
@@ -237,6 +245,7 @@ func _physics_process(dt: float) -> void:
 	voetgangers.tik(dt)
 	dieren.tik(dt)
 	boeren.tik(dt)
+	hulp.tik(dt)
 	if VerreLanden.van(speler_pos()) != klimaat.land:
 		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)
@@ -309,7 +318,7 @@ func _naar_ziekenhuis() -> void:
 	gezond.beter()
 	zet_neer(gezond.ziekenhuis_pos, (gezond.ziekenhuis_pos - gezond.ziekenhuis.pos).angle())
 	binnen.ga_ziekenhuis()
-	melding.emit("Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: %s" % Winkels.euro(rekening) if rekening > 0 else ""))
+	melding.emit("De ambulance bracht je hierheen. Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: %s" % Winkels.euro(rekening) if rekening > 0 else ""))
 
 
 func _naar_bureau() -> void:
@@ -360,6 +369,7 @@ func vul_aan() -> void:
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
 	boeren.vul_trekkers()
 
 
@@ -534,6 +544,7 @@ func begin(d: Dictionary) -> void:
 	in_bosje = false
 	voetgangers.mensen.clear()
 	boeren.opnieuw()
+	hulp.opnieuw()
 	_glijders.clear()
 	for a in wagenpark.autos.duplicate():
 		if a.van_speler:                   # de auto's van het vorige potje
@@ -689,6 +700,8 @@ func _stap_in(a: Auto) -> void:
 	geluid.emit("klik" if a.tweewieler else "deur", a.pos, 0.6)
 	if a.soort == Auto.Soort.VLIEGTUIG:
 		melding.emit("Eerst vaart maken op de baan, dan spatie = omhoog, Shift = omlaag")
+	elif a.heeft_sirene():
+		melding.emit("G = sirene")
 	elif a.vliegt:
 		melding.emit("Spatie = omhoog, Shift = omlaag")
 
@@ -865,6 +878,8 @@ func _zet_naast_bus() -> void:
 
 ## Eerst links (de kant van de bestuurder), anders rechts, achter of voor de auto.
 func _stap_uit(netjes := true) -> void:
+	if auto.heeft_sirene():
+		auto.zwaailicht = false
 	var opzij := auto.rechts() * (auto.breedte * 0.5 + 0.7)
 	var langs := auto.vooruit() * (auto.lengte * 0.5 + 0.7)
 	var plekken: Array[Vector2] = [-opzij, opzij, -langs, langs]

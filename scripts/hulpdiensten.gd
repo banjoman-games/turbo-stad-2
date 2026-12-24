@@ -1,0 +1,430 @@
+class_name Hulpdiensten
+extends RefCounted
+## Ambulance, brandweer en vuilniswagen. Ze rijden mee in het gewone Verkeer, maar doen ook hun werk:
+## - een `Inzet` = met sirene (Bestuurder.haast) naar een gewonde voetganger of naar jouw kapotte auto;
+## - een `Klus` = iemand van de bemanning (Voetganger.Staat.HULP) loopt een rijtje punten af;
+## - de vuilniswagen stopt onderweg steeds bij twee vuilniszakken.
+
+const KANS := 0.09                   ## zo vaak is een nieuwe auto in het verkeer er een van ons
+const HAAST := 1.35
+const SOORTEN := [Auto.Soort.AMBULANCE, Auto.Soort.BRANDWEER, Auto.Soort.VUILNIS]
+const KLEUR := {Auto.Soort.AMBULANCE: Color(0.96, 0.96, 0.97), Auto.Soort.BRANDWEER: Color(0.86, 0.13, 0.08), Auto.Soort.VUILNIS: Color(0.25, 0.6, 0.35)}
+const GEBLUST := 55.0                ## schade na het blussen: hij rijdt weer en rookt niet meer
+const TUSSEN_STOPS := 35.0           ## vuilniswagen: meters tot de volgende zakken
+const OPGEVEN := 80.0                ## s
+
+class Inzet:
+	var soort: int
+	var auto: Auto
+	var b: Verkeer.Bestuurder
+	var doel: Vector2
+	var patient: Voetganger
+	var klus: Klus
+	var tijd := 0.0
+
+class Klus:
+	var b: Verkeer.Bestuurder
+	var v: Voetganger
+	var punten := []                 ## [Vector2, zo lang bezig (s), wat hij daar doet]
+	var nr := 0
+	var tijd := 0.0                  ## op dit punt
+	var onderweg := 0.0
+	var klaar := false
+
+class Zak:
+	var pos: Vector2
+	var hoogte: float
+	var drager: Voetganger
+
+class Ronde:                         ## van één vuilniswagen
+	var meters := 10.0
+	var stop := -1.0
+	var pad: Rijbanen.Pad
+	var zakken: Array[Zak] = []
+	var klus: Klus
+
+var inzetten: Array[Inzet] = []
+var zakken: Array[Zak] = []
+var water := []                      ## [van, naar] (Vector3: x, hoogte, y) zolang de brandweer spuit
+var _rondes := {}                    ## Bestuurder -> Ronde
+var _klussen := {}                   ## Voetganger -> Klus
+var _passant: Verkeer.Bestuurder     ## rijdt zomaar even met sirene voorbij
+var _passant_tijd := 45.0
+var _brand_tijd := 0.0
+var _water_tijd := 0.0
+var _gemeld: Auto                    ## voor deze kapotte auto is de brandweer al geweest
+var _spel: Spel
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(spel: Spel) -> void:
+	_spel = spel
+	_rng.seed = 112
+
+
+func nieuw(soort: int) -> Auto:
+	return Auto.new(soort as Auto.Soort, KLEUR[soort])
+
+
+## Verkeer vraagt dit bij elke nieuwe auto: soms wordt het er een van ons (van elke soort hoogstens een tegelijk).
+func misschien(a: Auto) -> Auto:
+	if _rng.randf() > KANS:
+		return a
+	var soort: int = SOORTEN[_rng.randi() % SOORTEN.size()]
+	if soort == Auto.Soort.VUILNIS and (_spel.klimaat.uur < 6.0 or _spel.klimaat.uur > 19.0):
+		return a
+	if _spel.verkeer.bestuurders.any(func(b): return b.auto.soort == soort):
+		return a
+	return nieuw(soort)
+
+
+## Alle auto's waarvan nu de sirene loeit (Geluid, en Verkeer gaat ervoor opzij).
+func sirenes() -> Array[Auto]:
+	var uit: Array[Auto] = []
+	for i in inzetten:
+		if i.auto.zwaailicht and i.klus == null:
+			uit.append(i.auto)
+	if _passant:
+		uit.append(_passant.auto)
+	if not _spel.te_voet and _spel.auto.heeft_sirene() and _spel.auto.zwaailicht and not uit.has(_spel.auto):
+		uit.append(_spel.auto)
+	return uit
+
+
+func opnieuw() -> void:
+	inzetten.clear()
+	zakken.clear()
+	water = []
+	_rondes.clear()
+	_klussen.clear()
+	_passant = null
+	_gemeld = null
+	_brand_tijd = 0.0
+
+
+func tik(dt: float) -> void:
+	_water_tijd -= dt
+	if _water_tijd <= 0.0:
+		water = []
+	_kijk_brand(dt)
+	for i in inzetten.duplicate():
+		_tik_inzet(i, dt)
+	_tik_vuilnis(dt)
+	_tik_passant(dt)
+	for v: Voetganger in _klussen.keys():
+		var k: Klus = _klussen[v]
+		# Omver gereden, weggestuurd of zijn auto is gestolen: dan houdt het werk op.
+		if v.staat != Voetganger.Staat.HULP or not _spel.voetgangers.mensen.has(v) or not _spel.verkeer.bestuurders.has(k.b):
+			k.klaar = true
+			if v.staat == Voetganger.Staat.HULP:
+				v.staat = Voetganger.Staat.LOOPT
+		if k.klaar:
+			_klussen.erase(v)
+
+
+# ---------------------------------------------------------------- met sirene
+
+## Laat er een komen. False = lukt nu niet (geen goede weg, of er is er al een onderweg).
+func roep(soort: int, doel: Vector2, patient: Voetganger = null) -> bool:
+	if inzetten.any(func(i): return i.soort == soort):
+		return false
+	var v := _spel.verkeer
+	var bij := v.banen.dichtstbij(doel, Vector2.ZERO)
+	if bij.op(bij.dichtstbij(doel)).distance_to(doel) > 40.0:
+		return false
+	var beste := []                                    # [meters, pad, s, route, doelpad]
+	var geprobeerd := 0
+	for n in 150:
+		if geprobeerd >= 8:
+			break
+		var plek: Array = v.plekken[_rng.randi() % v.plekken.size()]
+		var p: Vector2 = plek[2]
+		var d := p.distance_to(_spel.speler_pos())
+		if d < 75.0 or d > minf(_spel.auto_afstand + 40.0, 190.0) or p.distance_to(doel) < 55.0 or not _spel.terrein.is_klaar(p) or not _spel.wagenpark.rond(p, 9.0).is_empty():
+			continue
+		geprobeerd += 1
+		for naar: Rijbanen.Pad in [bij, bij.tegen]:
+			var tot := naar.dichtstbij(doel)
+			var route := []
+			var m := tot - float(plek[1])
+			if naar != plek[0]:
+				route = v.banen.zoek(plek[0], -1, naar, false, true)      # een ander eiland? Dan is er geen weg
+				if route.is_empty():
+					continue
+				m = plek[0].lengte - float(plek[1]) + tot
+				for q: Rijbanen.Pad in route.slice(0, -1):
+					m += q.lengte + 12.0
+			if m > 30.0 and (beste.is_empty() or m < beste[0]):
+				beste = [m, plek[0], plek[1], route, naar]
+	if beste.is_empty() or beste[0] > 700.0:
+		return false
+	var i := Inzet.new()
+	i.soort = soort
+	i.doel = doel
+	i.patient = patient
+	i.auto = nieuw(soort)
+	i.auto.zwaailicht = true
+	i.b = v.maak(beste[1], beste[2], i.auto, null, 0, beste[3])
+	i.b.haast = HAAST
+	i.b.laatste = beste[4]
+	i.b.eind_s = clampf(beste[4].dichtstbij(doel) - 8.0, 3.0, beste[4].lengte - 3.0)
+	i.b.rem_pad = beste[4]
+	i.b.rem_s = i.b.eind_s + 0.5
+	inzetten.append(i)
+	return true
+
+
+func _tik_inzet(i: Inzet, dt: float) -> void:
+	i.tijd += dt
+	if not _spel.verkeer.bestuurders.has(i.b):         # gestolen, of iedereen is ergens anders heen
+		if i.auto != _spel.auto:
+			i.auto.zwaailicht = false
+		_einde(i)
+		return
+	if i.klus:
+		if i.klus.klaar:
+			i.auto.zwaailicht = false
+			_rij_door(i.b)
+			_einde(i)
+		return
+	if i.b.aangekomen or (i.b.wacht > 1.5 and i.auto.pos.distance_to(i.doel) < 18.0):
+		i.b.aangekomen = true
+		_begin_werk(i)
+	elif i.tijd > OPGEVEN:
+		i.auto.zwaailicht = false
+		_rij_door(i.b)
+		_einde(i)
+
+
+func _einde(i: Inzet) -> void:
+	inzetten.erase(i)
+	if i.patient and i.patient.staat == Voetganger.Staat.LIGT:
+		i.patient.tijd = minf(i.patient.tijd, 1.0)     # dan maar zelf opstaan
+
+
+## Klaar: weer gewoon verkeer.
+func _rij_door(b: Verkeer.Bestuurder) -> void:
+	b.haast = 0.0
+	b.laatste = null
+	b.eind_s = 0.0
+	b.route = []
+	b.rem_pad = null
+	b.aangekomen = false
+	b.wacht = 0.0
+	b.schrik = 0.4
+
+
+func _begin_werk(i: Inzet) -> void:
+	var kant := i.auto.rechts() * (1.0 if (i.doel - i.auto.pos).dot(i.auto.rechts()) >= 0.0 else -1.0)
+	var deur := i.auto.pos + i.auto.vooruit() * i.auto.lengte * 0.25 + kant * (i.auto.breedte * 0.5 + 0.9)
+	if i.soort == Auto.Soort.AMBULANCE:
+		var p := i.patient.pos if i.patient else i.doel
+		i.klus = _bemanning(i.b, deur, Color(0.96, 0.96, 0.98), [[p + (deur - p).normalized() * 1.1, 3.5, "verband"], [deur, 0.2, ""]])
+		i.klus.v.zeg("Aan de kant, pleisters!")
+	else:
+		var weg := _spel.auto.pos - deur
+		var p := deur + weg.normalized() * clampf(weg.length() - 6.0, 0.0, 14.0)
+		i.klus = _bemanning(i.b, deur, Color(0.75, 0.6, 0.15), [[p, 6.0, "blus"], [deur, 0.2, ""]])
+		i.klus.v.zeg("Water marsj!")
+
+
+func _bemanning(b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten: Array) -> Klus:
+	var v := Voetganger.new(_rng)
+	v.pos = p
+	v.hoogte = _spel.grond_onder(p, b.auto.hoogte + 0.5)
+	v.grond = v.hoogte
+	v.hoek = b.auto.hoek
+	v.shirt = shirt
+	v.heeft_paraplu = false
+	v.ren_snelheid = 3.2
+	v.oplettend = 1.4
+	v.staat = Voetganger.Staat.HULP
+	_spel.voetgangers.op_weg_bij(v, _spel.verkeer.banen.dichtstbij(p, Vector2.ZERO).weg)
+	_spel.voetgangers.mensen.push_front(v)
+	var k := Klus.new()
+	k.b = b
+	k.v = v
+	k.punten = punten
+	_klussen[v] = k
+	return k
+
+
+## Aangeroepen door Voetgangers: loop naar het volgende punt, doe daar je werk, en stap aan het eind weer in.
+func werk(v: Voetganger, dt: float) -> void:
+	var k: Klus = _klussen.get(v)
+	if k == null or k.klaar:
+		v.tik_richting(dt, Vector2.ZERO, false)
+		v.weg_ermee = true
+		return
+	var punt: Array = k.punten[k.nr]
+	var naar: Vector2 = punt[0] - v.pos
+	k.onderweg += dt
+	if naar.length() > 1.0 and k.tijd == 0.0 and k.onderweg < 12.0:
+		_spel.voetgangers._ren_achter(v, naar, dt)
+		return
+	v.tik_richting(dt, Vector2.ZERO, false)
+	k.tijd += dt
+	if punt[2] == "blus":
+		_spuit(v)
+	if k.tijd < punt[1]:
+		return
+	_gedaan(k, punt[2])
+	k.tijd = 0.0
+	k.onderweg = 0.0
+	k.nr += 1
+	if k.nr >= k.punten.size():
+		k.klaar = true
+		v.weg_ermee = true
+
+
+func _spuit(v: Voetganger) -> void:
+	var a := _spel.auto
+	v.hoek = (a.pos - v.pos).angle()
+	if v.pos.distance_to(a.pos) < 32.0:
+		var h := v.hoogte + 1.15
+		_water_tijd = 0.1
+		var hand := v.pos + v.vooruit() * 0.5
+		water = [Vector3(hand.x, h, hand.y), Vector3(a.pos.x, a.hoogte + 0.8, a.pos.y)]
+
+
+func _gedaan(k: Klus, wat: String) -> void:
+	match wat:
+		"verband":
+			for i in inzetten:
+				if i.klus == k and i.patient and i.patient.staat == Voetganger.Staat.LIGT:
+					i.patient.staat = Voetganger.Staat.LOOPT
+					i.patient.zeg(["Dank je wel, dokter!", "Oh, het was alleen mijn teen.", "Mag ik een dinopleister?"][_rng.randi() % 3])
+		"blus":
+			var a := _spel.auto
+			if a.is_kapot() and k.v.pos.distance_to(a.pos) < 32.0:
+				a.schade = GEBLUST
+				_spel.melding.emit("Geblust! Hij rijdt weer, maar die deuken zijn voor de werkplaats")
+				k.v.zeg("Niet met vuur spelen, hè?")
+		"pak":
+			for z in zakken:
+				if z.drager == null and z.pos.distance_to(k.v.pos) < 2.0:
+					z.drager = k.v
+					break
+		"gooi":
+			zakken.assign(zakken.filter(func(z): return z.drager != k.v))
+			_spel.geluid.emit("klik", k.v.pos, 0.4)
+
+
+## Je hebt iemand omver gereden (Voetgangers). Blijft hij liggen tot de ambulance er is?
+func omver(v: Voetganger, hard: float) -> void:
+	if hard < 6.0 or v.erf or v.staat != Voetganger.Staat.LIGT:
+		return
+	if roep(Auto.Soort.AMBULANCE, v.pos + v.worp * 0.4, v):
+		v.tijd = OPGEVEN + 20.0
+		v.zeg("Au! Mijn grote teen!")
+		_spel.melding.emit("De ambulance komt eraan")
+
+
+## Staat jouw auto kapot te roken? Dan heeft iemand 112 gebeld.
+func _kijk_brand(dt: float) -> void:
+	var a := _spel.auto
+	if not a.is_kapot():
+		_brand_tijd = 0.0
+		_gemeld = null
+		return
+	if _gemeld == a or a.vaart or a.vliegt or a.in_lucht or _spel.reist() or _spel.politie.sterren() > 0 or a.pos.distance_to(_spel.speler_pos()) > 60.0:
+		return
+	_brand_tijd += dt
+	if _brand_tijd > 4.0:
+		_brand_tijd = 0.0                              # lukt het niet, dan straks nog een keer
+		if roep(Auto.Soort.BRANDWEER, a.pos):
+			_gemeld = a
+			_spel.melding.emit("Iemand heeft 112 gebeld: de brandweer komt eraan!")
+
+
+## Af en toe zet een ambulance of brandweerauto uit het verkeer zomaar de sirene aan.
+func _tik_passant(dt: float) -> void:
+	_passant_tijd -= dt
+	if _passant:
+		if _passant_tijd <= 0.0 or not _spel.verkeer.bestuurders.has(_passant):
+			if _passant.auto != _spel.auto:
+				_passant.auto.zwaailicht = false
+			_passant.haast = 0.0
+			_passant = null
+			_passant_tijd = _rng.randf_range(40.0, 100.0)
+	elif _passant_tijd <= 0.0:
+		_passant_tijd = 5.0
+		for b in _spel.verkeer.bestuurders:
+			if b.auto.soort in [Auto.Soort.AMBULANCE, Auto.Soort.BRANDWEER] and b.haast == 0.0 and not b.aangekomen and b.schrik <= 0.0:
+				_passant = b
+				b.haast = HAAST
+				b.auto.zwaailicht = true
+				_passant_tijd = 18.0
+				return
+
+
+# ---------------------------------------------------------------- vuilnis
+
+func _tik_vuilnis(dt: float) -> void:
+	for b: Verkeer.Bestuurder in _rondes.keys():
+		if not _spel.verkeer.bestuurders.has(b):
+			_ruim_op(_rondes[b])
+			_rondes.erase(b)
+	for b in _spel.verkeer.bestuurders:
+		if b.auto.soort != Auto.Soort.VUILNIS or b.haast > 0.0:
+			continue
+		if not _rondes.has(b):
+			_rondes[b] = Ronde.new()
+		var r: Ronde = _rondes[b]
+		if r.klus:
+			if r.klus.klaar:
+				r.klus = null
+				r.meters = 0.0
+				r.stop = -1.0
+				_ruim_op(r)
+				_rij_door(b)
+			continue
+		var pad := b.paden[0]
+		r.meters += b.auto.snelheid * dt
+		if r.stop < 0.0:
+			if r.meters > TUSSEN_STOPS and not pad.is_kruising and pad.lengte - b.s > 40.0:
+				_zet_zakken(b, r)
+		elif pad != r.pad:                             # voorbij gereden
+			r.stop = -1.0
+			b.rem_pad = null
+			_ruim_op(r)
+		elif b.s >= r.stop - 0.5:
+			b.aangekomen = true
+			var achter := pad.op(r.stop) - b.auto.vooruit() * (b.auto.lengte * 0.5 - 0.3) + b.auto.rechts() * (b.auto.breedte * 0.5 + 0.8)
+			var punten := []
+			for z in r.zakken:
+				punten.append([z.pos, 0.4, "pak"])
+				punten.append([achter, 0.3, "gooi"])
+			r.klus = _bemanning(b, achter, Color(1.0, 0.5, 0.1), punten)
+
+
+func _ruim_op(r: Ronde) -> void:
+	for z in r.zakken:
+		zakken.erase(z)
+	r.zakken.clear()
+
+
+## Twee zakken aan de stoeprand, een eindje verderop. Staat daar iets, dan een stukje later nog eens proberen.
+func _zet_zakken(b: Verkeer.Bestuurder, r: Ronde) -> void:
+	var pad := b.paden[0]
+	var stop := b.s + 26.0
+	var q := stop - b.auto.lengte * 0.5 - 1.0
+	var voor := (pad.op(q + 1.0) - pad.op(q - 1.0)).normalized()
+	var p := pad.op(q)
+	var opzij := 2.0
+	while opzij < 8.0 and _spel.wegen.afstand_tot_weg(p + voor.orthogonal() * -opzij) < 0.9:
+		opzij += 0.4
+	p -= voor.orthogonal() * opzij
+	r.meters = TUSSEN_STOPS - 8.0
+	if opzij >= 8.0 or not _spel.wagenpark.rond(p, 3.2).is_empty() or _spel._duw_speler(p, _spel.terrein.hoogte(p)).length() > 0.02:
+		return
+	r.stop = stop
+	r.pad = pad
+	b.rem_pad = pad
+	b.rem_s = stop
+	for i in 2:
+		var z := Zak.new()
+		z.pos = p + voor * i * 0.75
+		z.hoogte = _spel.terrein.hoogte(z.pos)
+		r.zakken.append(z)
+		zakken.append(z)

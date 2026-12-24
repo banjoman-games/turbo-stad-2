@@ -14,7 +14,10 @@ const MODELLEN := {
 	"truck": [4.6, 1.95, 1.38, Vector2i(7, 1)], "van": [4.4, 1.95, 1.45, Vector2i(15, 1)],
 	"sedan-sports": [4.3, 1.95, 1.18, Vector2i(13, 1)], "hatchback-sports": [4.3, 1.95, 1.22, Vector2i(7, 1)],
 	"taxi": [4.4, 1.9, 1.32, Vector2i(9, 1)], "police": [4.4, 1.95, 1.3, Vector2i(13, 2)], "delivery": [5.3, 2.1, 1.5, Vector2i(7, 1)],
-	"tractor": [3.9, 2.1, 1.6, Vector2i(9, 1)]}
+	"tractor": [3.9, 2.1, 1.6, Vector2i(9, 1)],
+	"ambulance": [5.3, 2.1, 1.5, Vector2i(13, 2)], "firetruck": [6.4, 2.35, 1.75, Vector2i(13, 1)], "garbage-truck": [6.3, 2.35, 1.75, Vector2i(7, 1)]}
+## Blauwe (en bij de politie rode) lampen boven deze hoogte in het model gaan eruit: die tekent Autos3D zelf, want ze knipperen.
+const ZWAAILAMPEN := {"police": 1.2, "ambulance": 1.25, "firetruck": 1.45}
 const GLAS := Vector2i(1, 3)
 
 var _plaat: Image
@@ -77,7 +80,7 @@ func _maak(naam: String, m: Array) -> void:
 				var uv: Vector2 = (a[Mesh.ARRAY_TEX_UV][lijst[i]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 1]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 2]]) / 3.0
 				var vak := Vector2i(int(uv.x * 16.0), int(uv.y * 4.0))
 				var hoog := p[begin + lijst[i]].y
-				if naam == "police" and vak in [Vector2i(5, 3), Vector2i(7, 3)] and hoog > 1.2 * schaal.y:
+				if vak in [Vector2i(5, 3), Vector2i(7, 3)] and hoog > ZWAAILAMPEN.get(naam, 99.0) * schaal.y:
 					for k in 3:
 						weg[lijst[i + k]] = true            # de zwaailampen tekent het spel zelf (die knipperen)
 					continue
@@ -86,10 +89,16 @@ func _maak(naam: String, m: Array) -> void:
 					ix.append(begin + v)
 					kl[begin + v] = _kleur(a[Mesh.ARRAY_TEX_UV][v], vak, m[3], wiel)
 			if not weg.is_empty():
-				var lamp := AABB(p[begin + weg.keys()[0]], Vector3.ZERO)
+				var lampen: Array[AABB] = []              # punten die bij elkaar horen = één lamp
 				for v: int in weg:
-					lamp = lamp.expand(p[begin + v])
-				print("   zwaailampen: ", lamp)
+					var doosje := AABB(p[begin + v], Vector3.ZERO)
+					for k in range(lampen.size() - 1, -1, -1):
+						if lampen[k].grow(0.3).intersects(doosje.grow(0.01)):
+							doosje = doosje.merge(lampen[k])
+							lampen.remove_at(k)
+					lampen.append(doosje)
+				for lamp in lampen:
+					print("   zwaailamp: midden ", lamp.get_center(), " maat ", lamp.size)
 	boom.free()
 	var im := ImporterMesh.new()
 	var arr := []

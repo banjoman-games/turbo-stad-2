@@ -252,6 +252,9 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		Voetganger.Staat.BOER:
 			_ren_achter(v, _spel.boeren.jaag(v, dt), dt)
 			controle = controle or _teller % 2 == 0
+		Voetganger.Staat.HULP:
+			_spel.hulp.werk(v, dt)
+			controle = controle or _teller % 2 == 0
 		Voetganger.Staat.WACHT:
 			v.tik_richting(dt, Vector2.ZERO, false)
 		Voetganger.Staat.INSTAP:
@@ -360,6 +363,7 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			if a == _spel.auto:
 				a.snelheid *= 0.93
 				_spel.politie.misdaad(1.0)
+				_spel.hulp.omver(v, v_auto)
 			continue
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())

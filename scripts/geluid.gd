@@ -124,8 +124,13 @@ func _process(dt: float) -> void:
 	var sirene := 0.0
 	for w in spel.politie.wagens:
 		sirene = maxf(sirene, _hard(w.auto.pos))
+	var hoog := 1.0                                # de brandweer klinkt lager, de ambulance hoger
+	for x in spel.hulp.sirenes():
+		if _hard(x.pos) > sirene:
+			sirene = _hard(x.pos)
+			hoog = {Auto.Soort.AMBULANCE: 1.18, Auto.Soort.BRANDWEER: 0.8}.get(x.soort, 1.0)
 	speel = speel and spel.binnen.kamer == null
-	_zet("sirene", sirene * 0.35 if speel else 0.0, dt)
+	_zet("sirene", sirene * 0.35 if speel else 0.0, dt, hoog)
 
 	# Rotor van de politieheli, of van je eigen heli.
 	var rotor := 0.0

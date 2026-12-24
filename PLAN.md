@@ -217,3 +217,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 39. (klaar) Wielen draaien mee met de snelheid en de voorwielen sturen, ook bij het verkeer, de bus, de buggy en de fietsen. De velgen hebben spaken.
 40. (klaar) Elke boerderij heeft een tractor (groen, rood, blauw of geel). De boer rijdt er rondjes mee over de akker. Steel je hem of ram je hem, dan komt hij achter je aan. Tractors rijden 40 km/u, gaan overal doorheen en zijn te koop voor € 74.500.
     - Gemeten: 87 / 67 / 32, 2D 82 FPS, 188-202 MB.
+41. (klaar) Ambulance, brandweerauto en vuilniswagen rijden mee in het verkeer en doen hun werk. Rijd je iemand hard omver, dan komt de ambulance met een dokter. Is je auto kapot (nu met vlammen), dan komt de brandweer blussen en rijdt hij weer. De vuilniswagen haalt overdag zakken op. Je kunt ze zelf besturen: G = sirene (ook in de politieauto), en dan gaan auto's voor je aan de kant. Bij het ziekenhuis staat altijd een ambulance.
+    - Gemeten: 85 / 65 / 33, 2D 81 FPS, 190-203 MB.

@@ -8,7 +8,8 @@ signal overgespoten(a: Auto)
 
 const PRIJZEN := {Auto.Soort.FIETS: 650, Auto.Soort.SCOOTER: 2799, Auto.Soort.GEWOON: 23950, Auto.Soort.TAXI: 29500,
 	Auto.Soort.BESTEL: 34500, Auto.Soort.SPORT: 129000, Auto.Soort.BUS: 285000, Auto.Soort.BUGGY: 17500, Auto.Soort.SNEEUWSCOOTER: 14900, Auto.Soort.POLITIE: 62000,
-	Auto.Soort.BOOT: 48500, Auto.Soort.HELI: 465000, Auto.Soort.VLIEGTUIG: 349000, Auto.Soort.TRACTOR: 74500}
+	Auto.Soort.BOOT: 48500, Auto.Soort.HELI: 465000, Auto.Soort.VLIEGTUIG: 349000, Auto.Soort.TRACTOR: 74500,
+	Auto.Soort.AMBULANCE: 118000, Auto.Soort.BRANDWEER: 420000, Auto.Soort.VUILNIS: 260000}
 const UPGRADE_PRIJS := 1750          ## keer het nieuwe niveau
 const SPUIT_PRIJS := 1850
 const PAPIEREN := 0.5               ## een gestolen auto op jouw naam zetten kost dit deel van de prijs

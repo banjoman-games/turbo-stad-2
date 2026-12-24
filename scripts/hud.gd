@@ -143,7 +143,7 @@ func opnieuw() -> void:
 
 ## In de teksten staan de standaardtoetsen; hier komen de toetsen die de speler gekozen heeft.
 func _met_toetsen(tekst: String) -> String:
-	for t: Array in [["E = ", "in_uitstappen", "%s = "], ["T = telefoon", "telefoon", "%s = telefoon"], ["patie = omhoog", "turbo", ""], ["Shift = omlaag", "dalen", "%s = omlaag"]]:
+	for t: Array in [["E = ", "in_uitstappen", "%s = "], ["T = telefoon", "telefoon", "%s = telefoon"], ["G = sirene", "gadget", "%s = sirene"], ["patie = omhoog", "turbo", ""], ["Shift = omlaag", "dalen", "%s = omlaag"]]:
 		if not t[0] in tekst:
 			continue
 		var toets := Instellingen.toets(t[1])

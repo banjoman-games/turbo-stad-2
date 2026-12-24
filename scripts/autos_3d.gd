@@ -60,8 +60,8 @@ func _process(dt: float) -> void:
 			_rol.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
-		if a.soort == Auto.Soort.POLITIE:
-			_zwaai(n, a.zwaailicht)
+		if a.heeft_sirene():
+			_zwaai(n, a)
 		elif a.vliegt:
 			_rotor(n, a, dt)
 		elif a.vaart:
@@ -195,27 +195,30 @@ func _zog(n: Node3D, a: Auto) -> void:
 	z.emitting = absf(a.snelheid) > 4.0
 
 
-## Twee blauwe lampen op het dak die om de beurt oplichten.
-func _zwaai(n: Node3D, aan: bool) -> void:
+## Blauwe lampen op het dak: links en rechts lichten om de beurt op.
+func _zwaai(n: Node3D, a: Auto) -> void:
 	if n.get_node_or_null("Zwaai") == null:
 		var houder := Node3D.new()
 		houder.name = "Zwaai"
 		n.add_child(houder)
-		for z: float in [-0.23, 0.23]:
-			var box := BoxMesh.new()
-			box.size = Vector3(0.28, 0.15, 0.42)
+		for zij: float in [-1.0, 1.0]:
 			var mat := StandardMaterial3D.new()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			box.material = mat
+			mat.vertex_color_use_as_albedo = false
+			var st := SurfaceTool.new()                          # alle lampen van een kant samen: één tekenopdracht
+			for lamp: Array in Auto.ZWAAILAMPEN[a.soort]:
+				var box := BoxMesh.new()
+				box.size = lamp[1]
+				st.append_from(box, 0, Transform3D(Basis(), lamp[0] * Vector3(1, 1, zij)))
+			st.set_material(mat)
 			var mi := MeshInstance3D.new()
-			mi.mesh = box
-			mi.position = Vector3(0.14, 1.63, z)
+			mi.mesh = st.commit()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			houder.add_child(mi)
 	var links := Time.get_ticks_msec() % 360 < 180
 	for i in 2:
 		var mat: StandardMaterial3D = (n.get_node("Zwaai").get_child(i) as MeshInstance3D).mesh.surface_get_material(0)
-		mat.albedo_color = Color(0.3, 0.55, 1.0) if aan and links == (i == 0) else Color(0.03, 0.06, 0.3)
+		mat.albedo_color = Color(0.3, 0.55, 1.0) if a.zwaailicht and links == (i == 0) else Color(0.03, 0.06, 0.3)
 
 
 func _zet_neer(a: Auto, n: Node3D) -> void:

@@ -2,7 +2,7 @@ class_name Voetganger
 extends Poppetje
 ## Iemand die over de stoep loopt. Het gedrag zit in Voetgangers; hier staan de gegevens en het uiterlijk.
 
-enum Staat {LOOPT, VLUCHT, LIGT, BOOS, WACHT, INSTAP, AGENT, WERK, BOER}
+enum Staat {LOOPT, VLUCHT, LIGT, BOOS, WACHT, INSTAP, AGENT, WERK, BOER, HULP}
 
 const HUIDEN: Array[Color] = [Color(0.96, 0.8, 0.68), Color(0.9, 0.7, 0.55), Color(0.78, 0.57, 0.4), Color(0.58, 0.39, 0.26), Color(0.4, 0.26, 0.18)]
 const HAREN: Array[Color] = [Color(0.12, 0.09, 0.07), Color(0.35, 0.2, 0.1), Color(0.85, 0.68, 0.32), Color(0.65, 0.28, 0.12),

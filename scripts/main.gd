@@ -92,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("wissel_weergave"):
 		in_3d = not in_3d
 		_toon_weergave()
+	elif event.is_action_pressed("gadget") and not spel.te_voet and spel.auto.heeft_sirene():
+		pass                                       # RB op de controller is dan de sirene (Spel), niet de radio
 	elif event.is_action_pressed("radio") and not spel.te_voet:
 		geluid.volgende_zender()
 	elif event.is_action_pressed("toon_fps"):

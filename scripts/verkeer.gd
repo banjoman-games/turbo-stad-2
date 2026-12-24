@@ -29,6 +29,10 @@ class Bestuurder:
 	var aangekomen := false
 	var lijn: Buslijn                       ## alleen een buschauffeur
 	var route_nr := 0                       ## hoe ver zijn planning is langs de route
+	var rem_pad: Rijbanen.Pad               ## op dit pad rustig afremmen...
+	var rem_s := 0.0                        ## ...tot hier
+	var opzij := 0.0                        ## > 0: er komt een sirene aan, dus aan de kant (s)
+	var opzij_al := 0.0                     ## zo lang doet hij dat al
 	var gestopt: Buslijn.Halte              ## bij deze halte is hij al geweest
 
 	func plek(vooruit: float) -> Vector2:
@@ -110,7 +114,7 @@ func _probeer_nieuw(vanaf: float) -> void:
 	for a in _spel.wagenpark.rond(p, 14.0):
 		if van(a) or a.pos.distance_to(p) < 5.5 and Spel._van_auto_af(a, p).length() < 1.2:
 			return
-	maak(plek[0], plek[1], _spel.wagenpark.nieuwe_auto(_rng, true))
+	maak(plek[0], plek[1], _spel.hulp.misschien(_spel.wagenpark.nieuwe_auto(_rng, true)))
 
 
 ## Zet een auto met bestuurder op een rijstrook.
@@ -206,6 +210,12 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	doel = minf(doel, sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))
 	if b.ruimte < 1.7:
 		doel = 0.0
+	if b.rem_pad == b.paden[0]:
+		doel = minf(doel, sqrt(5.0 * maxf(b.rem_s - b.s, 0.0)))
+	b.opzij -= dt
+	if b.opzij > 0.0:
+		b.opzij_al += dt
+		doel = 0.0
 	a.snelheid = move_toward(a.snelheid, doel, ((OPTREKKEN if b.haast == 0.0 else 9.0) if doel > a.snelheid else REMMEN * (1.0 if b.haast == 0.0 else 2.0)) * dt)
 	var stap := a.snelheid * dt
 	b.s += stap
@@ -236,7 +246,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 			and b.paden[0].lengte - b.s > 22.0 and van(b.wacht_op) == null and _vrij_ernaast(b, 3.4):
 		b.uitwijken = 15.0
 		b.ruimte = 15.0
-	var wens := links * 3.4 if b.uitwijken > 0.0 else Vector2.ZERO
+	var wens := links * 3.4 if b.uitwijken > 0.0 else links * -1.1 if b.opzij > 0.0 else Vector2.ZERO
 	b.afwijking = b.afwijking.move_toward(wens, a.snelheid * 0.6 * dt)
 	var oud := a.pos
 	a.pos = midden + b.afwijking
@@ -288,6 +298,17 @@ func _kijk(b: Bestuurder) -> void:
 					b.ruimte = minf(b.ruimte, d)
 					b.wacht_op = m
 			d += 1.2
+	# Loeit er achter hem een sirene, dan gaat hij even aan de kant (niet eindeloos, en niet midden op het kruispunt).
+	var sirene := false
+	if b.haast == 0.0 and not b.paden[0].is_kruising:
+		for x in _spel.hulp.sirenes():
+			var weg := a.pos - x.pos
+			if x != a and weg.length_squared() < 1000.0 and weg.dot(x.vooruit()) > 2.0 and x.vooruit().dot(a.vooruit()) > 0.6:
+				sirene = true
+	if not sirene:
+		b.opzij_al = 0.0
+	elif b.opzij_al < 7.0:
+		b.opzij = 0.3
 	# Het kruispunt: alleen erop als het mag.
 	if not b.paden[0].is_kruising and b.haast == 0.0:
 		var tot := b.paden[0].lengte - b.s - neus

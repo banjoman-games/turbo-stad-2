@@ -145,7 +145,7 @@ func kruising(van: Pad, naar: Pad) -> Pad:
 
 ## Kortste reeks rijstroken na `van`, tot een kruispunt of tot een bepaald pad (dat dan de laatste is).
 ## Met `keren` mag je op een kruispunt ook omdraaien (politie).
-func zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad, keren := false) -> Array:
+func zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad, keren := false, stil := false) -> Array:
 	var kosten := {van: 0.0}
 	var schat := {van: 0.0}              # kosten + rechte afstand tot het doel: zoekt meteen de goede kant op
 	var vorige := {}
@@ -172,7 +172,8 @@ func zoek(van: Rijbanen.Pad, kruispunt: int, tot: Rijbanen.Pad, keren := false) 
 				vorige[q] = p
 				if not open.has(q):
 					open.append(q)
-	push_warning("Rijbanen: geen route gevonden")
+	if not stil:
+		push_warning("Rijbanen: geen route gevonden")
 	return []
 
 
