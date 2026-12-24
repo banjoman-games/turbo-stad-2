@@ -16,7 +16,7 @@ const LAK := [["Rood", Color(0.85, 0.12, 0.1)], ["Blauw", Color(0.15, 0.3, 0.75)
 	["Oranje", Color(0.95, 0.5, 0.1)], ["Lichtblauw", Color(0.45, 0.75, 0.9)], ["Geel", Color(1.0, 0.78, 0.05)], ["Roze", Color(0.98, 0.45, 0.72)]]
 const SLAAP_TOT := 8.0              ## uur
 const DICHTBIJ := 40.0              ## zo dicht bij de deur moet je auto staan (m)
-const PRIJS := {"haar": 25, "kapsel": 40, "shirt": 30, "broek": 30}
+const PRIJS := {"haar": 65, "kapsel": 32, "shirt": 25, "broek": 60}
 
 signal op_reis(land: int)            ## er is een ticket gekocht
 signal veranderd                    ## de speler ziet er anders uit
@@ -149,7 +149,7 @@ func _vul() -> void:
 				_koop.text = "Je bent al superfit!"
 				_koop.disabled = true
 			else:
-				_koop.text = "Trainen (€ %d)" % prijs
+				_koop.text = "Trainen (%s)" % Winkels.euro(prijs)
 				_koop.disabled = spel.geld < prijs
 		Winkels.Soort.HUIS:
 			_vul_huis()
@@ -165,7 +165,7 @@ func _vul() -> void:
 			_vul_tickets()
 		Winkels.Soort.GADGETS:
 			_vul_gadgets()
-	_tekst("Je hebt € %d" % spel.geld)
+	_tekst("Je hebt %s" % Winkels.euro(spel.geld))
 	_uitgang = _knop("Klaar", sluit)
 	_kies_knop.call_deferred()
 
@@ -224,7 +224,7 @@ func _vul_huis() -> void:
 	var terug := roundi(_winkel.prijs * Bezit.HUIS_TERUG)
 	var zeker := [false]
 	var weg: Array[Button] = [null]
-	weg[0] = _knop("Verhuizen: dit huis verkopen (€ %d)" % terug if b.kan_weg(_winkel) else "Verkopen kan niet: de garage staat vol", func():
+	weg[0] = _knop("Verhuizen: dit huis verkopen (%s)" % Winkels.euro(terug) if b.kan_weg(_winkel) else "Verkopen kan niet: de garage staat vol", func():
 		if zeker[0]:
 			b.verkoop_huis(_winkel)
 			_vul()
@@ -240,7 +240,7 @@ func _vul_garage() -> void:
 	var a := spel.auto
 	if not b.voertuigen.has(a) and not (a.vliegt or a.vaart) and a.pos.distance_to(_winkel.pos) < DICHTBIJ:
 		var kosten := roundi(Bezit.prijs(a) * Bezit.PAPIEREN)
-		var knop := _knop("Zet deze %s op mijn naam (€ %d)" % [a.naam(), kosten], func():
+		var knop := _knop("Zet deze %s op mijn naam (%s)" % [a.naam(), Winkels.euro(kosten)], func():
 			if b.past(a) and spel.betaal(kosten):
 				b.neem(a)
 			_vul())
@@ -267,7 +267,7 @@ func _vul_tickets() -> void:
 			continue
 		var prijs := 0 if land == VerreLanden.Land.THUIS else VerreLanden.TICKET
 		_tekst(FOLDER[land])
-		var knop := _knop("%s  (%s)" % [VerreLanden.NAMEN[land], "gratis terugreis" if prijs == 0 else "€ %d" % prijs], func():
+		var knop := _knop("%s  (%s)" % [VerreLanden.NAMEN[land], "gratis terugreis" if prijs == 0 else Winkels.euro(prijs)], func():
 			if prijs == 0 or spel.betaal(prijs):
 				sluit()
 				op_reis.emit(land))
@@ -288,7 +288,7 @@ func _vul_gadgets() -> void:
 		var d: Dictionary = Gadgets.LIJST[id]
 		uitleg.text = "%s\nIn je rugzak: %d" % [d.uitleg, g.aantal(id)]
 		var vol: bool = g.aantal(id) >= d.max
-		_koop.text = ("Die heb je al" if d.max == 1 else "Je rugzak is vol") if vol else ("Kopen (€ %d)" if d.prijs <= spel.geld else "Te duur (€ %d)") % d.prijs
+		_koop.text = ("Die heb je al" if d.max == 1 else "Je rugzak is vol") if vol else ("Kopen (%s)" if d.prijs <= spel.geld else "Te duur (%s)") % Winkels.euro(d.prijs)
 		_koop.disabled = vol or d.prijs > spel.geld
 		_pop.parachute = id == "parachute"
 		_pop.schaatsen = id == "schaatsen"
@@ -326,8 +326,8 @@ func _vul_werkplaats() -> void:
 	_nieuw_voertuig(a)
 	_tekst("Jouw %s%s" % [a.naam(), "" if spel.bezit.voertuigen.has(a) else "  (let op: niet op jouw naam)"])
 	if a.schade > 1.0:
-		var maak_prijs := ceili(a.schade * 0.6)
-		_koop = _knop("Deuken eruit en alles maken (€ %d)" % maak_prijs, func():
+		var maak_prijs := ceili(a.schade * 25.0)
+		_koop = _knop("Deuken eruit en alles maken (%s)" % Winkels.euro(maak_prijs), func():
 			if spel.betaal(maak_prijs):
 				a.schade = 0.0
 			_vul())
@@ -336,7 +336,7 @@ func _vul_werkplaats() -> void:
 		var niveau: int = a.upgrades[u[0]]
 		var sterren := "●".repeat(niveau) + "○".repeat(Auto.MAX_UPGRADE - niveau)
 		var prijs_nu := Bezit.upgrade_prijs(a, u[0])
-		var knop := _knop("%s  %s   %s" % [u[1], sterren, "klaar!" if niveau == Auto.MAX_UPGRADE else "€ %d" % prijs_nu], func():
+		var knop := _knop("%s  %s   %s" % [u[1], sterren, "klaar!" if niveau == Auto.MAX_UPGRADE else Winkels.euro(prijs_nu)], func():
 			spel.bezit.upgrade(a, u[0])
 			_vul())
 		knop.disabled = niveau == Auto.MAX_UPGRADE or prijs_nu > spel.geld
@@ -354,7 +354,7 @@ func _vul_werkplaats() -> void:
 		var proef := Auto.new(a.soort, LAK[i][1])
 		_nieuw_voertuig(proef)
 		spuit[0].disabled = _gelijk(LAK[i][1], a.kleur) or spel.geld < Bezit.SPUIT_PRIJS)
-	spuit[0] = _knop("Overspuiten (€ %d)" % Bezit.SPUIT_PRIJS, func():
+	spuit[0] = _knop("Overspuiten (%s)" % Winkels.euro(Bezit.SPUIT_PRIJS), func():
 		spel.bezit.spuit(a, LAK[keuze[0]][1])
 		_vul())
 	spuit[0].disabled = true
@@ -369,11 +369,11 @@ func _vul_verkoop(soorten: Array, inruilen: bool) -> void:
 		_nieuw_voertuig(nieuw)
 		var p := Bezit.prijs(nieuw)
 		_koop.disabled = p > spel.geld or not b.past(nieuw) or not b.plek_vrij(nieuw, _winkel)
-		_koop.text = "Kopen (€ %d)" % p
+		_koop.text = "Kopen (%s)" % Winkels.euro(p)
 		if not b.past(nieuw):
 			_koop.text = "Geen plek: koop een huis met garage"
 		elif p > spel.geld:
-			_koop.text = "Te duur (€ %d)" % p
+			_koop.text = "Te duur (%s)" % Winkels.euro(p)
 		elif not b.plek_vrij(nieuw, _winkel):
 			_koop.text = "Haal eerst je vorige aankoop weg"
 	_blader("Model", soorten.map(func(s): return (Auto.NAMEN[s] as String).capitalize()), 0, func(i):
@@ -425,7 +425,7 @@ func _zet_klaar(a: Auto) -> void:
 
 
 func _koop_voor(bedrag: int, actie: Callable) -> void:
-	_koop = _knop("Kopen (€ %d)" % bedrag if bedrag <= spel.geld else "Te duur (€ %d)" % bedrag, func():
+	_koop = _knop(("Kopen (%s)" if bedrag <= spel.geld else "Te duur (%s)") % Winkels.euro(bedrag), func():
 		if actie.call():
 			_vul())
 	_koop.disabled = bedrag > spel.geld
@@ -453,7 +453,7 @@ func _keuze(tekst: String, veld: String, keuzes: Array) -> void:
 	for i in keuzes.size():
 		if _gelijk(keuzes[i][1], _pop.get(veld)):
 			nu = i
-	_blader("%s (€ %d)" % [tekst, PRIJS[veld]], keuzes.map(func(k): return k[0]), nu, func(i):
+	_blader("%s (%s)" % [tekst, Winkels.euro(PRIJS[veld])], keuzes.map(func(k): return k[0]), nu, func(i):
 		_pop.set(veld, keuzes[i][1])
 		_nieuw_model()
 		_werk_prijs_bij())
@@ -518,7 +518,7 @@ func _koop_knop() -> void:
 
 func _werk_prijs_bij() -> void:
 	var p := prijs()
-	_koop.text = "Kies iets nieuws" if p == 0 else ("Kopen (€ %d)" % p if p <= spel.geld else "Te duur (€ %d)" % p)
+	_koop.text = "Kies iets nieuws" if p == 0 else ("Kopen (%s)" if p <= spel.geld else "Te duur (%s)") % Winkels.euro(p)
 	_koop.disabled = p == 0 or p > spel.geld
 	if not _koop.disabled and spel.politie.sterren() > 0:
 		_koop.text += "   -%d ★" % mini(_anders().size(), spel.politie.sterren())

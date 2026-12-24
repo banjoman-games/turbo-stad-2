@@ -5,11 +5,11 @@ extends RefCounted
 ## De parachute werkt anders: die open je met E als je valt.
 
 const LIJST := {
-	"parachute": {"naam": "Parachute", "prijs": 25, "max": 9, "op": true, "uitleg": "Val je? Druk op E en je zweeft veilig naar beneden. Eén keer te gebruiken."},
-	"pleisters": {"naam": "Pleisterdoos", "prijs": 20, "max": 9, "op": true, "uitleg": "Plakt alles: 60 leven erbij. Eén keer te gebruiken."},
-	"rookbom": {"naam": "Rookbom", "prijs": 40, "max": 9, "op": true, "uitleg": "PFFF! In de rook ziet de politie je niet. Eén keer te gebruiken."},
-	"veren": {"naam": "Springschoenen", "prijs": 180, "max": 1, "op": false, "uitleg": "BOING! Spring meters hoog, en je valt ook zachter."},
-	"schaatsen": {"naam": "Rolschaatsen", "prijs": 120, "max": 1, "op": false, "uitleg": "Op straat ren je veel harder. In het gras heb je er niks aan."},
+	"parachute": {"naam": "Parachute", "prijs": 450, "max": 9, "op": true, "uitleg": "Val je? Druk op E en je zweeft veilig naar beneden. Eén keer te gebruiken."},
+	"pleisters": {"naam": "Pleisterdoos", "prijs": 15, "max": 9, "op": true, "uitleg": "Plakt alles: 60 leven erbij. Eén keer te gebruiken."},
+	"rookbom": {"naam": "Rookbom", "prijs": 35, "max": 9, "op": true, "uitleg": "PFFF! In de rook ziet de politie je niet. Eén keer te gebruiken."},
+	"veren": {"naam": "Springschoenen", "prijs": 329, "max": 1, "op": false, "uitleg": "BOING! Spring meters hoog, en je valt ook zachter."},
+	"schaatsen": {"naam": "Rolschaatsen", "prijs": 139, "max": 1, "op": false, "uitleg": "Op straat ren je veel harder. In het gras heb je er niks aan."},
 }
 const DAAL := 4.5                   ## zo snel zak je aan een parachute (m/s)
 const ZWEEF := 7.0                  ## en zo hard ga je vooruit

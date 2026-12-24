@@ -64,7 +64,7 @@ static func cel_midden(i: int) -> Vector2:
 
 
 func borg() -> int:
-	return 10 + 10 * sterren if op_bureau else 15 + 20 * sterren
+	return 500 * sterren if op_bureau else 2000 * sterren
 
 
 ## De plek van een cel op het bureau, in kamermeters.

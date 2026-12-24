@@ -50,6 +50,6 @@ static func schrijf(m: Missies) -> void:
 		{"tekst": "Land op het dak van City Platzak", "soort": heli, "rust": true, "barst": false, "doel": wc.pos - Vector2(9, 0), "straal": 12.0, "boven": dak - 1.0, "stop": true, "klaar": "Geland! Precies op de frikandellenbar."},
 		# Feest
 		{"tekst": "FEEST! Geniet ervan, dit heb je verdiend", "wie": "tim", "plek": feest + Vector2(0, 5.0), "hoek": -PI / 2.0, "team": feest, "punt": true, "rust": true, "uur": 22.0, "te_voet": true, "doel": feest, "straal": 40.0, "feest": true, "wacht": 9.0, "klaar": "Het beste team van Turbo Stad!"}]
-	var missie := m._nieuw("vulkaan", "De Vulkaankraak", "Oma Snelvoet", 5000, "Mijn overgrootvader verstopte de Gouden Frikandel van Koning Kwak in een vulkaan. Vanavond halen we hem op. Met het HELE team. Neem een trui mee, het is er heet.", stappen)
+	var missie := m._nieuw("vulkaan", "De Vulkaankraak", "Oma Snelvoet", 12500, "Mijn overgrootvader verstopte de Gouden Frikandel van Koning Kwak in een vulkaan. Vanavond halen we hem op. Met het HELE team. Neem een trui mee, het is er heet.", stappen)
 	missie.vak = VAK
 	missie.heel_team = true

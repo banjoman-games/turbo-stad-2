@@ -2,7 +2,7 @@ class_name Telefoon
 extends CanvasLayer
 ## De telefoon (toets T): missies kiezen, je gegevens bekijken en opslaan. Het spel staat dan stil.
 
-const WEGENWACHT := 30
+const WEGENWACHT := 125
 
 var main: Node
 var spel: Spel
@@ -83,7 +83,7 @@ func _nieuw_blad(titel: String, terug: Callable) -> void:
 func _blad_begin() -> void:
 	_nieuw_blad("Telefoon", sluit)
 	var m := spel.missies
-	_tekst("€ %d  op de bank" % spel.geld, 19)
+	_tekst("%s  op de bank" % Winkels.euro(spel.geld), 19)
 	_tekst("Missies: %d van %d gedaan" % [m.gedaan.size(), m.lijst.size()], 19)
 	if m.actief:
 		_tekst("Nu bezig: " + m.actief.naam, 19, Color(0.6, 0.95, 0.6))
@@ -94,7 +94,7 @@ func _blad_begin() -> void:
 	_knop("Mijn team", _blad_team)
 	_knop("Rugzak", _blad_rugzak)
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
-		var b := _knop("Wegenwacht bellen (€ %d)" % WEGENWACHT, func():
+		var b := _knop("Wegenwacht bellen (%s)" % Winkels.euro(WEGENWACHT), func():
 			if spel.betaal(WEGENWACHT):
 				spel.auto.schade = 25.0
 				spel.melding.emit("Wegenwacht: \"Plakbandje erop, hij rijdt weer!\"")
@@ -153,7 +153,7 @@ func _blad_volgende(sla_over := 0) -> void:
 		_tekst("Je speelt als %s" % spel.team.naam(m.wie), 17, Color(1.0, 0.8, 0.35))
 	if m.poppetje:
 		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
-	_tekst("Beloning: € %d" % m.beloning, 19, Color(0.55, 0.95, 0.5))
+	_tekst("Beloning: %s" % Winkels.euro(m.beloning), 19, Color(0.55, 0.95, 0.5))
 	var politie := spel.politie.sterren() > 0
 	var start := _grote_knop("Eerst de politie kwijtraken" if politie else "Start!", func():
 		sluit()
@@ -201,7 +201,7 @@ func _blad_missie(m: Missies.Missie) -> void:
 		_tekst("Hiervoor heb je alle zes de poppetjes nodig", 17, Color(1.0, 0.8, 0.35))
 	if m.poppetje and not af:
 		_tekst("Hiermee komt %s in je team!" % spel.team.naam(m.poppetje), 17, Color(1.0, 0.8, 0.35))
-	_tekst("Beloning: € %d%s" % [m.beloning / 4 if af else m.beloning, "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
+	_tekst("Beloning: %s%s" % [Winkels.euro(m.beloning / 4 if af else m.beloning), "  (al gedaan)" if af else ""], 19, Color(0.55, 0.95, 0.5))
 	var dicht := spel.missies.slot(m)
 	var sterren := spel.politie.sterren() > 0 or dicht != ""
 	var punt: int = spel.missies.verder.get(m.id, 0)

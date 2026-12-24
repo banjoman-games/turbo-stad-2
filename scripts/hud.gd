@@ -164,7 +164,7 @@ func _process(dt: float) -> void:
 	if spel == null:
 		return
 	_toon_gebied(dt)
-	_geld.text = "€ %d" % spel.geld
+	_geld.text = Winkels.euro(spel.geld)
 	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else spel.missies.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
@@ -214,7 +214,7 @@ func _process(dt: float) -> void:
 		elif spel.speler.klimt:
 			tekst = "Klimmen!   (blijf lopen)"
 		elif spel.gevangenis.zit:
-			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (€ %d)" % spel.gevangenis.borg()
+			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (%s)" % Winkels.euro(spel.gevangenis.borg())
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]
@@ -222,13 +222,13 @@ func _process(dt: float) -> void:
 			tekst = "%s:  E = uitstappen" % spel.bus.gestopt.naam if spel.buslijn.staat_stil(spel.bus) \
 					else "Lijn 1 naar %s   %d km/u" % [spel.buslijn.volgende_halte(spel.bus).naam, roundi(spel.bus.auto.km_u())]
 		elif spel.open_bus():
-			tekst = "E = meerijden met lijn 1 (€ %d)" % Buslijn.PRIJS
+			tekst = "E = meerijden met lijn 1 (%s)" % Winkels.euro(Buslijn.PRIJS)
 		elif klaar:
-			tekst = "E = trein naar %s (€ %d)" % [spel.spoor.stations[klaar.doel].naam, Spoor.PRIJS]
+			tekst = "E = trein naar %s (%s)" % [spel.spoor.stations[klaar.doel].naam, Winkels.euro(Spoor.PRIJS)]
 		elif perron >= 0:
 			tekst = "%s:  trein over %d s" % [spel.spoor.stations[perron].naam, maxi(0, ceili(spel.spoor.wachttijd(perron) - Spoor.STOP_TIJD))]
 		elif w:
-			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop, binnen kijken: %s (€ %d)" % [w.naam, w.prijs]
+			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop, binnen kijken: %s (%s)" % [w.naam, Winkels.euro(w.prijs)]
 		elif spel.bij_ziekenhuis():
 			tekst = "E = ziekenhuis in"
 		elif spel.bij_bureau():

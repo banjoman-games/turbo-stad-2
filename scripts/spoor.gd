@@ -26,7 +26,7 @@ const TREINEN := 2
 const TOP := 24.0                ## m/s
 const TREK := 2.0                ## optrekken en remmen (m/s2)
 const STOP_TIJD := 11.0
-const PRIJS := 2
+const PRIJS := 6
 
 class Station:
 	var naam: String

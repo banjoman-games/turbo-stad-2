@@ -13,10 +13,10 @@ signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
 signal uitgespeeld                 ## de eindmissie is gelukt: tijd voor het eindscherm
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
-const START_GELD := 50
+const START_GELD := 500
 const REISTIJD := 2.0              ## zo lang duurt een vlucht op de klok (uur)
 const STUNT_TIJD := 0.9            ## zo lang moet je in de lucht zijn voor een stuntbonus (s)
-const BOETE := 0.1                 ## dit deel van je geld ben je kwijt als je gepakt wordt
+const EIGEN_RISICO := 385          ## zoveel kost een ritje naar het ziekenhuis hoogstens (€)
 const ZWAARTEKRACHT := 9.8
 const LUCHT_ZWAARTEKRACHT := 13.0  ## iets sterker dan echt: sprongen voelen dan strakker
 const HELLING_INVLOED := 0.75      ## hoe sterk een helling de auto afremt of versnelt (1 = echt)
@@ -275,7 +275,7 @@ func _kijk_geheim() -> void:
 		geheim_veranderd.emit()
 	elif geheim == 1 and te_voet and d < 2.5:
 		geheim = 2
-		verdien(500, "een schatkist!")
+		verdien(100000, "een schatkist!")
 		geheim_veranderd.emit()
 
 
@@ -304,12 +304,12 @@ func _naar_ziekenhuis() -> void:
 	gevangenis.weg()
 	_moet_naar_ziekenhuis = false
 	politie.wis()
-	var rekening := ceili(geld * BOETE)
+	var rekening := mini(geld, EIGEN_RISICO)
 	geld -= rekening
 	gezond.beter()
 	zet_neer(gezond.ziekenhuis_pos, (gezond.ziekenhuis_pos - gezond.ziekenhuis.pos).angle())
 	binnen.ga_ziekenhuis()
-	melding.emit("Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: € %d" % rekening if rekening > 0 else ""))
+	melding.emit("Zuster Pleister: \"Zo, weer zo goed als nieuw!\"" + ("  Rekening: %s" % Winkels.euro(rekening) if rekening > 0 else ""))
 
 
 func _naar_bureau() -> void:
@@ -444,7 +444,7 @@ func _ergens_op_straat() -> Vector2:
 
 func verdien(bedrag: int, waarmee: String) -> void:
 	geld += bedrag
-	melding.emit("+ € %d  %s" % [bedrag, waarmee])
+	melding.emit("+ %s  %s" % [Winkels.euro(bedrag), waarmee])
 	geluid.emit("geld", speler_pos(), 0.6)
 
 
@@ -496,6 +496,7 @@ func bewaar() -> Dictionary:
 		"speeltijd": speeltijd,
 		"sterren": politie.hitte,
 		"geld": geld,
+		"echte_prijzen": true,
 		"leven": gezond.leven,
 		"gevangenis": gevangenis.bewaar(),
 		"gadgets": gadgets.bewaar(),
@@ -562,6 +563,8 @@ func begin(d: Dictionary) -> void:
 	team.begin(d.get("team", {}), d.get("uiterlijk", {}))
 	bezit.begin_huizen(d.get("bezit", {}))
 	geld = int(d.get("geld", START_GELD))
+	if d.has("geld") and not d.has("echte_prijzen"):       # een vak van voor de realistische prijzen: spaargeld omrekenen
+		geld *= Missies.LOON
 	geheim = clampi(int(d.get("geheim", 0)), 0, 2)
 	geheim_veranderd.emit()
 	missies.stop()
@@ -769,7 +772,7 @@ func _neem_trein(t: Spoor.Trein) -> void:
 	speler.in_lucht = false
 	geluid.emit("dingdong", speler.pos, 0.7)
 	if betaal(Spoor.PRIJS):
-		melding.emit("Kaartje gekocht: € %d. Volgende halte: %s" % [Spoor.PRIJS, spoor.stations[t.doel].naam])
+		melding.emit("Kaartje gekocht: %s. Volgende halte: %s" % [Winkels.euro(Spoor.PRIJS), spoor.stations[t.doel].naam])
 	else:
 		melding.emit("Geen geld voor een kaartje... Volgende halte: %s" % spoor.stations[t.doel].naam)
 	_tik_reis()
@@ -817,7 +820,7 @@ func _neem_bus(b: Verkeer.Bestuurder) -> void:
 	geluid.emit("deur", speler.pos, 0.7)
 	var halte := buslijn.volgende_halte(b).naam
 	if betaal(Buslijn.PRIJS):
-		melding.emit("Piep! € %d. Volgende halte: %s" % [Buslijn.PRIJS, halte])
+		melding.emit("Piep! %s. Volgende halte: %s" % [Winkels.euro(Buslijn.PRIJS), halte])
 	else:
 		melding.emit("Geen geld? Vooruit, ga maar zitten. Volgende halte: %s" % halte)
 	_tik_busrit()
@@ -1352,7 +1355,7 @@ func _land(grond: float) -> void:
 	if not te_voet and not _in_water(grond):
 		gestunt.emit(_lucht_tijd)
 	if _lucht_tijd > STUNT_TIJD and botsen and mag_sturen() and not te_voet and not _in_water(grond):
-		verdien(roundi(_lucht_tijd * _lucht_tijd * 15.0), "stunt! (%.1f s in de lucht)" % _lucht_tijd)
+		verdien(roundi(_lucht_tijd * _lucht_tijd * 150.0), "stunt! (%.1f s in de lucht)" % _lucht_tijd)
 	_lucht_tijd = 0.0
 	if auto.klap > 2.0:
 		geluid.emit("landing", auto.pos, auto.klap / 12.0)

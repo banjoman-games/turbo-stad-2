@@ -210,4 +210,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 35. (klaar) 16 boerderijen met een schuur, silo, hooibalen, een wei met hek en koeien, en een akker met mais, kool of zonnebloemen. Op elk erf lopen een boer en een boerin met strohoed van klusje naar klusje. Op de kaart zie je de weilanden (groen) en akkers (bruin).
 36. (klaar) Rijd je een koe of schaap (of de boer zelf) omver en ziet een boer dat, dan rent hij achter je aan met zijn hooivork. Hij klimt over hekken, prikt in je broek of in je auto, en is na drie prikken tevreden. Wegrijden of in zee springen helpt ook.
     - Gemeten: 89 / 71 / 35, 2D 82 FPS, 187-201 MB. Het laden duurt ongeveer 1 seconde langer.
-37. Realistische prijzen (en beloningen die daarbij passen).
+37. (klaar) Realistische prijzen, met puntjes (€ 1.450.000). Huizen van € 95.000 tot € 1.450.000, een gewone auto € 23.950, sportwagen € 129.000, heli € 465.000, fiets € 650, kapper € 32 tot € 65, bus € 3. Missies leveren € 16.000 tot € 60.000 op, de Vulkaankraak € 2.500.000. Je begint met € 500. Spaargeld in oude vakken wordt één keer omgerekend (x 200). Het ziekenhuis kost hoogstens € 385.
+    - Gemeten: 89 / 72 / 36, 2D 83 FPS, 187-201 MB.

@@ -6,7 +6,7 @@ extends RefCounted
 const BUSSEN := 3
 const PAPIER_SNELHEID := 5.0        ## gemiddelde snelheid (m/s) als niemand kijkt, met stoppen erbij
 const STOP_TIJD := 5.0
-const PRIJS := 2
+const PRIJS := 3
 const TE_DICHTBIJ := 50.0
 const HAAST := 22.0                ## sta jij te wachten, dan komt de volgende bus op papier zo snel (m/s)
 const NAMEN := ["Platzakplein", "Kromme Bocht", "Bibbersteeg", "Hoogbouwhausen Oost", "Vergeten Paraplu",

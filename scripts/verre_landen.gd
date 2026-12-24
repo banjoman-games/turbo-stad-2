@@ -10,7 +10,7 @@ const LANDEN: Array[int] = [Land.BRRRLAND, Land.ZANDBAK]
 
 const GEBIED: Array[Rect2] = [Rect2(0, 0, 2560, 2560), Rect2(3200, 0, 1024, 1024), Rect2(3200, 1536, 1024, 1024)]
 const STRAAL := 440.0
-const TICKET := 100                    ## heen; de terugreis is gratis, dus je kunt nooit vast komen te zitten
+const TICKET := 349                    ## heen; de terugreis is gratis, dus je kunt nooit vast komen te zitten
 
 # Lokale plekken
 const VLAK := Rect2(-346, -125, 140, 250)      ## het vliegveld: helemaal vlak

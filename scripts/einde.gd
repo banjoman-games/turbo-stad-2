@@ -365,7 +365,7 @@ func _teken_cijfers() -> void:
 	_tekst("EINDE", Rect2(0, m.y * 0.205, m.x, 0), 92, Color(GOUD, minf(1.0, _deel_tijd * 2.0)), 14)
 	var y := m.y * 0.3
 	var i := 0
-	for regel: Array in [["Speeltijd", duur], ["Geld op de bank", "€ %s" % _punten(spel.geld)], ["Missies gedaan", "%d van %d" % [alles - over, alles]], ["Eigen huizen", str(spel.bezit.huizen.size())]]:
+	for regel: Array in [["Speeltijd", duur], ["Geld op de bank", Winkels.euro(spel.geld)], ["Missies gedaan", "%d van %d" % [alles - over, alles]], ["Eigen huizen", str(spel.bezit.huizen.size())]]:
 		var a := clampf(_deel_tijd * 3.0 - 1.0 - i, 0.0, 1.0)
 		var rij := Rect2(vak.position.x + m.y * 0.1, y, vak.size.x - m.y * 0.2, 0)
 		_tekst(regel[0], rij, 27, Color(0.78, 0.82, 0.95, a), 0, HORIZONTAL_ALIGNMENT_LEFT)
@@ -386,14 +386,6 @@ func _teken_cijfers() -> void:
 		var sprong := maxf(0.0, sin(_tijd * 5.0 - i * 0.9)) * 0.035
 		_popje(id, Vector2(x * m.x, (0.95 - sprong) * m.y), m.y * 0.093, true)
 		i += 1
-
-
-## Een getal met puntjes: 12500 -> 12.500
-func _punten(getal: int) -> String:
-	var s := str(absi(getal))
-	for i in range(s.length() - 3, 0, -3):
-		s = s.insert(i, ".")
-	return ("-" if getal < 0 else "") + s
 
 
 func _font() -> Font:

@@ -10,7 +10,7 @@ signal veranderd                    ## een andere kamer, of dezelfde met andere 
 const HOOG := 3.2                   ## van de muren
 const DEUR := 1.6                   ## breed
 const BIJ := 1.5                    ## zo dicht moet je bij een punt staan om er iets te doen
-const ZORG := 25                    ## Zuster Pleister maakt je beter (€)
+const ZORG := 65                    ## Zuster Pleister maakt je beter (€)
 
 ## Een blok of een ton: meubels, balies, kleden...
 class Ding:
@@ -254,7 +254,7 @@ func in_cel() -> bool:
 ## De regel rechtsonder in beeld.
 func hint() -> String:
 	if in_cel():
-		return "E = borg betalen (€ %d)" % _spel.gevangenis.borg()
+		return "E = borg betalen (%s)" % Winkels.euro(_spel.gevangenis.borg())
 	var p := punt()
 	return "E = " + p.tekst if p else "E = naar buiten" if bij_deur() else kamer.naam
 
@@ -536,7 +536,7 @@ func _maak_huis(w: Winkels.Winkel) -> void:
 		_punt(Vector2(0.4, -0.2), "kletsen met %s" % _spel.team.naam(wie), "winkel")
 		return
 	_mens(Vector2(0.4, -1.4), PI * 0.5, ["Ruim! Licht! En maar een klein beetje muizen.", "Een droomhuis. Vooral als je slaapt.", "De buren zijn heel rustig. Tot nu toe."], Color(0.15, 0.2, 0.4))
-	_punt(Vector2(0.4, -0.2), "praten met de makelaar (€ %d)" % w.prijs, "winkel")
+	_punt(Vector2(0.4, -0.2), "praten met de makelaar (%s)" % Winkels.euro(w.prijs), "winkel")
 	_bord("TE KOOP", Vector2(0, -h.y), 1.9, 0.5, Color(1.0, 0.45, 0.3))
 
 
@@ -715,7 +715,7 @@ func _maak_bureau() -> void:
 
 func _maak_ziekenhuis() -> void:
 	_ruimte(Vector2(18, 12), Color(0.82, 0.9, 0.9), Color(0.93, 0.96, 0.96))
-	_balie(-4.0, -3.8, 3.4, Color(0.3, 0.65, 0.65), "laten verzorgen (€ %d)" % ZORG, ["Au? Dat zeggen ze allemaal.", "Diep zuchten. Nee, niet zo diep!", "Ben jij alweer van een dak gevallen?"], Color(0.95, 0.97, 1.0), "zuster")
+	_balie(-4.0, -3.8, 3.4, Color(0.3, 0.65, 0.65), "laten verzorgen (%s)" % Winkels.euro(ZORG), ["Au? Dat zeggen ze allemaal.", "Diep zuchten. Nee, niet zo diep!", "Ben jij alweer van een dak gevallen?"], Color(0.95, 0.97, 1.0), "zuster")
 	kamer.mensen[-1].pop.kapsel = 1
 	for i in 3:
 		var y := -4.4 + i * 3.4

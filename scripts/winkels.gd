@@ -96,12 +96,12 @@ func _gebouw_bij(p: Vector2, soorten: Array) -> Gebouwen.Gebouw:
 
 func _maak_huizen() -> void:
 	var s := Gebouwen.Soort
-	for h in [["flat", "Flatje Drie-hoog-achter", 250, 1, Vector2(680, 830), [s.FLAT]],
-			["rijtjeshuis", "Rijtjeshuis nummer 13", 500, 2, Vector2(400, 760), [s.HUIS]],
-			["villa", "Villa Vervelend", 1500, 4, Vector2(850, 890), [s.HUIS]],
-			["boerderij", "Boerderij De Lege Koe", 900, 3, Vector2(1180, 800), [s.BOERDERIJ, s.HUIS]],
-			["loods", "Loft in een loods", 800, 3, Vector2(1840, 960), [s.LOODS]],
-			["hut", "Strandhut Zand in je Broek", 400, 0, Eilanden.PALMPJE + Vector2(0, -118), [s.VLIEGVELD]]]:
+	for h in [["flat", "Flatje Drie-hoog-achter", 169000, 1, Vector2(680, 830), [s.FLAT]],
+			["rijtjeshuis", "Rijtjeshuis nummer 13", 315000, 2, Vector2(400, 760), [s.HUIS]],
+			["villa", "Villa Vervelend", 1450000, 4, Vector2(850, 890), [s.HUIS]],
+			["boerderij", "Boerderij De Lege Koe", 595000, 3, Vector2(1180, 800), [s.BOERDERIJ, s.HUIS]],
+			["loods", "Loft in een loods", 425000, 3, Vector2(1840, 960), [s.LOODS]],
+			["hut", "Strandhut Zand in je Broek", 95000, 0, Eilanden.PALMPJE + Vector2(0, -118), [s.VLIEGVELD]]]:
 		_nieuw(Soort.HUIS, h[1], "W", Bezit.TE_KOOP_KLEUR, _spel.voordeur(_gebouw_bij(h[4], h[5])))
 		var w := winkels[-1]
 		w.id = h[0]
@@ -188,5 +188,13 @@ func tik(dt: float) -> void:
 			_spel.verdien(b.waarde, "gevonden")
 
 
+## 1250000 -> "€ 1.250.000"
+static func euro(bedrag: int) -> String:
+	var s := str(absi(bedrag))
+	for i in range(s.length() - 3, 0, -3):
+		s = s.insert(i, ".")
+	return "€ " + ("-" if bedrag < 0 else "") + s
+
+
 static func training_prijs(conditie: int) -> int:
-	return 50 * (conditie + 1)
+	return 35 * (conditie + 1)

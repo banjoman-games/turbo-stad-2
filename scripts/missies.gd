@@ -45,12 +45,14 @@ extends RefCounted
 ## na (id van de missie die je eerst gedaan moet hebben), poppetje (speel je ermee vrij)
 ## en heel_team (je hebt alle zes de poppetjes nodig).
 
+const LOON := 200                    ## een klus van "80" levert € 16.000 op: gevaarlijk werk wordt goed betaald
+
 class Missie:
 	var id: String
 	var naam: String
 	var van: String
 	var uitleg: String
-	var beloning: int
+	var beloning: int                ## in euro's (in de lijst staat hij gedeeld door LOON)
 	var poppetje := ""              ## dit teamlid speel je ermee vrij (zie Team)
 	var stappen: Array[Dictionary] = []
 	var vak := "Turbo Stad"
@@ -100,7 +102,7 @@ func _nieuw(id: String, naam: String, van: String, beloning: int, uitleg: String
 	m.id = id
 	m.naam = naam
 	m.van = van
-	m.beloning = beloning
+	m.beloning = beloning * LOON
 	m.uitleg = uitleg
 	m.stappen = stappen
 	lijst.append(m)

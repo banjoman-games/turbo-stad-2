@@ -71,7 +71,7 @@ func start(s: Spel) -> void:
 func _kleur() -> void:
 	for w: Winkels.Winkel in _tekens:
 		if w.soort == Winkels.Soort.HUIS:
-			_tekens[w][0].text = "%s\n(%s)" % [w.naam, spel.team.naam(spel.bezit.huizen[w.id])] if spel.bezit.verkocht(w) else "Te koop: € %d\n%s" % [w.prijs, w.naam]
+			_tekens[w][0].text = "%s\n(%s)" % [w.naam, spel.team.naam(spel.bezit.huizen[w.id])] if spel.bezit.verkocht(w) else "Te koop: %s\n%s" % [Winkels.euro(w.prijs), w.naam]
 			_tekens[w][0].outline_modulate = w.kleur.darkened(0.35)
 			_tekens[w][1].albedo_color = w.kleur.lightened(0.3)
 
