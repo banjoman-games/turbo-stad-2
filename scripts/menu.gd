@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const TOETSEN := [["gas", "Gas geven"], ["rem", "Remmen / achteruit"], ["links", "Links"], ["rechts", "Rechts"],
 	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen / stijgen"], ["dalen", "Dalen (vliegen)"],
-	["in_uitstappen", "In- en uitstappen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["gadget", "Gadget (te voet) / sirene"], ["wissel_weergave", "2D / 3D"]]
+	["in_uitstappen", "In- en uitstappen"], ["spring", "Springen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["gadget", "Gadget (te voet) / sirene"], ["wissel_weergave", "2D / 3D"]]
 const AUTOMATISCH := 60.0           ## zo vaak wordt je spel vanzelf bewaard (s)
 
 var main: Node
@@ -236,7 +236,7 @@ func _schuif(tekst: String, waarde: float, actie: Callable) -> void:
 func _blad_toetsen() -> void:
 	_nieuw_blad("Toetsen", _blad_instellingen)
 	var rooster := GridContainer.new()
-	rooster.columns = 2
+	rooster.columns = 4
 	rooster.add_theme_constant_override("h_separation", 16)
 	_lijst.add_child(rooster)
 	for t in TOETSEN:
@@ -248,13 +248,18 @@ func _blad_toetsen() -> void:
 		var b := Button.new()
 		b.text = Instellingen.toets(t[0])
 		_toets_knoppen[t[0]] = b
-		b.custom_minimum_size = Vector2(180, 30)
+		b.custom_minimum_size = Vector2(150, 34)
 		b.pressed.connect(func():
 			_wacht_op = t[0]
 			b.text = "Druk op een toets...")
 		rooster.add_child(b)
 		if t == TOETSEN[0]:
 			_focus.call_deferred(b)
+	var uitleg := Label.new()
+	uitleg.text = "Controller:  A = springen,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / turbo / stijgen,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene,  Back = 2D/3D,  Start = pauze"
+	uitleg.add_theme_font_size_override("font_size", 15)
+	uitleg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lijst.add_child(uitleg)
 	_knop("Standaardtoetsen", func():
 		Instellingen.standaard_toetsen()
 		_blad_toetsen())

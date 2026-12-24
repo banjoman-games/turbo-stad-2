@@ -212,11 +212,21 @@ func _fiets_past(p: Vector2) -> bool:
 	return h > 0.6 and natuur.botsing(p, 1.0, h) == Vector2.ZERO and not natuur.in_bosje(p)
 
 
+var _mocht_sturen := true
+var _vorige_frame := 0               ## stond het spel stil (menu), dan zit hier een gat
+
 func _physics_process(dt: float) -> void:
 	if bediening:
 		speeltijd += dt
-	if mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
+	# De knop waarmee je net een menu sloot (A of B), mag niet ook nog springen of instappen betekenen.
+	var frame := Engine.get_physics_frames()
+	var vers := _mocht_sturen and frame - _vorige_frame <= 1
+	_vorige_frame = frame
+	_mocht_sturen = mag_sturen()
+	if vers and mag_sturen() and Input.is_action_just_pressed("in_uitstappen"):
 		wissel_in_uit()
+	if vers and mag_sturen() and Input.is_action_just_pressed("spring"):
+		hup()
 	if binnen.kamer:                           # de straat staat stil zolang je binnen bent
 		binnen.tik(dt)
 		klimaat.tik(dt)
@@ -621,6 +631,7 @@ func speler_pos() -> Vector2:
 
 
 ## Zwemmen: dieper dan dit kun je niet staan, dus blijf je drijven (hoogte van je voeten).
+const SPRING := 5.2                  ## omhoog bij een sprong (m/s): ruim een meter hoog
 const DRIJF := -1.15
 const KANT := 3.2                   ## zo hoog mag een steiger of kade zijn om eruit te klimmen
 
@@ -919,6 +930,16 @@ func _stap_uit(netjes := true) -> void:
 	melding.emit("Vaar eerst naar een strand of steiger" if auto.vaart else "Geen plek om uit te stappen")
 
 
+## Een sprongetje, buiten en binnen.
+func hup() -> void:
+	var s := binnen.loper if binnen.kamer else speler
+	if s.in_lucht or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+		return
+	s.vz = SPRING
+	s.in_lucht = true
+	s.springt = true
+
+
 ## Uit een vliegtuig of heli springen kan altijd. Het toestel zakt daarna vanzelf naar de grond.
 func _spring() -> void:
 	var opzij := auto.rechts() * (auto.breedte * 0.5 + 1.5)
@@ -984,14 +1005,24 @@ func _tik_speler(dt: float) -> void:
 	var oud := s.pos
 	if _tik_klim(s, dt):
 		return
-	if s.in_lucht:
+	s.springt = s.springt and s.in_lucht and not s.parachute and s.vz > -8.0
+	var gleed := s.glijdt
+	s.glijdt = s.in_lucht and gebouwen.kazerne.glijd(s, dt)
+	if s.glijdt:
+		s.springt = false
+		if not gleed and gebouwen.kazerne.bij_paal(s.pos):
+			melding.emit("Wieeee!")
+	elif s.in_lucht and not s.springt:
 		gadgets.tik_lucht(s, dt)
 		s.pos += s.vooruit() * s.snelheid * dt
 	else:
+		if s.springt:
+			s.vz -= LUCHT_ZWAARTEKRACHT * dt
 		var rennen := mag_sturen() and Input.is_action_pressed("turbo")
 		var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if mag_sturen() else 0.0
 		var opzij := Input.get_axis("links", "rechts") if mag_sturen() else 0.0
-		_tik_water(s, rennen)
+		if not s.springt:
+			_tik_water(s, rennen)
 		if van_boven:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
@@ -1017,6 +1048,8 @@ func _tik_speler(dt: float) -> void:
 		s.vz = 0.0
 		return
 	s.in_lucht = true                          # van een dak gestapt, gesprongen of omver
+	if s.vz > 0.0 and s.hoogte + s.vz * dt + 1.55 > gebouwen.plafond(s.pos, s.hoogte):
+		s.vz = 0.0                             # hoofd gestoten
 	s.hoogte += s.vz * dt
 	if s.hoogte <= maxf(g, Terrein.WATER) and s.vz <= 0.0:
 		var v := -s.vz

@@ -12,8 +12,14 @@ const LOOP := 1.4
 const REN := 4.6
 const JAS := Color(0.75, 0.6, 0.15)
 const PUNTEN: Array[Vector2] = [Vector2(-3.4, -9.0), Vector2(1.7, -9.0), Vector2(6.9, -8.2), Vector2(-3.4, 1.9), Vector2(1.7, 1.9), Vector2(6.9, 1.9),
-	Vector2(-3.3, -2.6), Vector2(0.6, -2.6), Vector2(-1.4, 1.9), Vector2(-1.4, 6.3), Vector2(4.8, 1.9), Vector2(4.8, 6.3), Vector2(-6.2, 7.4), Vector2(7.0, 8.2)]
-const LIJNEN := [[0, 1], [1, 2], [0, 6], [6, 3], [1, 7], [7, 4], [2, 5], [3, 8], [8, 4], [4, 10], [10, 5], [8, 9], [10, 11], [9, 11], [9, 12], [11, 13]]
+	Vector2(-3.3, -2.6), Vector2(0.6, -2.6), Vector2(-1.4, 1.9), Vector2(-1.4, 6.3), Vector2(4.8, 1.9), Vector2(4.8, 6.3), Vector2(-6.2, 7.4), Vector2(7.0, 8.2),
+	Vector2(2.6, -6.05), Vector2(2.6, -7.4), Vector2(6.75, -8.3), Vector2(-3.3, -7.8), Vector2(-1.3, -7.8), Vector2(0.7, -7.8), Vector2(-2.0, -4.8)]
+const LIJNEN := [[0, 1], [1, 2], [0, 6], [6, 3], [1, 7], [7, 4], [2, 5], [3, 8], [8, 4], [4, 10], [10, 5], [8, 9], [10, 11], [9, 11], [9, 12], [11, 13],
+	[7, 14], [15, 16], [15, 17], [15, 18], [15, 19], [17, 18], [18, 19], [17, 20], [18, 20], [19, 16]]
+const LADDER_OP := [14, 15]          ## alleen omhoog
+const PAAL_AF := [16, 2]             ## alleen omlaag
+const EERSTE_BOVEN := 15             ## vanaf dit punt is het de slaapkamer
+const EERSTE_BED := 17
 ## Wat je op een punt kunt doen: punt -> [kant op kijken, wat hij zegt]
 const WERK := {
 	0: [Vector2.UP, ["Wie heeft mijn helm op?", "Deze laarzen ruiken naar soep."]],
@@ -23,7 +29,10 @@ const WERK := {
 	6: [Vector2.RIGHT, ["Glimmen moet hij!", "Nog een keertje wassen."]],
 	7: [Vector2.LEFT, ["Banden: hard genoeg.", "Tatu, tata, lalala."]],
 	12: [Vector2.DOWN, ["Lekker zonnetje.", "Rustig vandaag. Te rustig."]],
-	13: [Vector2.DOWN, ["Kat in de boom? Bel ons!", "Hoi! Niet met vuur spelen, hè?"]]}
+	13: [Vector2.DOWN, ["Kat in de boom? Bel ons!", "Hoi! Niet met vuur spelen, hè?"]],
+	17: [Vector2.UP, ["Wie heeft er kruimels in mijn bed gemorst?", "Bed opmaken? Morgen weer rommel."]],
+	19: [Vector2.UP, ["Heel even gaan liggen... nee!", "Mijn teddybeer heet Blusje."]],
+	20: [Vector2.DOWN, ["Ik zie rook! O nee, een barbecue.", "Mooi uitzicht op de file."]]}
 const INSTAP: Array[int] = [6, 7, 6]
 const BLIJFT_WEG := 40.0             ## gestolen of verdwaald: na zoveel seconden staat er een nieuwe wagen (als je niet kijkt)
 
@@ -250,7 +259,7 @@ func tik(dt: float) -> void:
 				_vul_wagen()
 			_kijk_dief()
 		Staat.RENT:
-			if ver > BIJ + 40.0 or mannen.all(func(m): return m.ingestapt) or _tijd > 14.0:
+			if ver > BIJ + 40.0 or mannen.all(func(m): return m.ingestapt) or _tijd > 20.0:
 				staat = Staat.DEUR
 				_tijd = 0.0
 			elif not _wagen_staat_er():
@@ -282,8 +291,24 @@ func tik(dt: float) -> void:
 		_tik_man(m, dt)
 	mensen.clear()
 	for m in mannen:
-		if not m.ingestapt:
+		if not m.ingestapt and _te_zien(m.v):
 			mensen.append(m.v)
+
+
+static func _vloer(punt: int) -> float:
+	return Kazerne.VLOER + (Kazerne.ETAGE if punt >= EERSTE_BOVEN else 0.0)
+
+
+func _slaaptijd() -> bool:
+	return _spel.klimaat.uur >= 22.0 or _spel.klimaat.uur < 6.5
+
+
+## Wie op een andere verdieping is dan jij, zie je niet (anders zweven ze in beeld als het dak even weg is).
+func _te_zien(v: Voetganger) -> bool:
+	if not Kazerne.BOVEN.has_point(Kazerne.eigen(v.pos)):
+		return true
+	var h := _spel.speler.hoogte if _spel.te_voet else _spel.auto.hoogte
+	return v.in_lucht or v.klimt != null or (v.hoogte > Kazerne.VLOER + 5.0) == Kazerne.boven(_spel.speler_pos(), h)
 
 
 func _vul_wagen() -> void:
@@ -302,7 +327,7 @@ func _terug_binnen() -> void:
 
 ## Iedereen op een eigen plek neerzetten.
 func _kom_binnen() -> void:
-	for nr: int in [0, 7, 13]:
+	for nr: int in [17, 18, 19] if _slaaptijd() else [0, 7, 13]:
 		_nieuwe_man(nr)
 
 
@@ -316,7 +341,7 @@ func _nieuwe_man(nr: int) -> void:
 	v.heeft_paraplu = false
 	v.staat = Voetganger.Staat.HULP
 	v.pos = Kazerne.plek(PUNTEN[nr])
-	v.hoogte = Kazerne.VLOER
+	v.hoogte = _vloer(nr)
 	v.hoek = Kazerne.HOEK + _rng.randf() * TAU
 	m.v = v
 	m.punt = nr
@@ -392,7 +417,7 @@ func _steek_in(dt: float) -> void:
 func _staat_in_de_weg() -> bool:
 	for d: float in [2.0, 4.0, 5.2]:
 		var q := wagen.pos - wagen.vooruit() * d
-		if _spel.te_voet and _spel.speler.pos.distance_to(q) < 1.8:
+		if _spel.te_voet and _spel.speler.pos.distance_to(q) < 1.8 and absf(_spel.speler.hoogte - wagen.hoogte) < 3.0:
 			return true
 		for a in _spel.wagenpark.rond(q, 6.0):
 			if _negeer > 0.0 and _spel.verkeer.van(a):     # die wacht op ons en wij op hem: voorzichtig door
@@ -429,10 +454,31 @@ func _tik_man(m: Man, dt: float) -> void:
 	if v.roep_tijd <= 0.0:
 		v.roep = ""
 	var haast := staat == Staat.RENT
+	if v.staat == Voetganger.Staat.LIGT:
+		if staat == Staat.BINNEN and _slaaptijd():
+			if v.roep == "" and _rng.randf() < dt * 0.15:
+				v.zeg(["Zzzz...", "Snurk...", "Tatu... tata... zzz", "Mama, nog vijf minuutjes..."][_rng.randi() % 4])
+			return
+		v.staat = Voetganger.Staat.HULP                    # wakker!
+		v.pos = Kazerne.plek(PUNTEN[m.punt])
+		v.hoogte = _vloer(m.punt)
+		m.tijd = 0.5
+	if _paal_of_ladder(m, dt):
+		return
 	if m.pad.is_empty():
 		v.snelheid = 0.0
 		if haast or staat == Staat.DEUR:
 			m.ingestapt = true
+			return
+		var bed := EERSTE_BED + mannen.find(m)
+		if _slaaptijd() and staat == Staat.BINNEN:
+			if m.punt == bed:
+				v.staat = Voetganger.Staat.LIGT
+				v.hoek = Kazerne.HOEK + PI * 0.5           # hoofd op het kussen
+				v.pos = Kazerne.plek(Vector2(PUNTEN[bed].x, -8.45))
+				v.hoogte = _vloer(bed) + 0.47
+			else:
+				m.pad = _weg(m.punt, bed)
 			return
 		var werk: Array = WERK.get(m.punt, [Vector2.DOWN, []])
 		v.hoek = rotate_toward(v.hoek, (werk[0] as Vector2).angle() + Kazerne.HOEK, 5.0 * dt)
@@ -468,10 +514,45 @@ func _tik_man(m: Man, dt: float) -> void:
 			v.zeg(zinnen[_rng.randi() % zinnen.size()])
 
 
+## Omhoog over de ladder of omlaag langs de paal. True = daar is hij nu mee bezig.
+func _paal_of_ladder(m: Man, dt: float) -> bool:
+	var v := m.v
+	v.in_lucht = false
+	v.klimt = null
+	if m.pad.is_empty():
+		return false
+	var stuk := [m.punt, m.pad[0]]
+	var haast := staat == Staat.RENT
+	if stuk == LADDER_OP and v.hoogte < _vloer(15) - 0.01:
+		v.klimt = _spel.gebouwen.kazerne.ladder
+		v.hoek = Kazerne.HOEK - PI * 0.5
+		v.snelheid = 1.2
+		v.stap += dt * 2.0
+		v.hoogte = minf(v.hoogte + (2.4 if haast else 1.5) * dt, _vloer(15))
+		return true
+	if stuk == PAAL_AF and v.hoogte > Kazerne.VLOER + 0.01:
+		var paal := Kazerne.plek(Kazerne.PAAL + Vector2(0.0, 0.28))
+		v.hoek = rotate_toward(v.hoek, Kazerne.HOEK - PI * 0.5, 9.0 * dt)
+		if v.pos.distance_to(paal) > 0.05:
+			v.snelheid = REN if haast else LOOP
+			v.stap += v.snelheid * dt
+			v.pos = v.pos.move_toward(paal, v.snelheid * dt)
+			return true
+		if v.hoogte > _vloer(16) - 0.01 and not haast:
+			v.zeg(["Wieeee!", "Van onderen!", "Eindelijk, de paal!"][_rng.randi() % 3])
+		v.in_lucht = true
+		v.snelheid = 0.0
+		v.hoogte = maxf(v.hoogte - Kazerne.GLIJ * dt, Kazerne.VLOER)
+		return true
+	return false
+
+
 ## Opzij voor auto's en voor jou.
 func _uit_de_weg(m: Man) -> void:
 	var v := m.v
 	for a in _spel.wagenpark.rond(v.pos, 6.0):
+		if absf(a.hoogte - v.hoogte) > 1.5:
+			continue
 		var weg := Spel._van_auto_af(a, v.pos)
 		var d := weg.length()
 		if d < 0.001:
@@ -486,6 +567,8 @@ func _uit_de_weg(m: Man) -> void:
 
 
 func _dichtste_punt(m: Man) -> int:
+	if m.v.hoogte > Kazerne.VLOER + 0.1 and m.v.hoogte < _vloer(15) - 0.1:
+		return m.pad[0]                                    # hangt aan de ladder of de paal
 	return m.punt if m.pad.is_empty() or m.v.pos.distance_to(Kazerne.plek(PUNTEN[m.punt])) < m.v.pos.distance_to(Kazerne.plek(PUNTEN[m.pad[0]])) else m.pad[0]
 
 
@@ -495,8 +578,8 @@ static func _weg(van: int, naar: int) -> Array[int]:
 	var rij: Array[int] = [van]
 	while not rij.is_empty() and not vorige.has(naar):
 		var p: int = rij.pop_front()
-		for l: Array in LIJNEN:
-			for q: Array in [l, [l[1], l[0]]]:
+		for l: Array in LIJNEN + [LADDER_OP, PAAL_AF]:
+			for q: Array in [l] if l == LADDER_OP or l == PAAL_AF else [l, [l[1], l[0]]]:
 				if q[0] == p and not vorige.has(q[1]):
 					vorige[q[1]] = p
 					rij.append(q[1])

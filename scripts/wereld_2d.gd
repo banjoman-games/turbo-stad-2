@@ -129,6 +129,8 @@ func start(s: Spel) -> void:
 	add_child(kazerne)
 	move_child(kazerne, _autos.get_index())    # de vloer onder de auto's, het dak eroverheen
 	kazerne.start(spel)
+	add_child(kazerne.boven)                    # de slaapkamer: over de wagens, maar onder de mensen
+	move_child(kazerne.boven, _autos.get_index() + 1)
 
 	var licht := Lichten2D.new()
 	licht.name = "Lichten"
@@ -180,7 +182,7 @@ func _process(dt: float) -> void:
 		_speler_node.rotation = spel.speler.hoek
 		_speler_node.queue_redraw()
 		var hoog := spel.gadgets.ruimte() if spel.speler.in_lucht else 0.0
-		_speler_node.scale = Vector2.ONE * (1.0 + minf(hoog, 40.0) * 0.02)
+		_speler_node.scale = Vector2.ONE * (1.0 + minf(hoog, 40.0) * 0.02 + (minf(hoog, 1.5) * 0.25 if spel.speler.springt else 0.0))
 		_speler_node.z_index = 1 if hoog > 4.0 else 0
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX

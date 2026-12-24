@@ -163,6 +163,10 @@ func tik(dt: float) -> void:
 		s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 	else:
 		s.tik_draaien(dt, voor, opzij, rennen)
+	if s.in_lucht:                                 # een sprongetje
+		s.vz -= Spel.LUCHT_ZWAARTEKRACHT * dt
+		s.hoogte = maxf(0.0, s.hoogte + s.vz * dt)
+		s.in_lucht = s.hoogte > 0.0
 	s.pos += duw(s.pos)
 	s.pos += duw(s.pos)
 	if duw(s.pos).length() > 0.05:                 # klem in een hoekje

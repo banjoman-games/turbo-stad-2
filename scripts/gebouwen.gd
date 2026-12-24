@@ -231,6 +231,15 @@ func dak(p: Vector2, max_h: float) -> float:
 	return beste
 
 
+## De laagste onderkant boven p, voor wie op hoogte h staat (INF = open lucht).
+func plafond(p: Vector2, h: float) -> float:
+	var laagst := INF
+	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
+		if l.bodem > h + 0.8 and l.bodem < laagst and _binnen(l, p, Poppetje.STRAAL):
+			laagst = l.bodem
+	return laagst
+
+
 ## Parkgebied in de stad: hier komen geen gebouwen langs de weg.
 func is_park(p: Vector2) -> bool:
 	return _park.get_noise_2dv(p) > 0.38

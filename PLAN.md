@@ -225,3 +225,6 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 82 / 66 / 32, 2D 80 FPS, 196-209 MB (de vorige versie op hetzelfde moment: 84 / 67 / 33 / 82).
 44. (klaar) Drie brandweermannen lopen rond in de kazerne. Bij brand gaat de bel, rennen ze naar de wagen, rijden ze door de roldeur naar buiten, blussen ze en steken ze achteruit weer in. Af en toe brandt er een prullenbak in de stad; blus je die zelf met een brandweerauto, dan krijg je € 2.500.
     - Gemeten: 83 / 65 / 33, 2D 78 FPS, 197-211 MB.
+45. (klaar) Slaapkamer boven de brandweerkazerne, met ladder en werkende glijpaal. 's Nachts (22:00-6:30) slapen de mannen; bij alarm glijden ze naar beneden. De speler kan er ook op en af. Springen (F, controller A), ook binnen.
+    - Controller: A = springen, B = E, X = kaart, Y = telefoon. Daardoor verhuisd: turbo/rennen/stijgen naar LB, 2D/3D naar Back; gas en rem alleen nog op RT en LT.
+    - Gemeten: 79 / 63 / 31, 2D 77 FPS, 199-212 MB (de vorige versie op hetzelfde moment: 80 / 64 / 32 / 78).

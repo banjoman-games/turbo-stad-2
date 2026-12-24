@@ -11,6 +11,8 @@ var pos := Vector2.ZERO
 var hoogte := 0.0
 var vz := 0.0
 var in_lucht := false
+var springt := false            ## zelf gesprongen: dan kun je in de lucht nog sturen
+var glijdt := false             ## langs de paal van de kazerne
 var hoek := 0.0
 var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)
 var stap := 0.0                 ## loopt op met de afgelegde afstand: de weergaven zwaaien hiermee armen en benen

@@ -24,7 +24,9 @@ func _draw() -> void:
 	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.voetgangers.mensen
 	for v in lijst:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
-			teken(self, v, v.pos * PX, v.hoek, v.staat == Voetganger.Staat.LIGT)
+			var ligt := v.staat == Voetganger.Staat.LIGT
+			var plek := v.pos - Vector2.from_angle(v.hoek) * 0.95 if ligt and v.helm else v.pos      # precies in bed
+			teken(self, v, plek * PX, v.hoek, ligt)
 			if v.erf and v.staat != Voetganger.Staat.LIGT:          # strohoed en hooivork
 				var d := Vector2.from_angle(v.hoek)
 				var hand := v.pos * PX + d.orthogonal() * -3.4 + d * (v.steek * 18.0)

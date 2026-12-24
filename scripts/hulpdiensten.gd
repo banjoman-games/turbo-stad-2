@@ -101,7 +101,7 @@ func sirenes() -> Array[Auto]:
 
 ## Alle brandweermannen die je kunt zien lopen (voor de helmen).
 func met_helm() -> Array[Voetganger]:
-	var uit := ploeg.mensen.duplicate()
+	var uit := ploeg.mensen.filter(func(v): return v.staat != Voetganger.Staat.LIGT)
 	for v: Voetganger in _klussen:
 		if v.helm and not v.weg_ermee and v.staat != Voetganger.Staat.LIGT:
 			uit.append(v)
