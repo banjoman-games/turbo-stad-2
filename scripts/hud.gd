@@ -211,6 +211,8 @@ func _process(dt: float) -> void:
 			tekst = "Parachute   nog %d m" % roundi(spel.gadgets.ruimte())
 		elif spel.gadgets.kan_openen():
 			tekst = "%d m   %s" % [roundi(spel.gadgets.ruimte()), "E = parachute" if spel.gadgets.aantal("parachute") > 0 else "geen parachute!"]
+		elif spel.speler.klimt:
+			tekst = "Klimmen!   (blijf lopen)"
 		elif spel.gevangenis.zit:
 			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (€ %d)" % spel.gevangenis.borg()
 		elif spel.trein:
@@ -233,6 +235,8 @@ func _process(dt: float) -> void:
 			tekst = "E = politiebureau in"
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
+		elif spel.gebouwen.klimbaar(spel.speler.pos + spel.speler.vooruit() * 1.2, spel.speler.hoogte):
+			tekst = "Loop tegen het hek om te klimmen"
 		elif spel.dieren.aaibaar():
 			tekst = "E = %s aaien" % Dieren.GEGEVENS[spel.dieren.aaibaar().soort].naam
 		elif halte:

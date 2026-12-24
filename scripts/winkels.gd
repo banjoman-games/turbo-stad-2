@@ -53,9 +53,9 @@ func _init(spel: Spel) -> void:
 	var soorten := [Gebouwen.Soort.FLAT, Gebouwen.Soort.LOODS, Gebouwen.Soort.FABRIEK]
 	for plek: Vector2 in [Vector2(520, 700), Vector2(1760, 1090)]:
 		_nieuw(Soort.WERKPLAATS, "Sleutel & Zoon", "G", Color(0.85, 0.5, 0.1), spel.voordeur(_gebouw_bij(plek, soorten)))
-	# Aan de platformkant van de terminal, en op de kade. Eigen vliegtuigen, heli's en boten hebben daar hun plek.
+	# Aan de straatkant van de terminal (buiten het hek), en op de kade. Eigen vliegtuigen, heli's en boten hebben daar hun plek.
 	var a := Auto.Soort
-	_nieuw(Soort.VLIEGZAAK, "Vleugels van Wim", "V", Color(0.1, 0.45, 0.55), Vliegveld.TERMINAL + Vector2(-10.6, 12))
+	_nieuw(Soort.VLIEGZAAK, "Vleugels van Wim", "V", Color(0.1, 0.45, 0.55), Vliegveld.TERMINAL + Vector2(10.6, 12))
 	winkels[-1].parkeer = [[Vector2(2226, 1052), PI, 0.0, [a.VLIEGTUIG]], [Vector2(2222, 945), PI, 0.0, [a.HELI]], [Vector2(2250, 1110), PI, 0.0, [a.HELI]]]
 	_nieuw(Soort.BOTENZAAK, "Boten van Bonnie", "H", Color(0.1, 0.25, 0.5), Vector2(1821, 1398))
 	var boten := winkels[-1]
@@ -63,7 +63,7 @@ func _init(spel: Spel) -> void:
 	boten.parkeer = [[s.begin + Vector2(4.2, 14), PI * 0.5 - 0.35, 0.0, [a.BOOT]], [s.begin + Vector2(-4.2, 14), PI * 0.5 + 0.35, 0.0, [a.BOOT]]]
 	_maak_balies()
 	# Gekke Gerrit zit in de stad en op het vliegveld (handig, vlak voor je gaat springen).
-	for deur_g: Vector2 in [spel.voordeur(_gebouw_bij(Vector2(700, 700), [Gebouwen.Soort.FLAT])), Vliegveld.TERMINAL + Vector2(-10.6, 0)]:
+	for deur_g: Vector2 in [spel.voordeur(_gebouw_bij(Vector2(700, 700), [Gebouwen.Soort.FLAT])), Vliegveld.TERMINAL + Vector2(10.6, 0)]:
 		_nieuw(Soort.GADGETS, "Gekke Gerrits Gadgets", "X", Color(0.45, 0.2, 0.75), deur_g)
 
 

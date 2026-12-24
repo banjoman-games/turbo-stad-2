@@ -31,6 +31,7 @@ var roep_tijd := 0.0
 var maat := 1.0
 var grond := 0.0                ## hoogte van de grond bij de laatste controle
 var halte: Buslijn.Halte        ## wacht hier op de bus
+var klim := 0.0                 ## zo lang klimt hij al tegen een hek op (s)
 var licht := -1                 ## wacht bij het stoplicht van dit kruispunt (-1 = nee)
 var weg_ermee := false          ## ingestapt: mag verdwijnen
 var vast := 0.0                 ## hoe lang hij al niet vooruitkomt

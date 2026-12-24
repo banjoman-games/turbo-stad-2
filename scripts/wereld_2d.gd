@@ -27,6 +27,7 @@ func start(s: Spel) -> void:
 	_grond.start(spel.terrein, spel.gebouwen)
 
 	var vliegveld := Vliegveld2D.new()
+	vliegveld.hekken = spel.gebouwen.hekken
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)
 	var eilanden := Eilanden2D.new()

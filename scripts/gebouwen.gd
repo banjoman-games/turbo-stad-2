@@ -28,6 +28,7 @@ class Laag:
 	var bodem: float        ## onderkant (hoogte in meters)
 	var top: float          ## bovenkant: hier botst de auto tegen, of landt hij op
 	var kleur := Color(0, 0, 0, 0)   ## doorzichtig = de kleur van het gebouw
+	var klim := false       ## een hek: te voet klim je eroverheen
 
 ## De voordeur: aan de kant van de straat. Getekend door de shader van Gebouwen3D.
 class Deur:
@@ -55,6 +56,7 @@ var gebouwen: Array[Gebouw] = []
 var winkelcentrum: Gebouw
 var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
+var hekken: Hekken
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
@@ -99,6 +101,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	spoor = Spoor.new(terrein, wegen)
 	for l in spoor.lagen:
 		_in_rooster(l)
+	hekken = Hekken.new(self)
 
 
 ## Een vast "toevalsgetal" 0..1 per huis, zodat niet elk huis er hetzelfde uitziet.
@@ -194,6 +197,14 @@ func botsing(p: Vector2, straal: float, h: float) -> Vector2:
 				if l.top > h + 0.3 and l.bodem < h + 1.5:
 					duw += _duw_uit(l, p + duw, straal)
 	return duw
+
+
+## Het hek op plek p waar iemand die op hoogte h staat tegenop kan klimmen, of null.
+func klimbaar(p: Vector2, h: float) -> Laag:
+	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
+		if l.klim and l.top > h + 0.5 and l.bodem < h + 0.5 and _binnen(l, p, 0.15):
+			return l
+	return null
 
 
 ## Het hoogste dak onder p dat niet hoger is dan max_h, of -INF.

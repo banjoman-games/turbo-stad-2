@@ -145,6 +145,28 @@ func agent(a: Auto) -> Voetganger:
 	return v
 
 
+## Staat er een hek tussen hem en jou? Dan klimt hij eroverheen, net als jij.
+func _klim(v: Voetganger, kant: Vector2, dt: float) -> void:
+	var l := null if v.in_lucht else _spel.gebouwen.klimbaar(v.pos + kant * 0.6, v.hoogte)
+	if l == null:
+		v.klim = maxf(0.0, v.klim - dt * 0.5)
+		return
+	v.klim += dt
+	v.omweg = 0.0
+	if v.klim < 1.8:
+		return
+	v.klim = 0.0
+	var af := Vector2.from_angle(l.hoek).orthogonal()
+	var kant_nu := (v.pos - l.pos).dot(af)
+	var over := v.pos - af * (kant_nu + signf(kant_nu) * (l.maat.y * 0.5 + Poppetje.STRAAL + 0.15))
+	if _spel._duw_speler(over, v.hoogte).length() < 0.05:
+		v.pos = over
+		v.hoogte = l.top
+		v.in_lucht = true
+		v.vz = 0.5
+		v.zeg("Hup!")
+
+
 ## Zoek op welk punt en aan welke kant van deze weg v staat, zodat hij vanaf daar kan gaan lopen.
 func op_weg_bij(v: Voetganger, weg: int) -> void:
 	v.weg = weg
@@ -218,6 +240,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 				kant = kant.orthogonal() * v.omweg_kant
 			v.tik_richting(dt, kant if naar.length() > 0.8 else Vector2.ZERO, true)
 			controle = controle or _teller % 2 == 0
+			_klim(v, naar.normalized(), dt)
 		Voetganger.Staat.WACHT:
 			v.tik_richting(dt, Vector2.ZERO, false)
 		Voetganger.Staat.INSTAP:

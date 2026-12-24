@@ -253,6 +253,7 @@ func _physics_process(dt: float) -> void:
 			_naar_ziekenhuis()
 	gezond.tik(dt)
 	gevangenis.tik(dt)
+	gebouwen.hekken.tik(dt, self)
 	missies.tik(dt)
 	kraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
@@ -329,6 +330,7 @@ func zet_neer(p: Vector2, hoek: float) -> void:
 	speler.vz = 0.0
 	speler.in_lucht = false
 	speler.zwemt = false
+	speler.klimt = null
 	speler.parachute = false
 	zoek_zichtbare()
 	verplaatst.emit()
@@ -953,6 +955,8 @@ func _speler_landt(g: float, v: float) -> void:
 func _tik_speler(dt: float) -> void:
 	var s := speler
 	var oud := s.pos
+	if _tik_klim(s, dt):
+		return
 	if s.in_lucht:
 		gadgets.tik_lucht(s, dt)
 		s.pos += s.vooruit() * s.snelheid * dt
@@ -993,6 +997,59 @@ func _tik_speler(dt: float) -> void:
 		s.hoogte = g
 		s.vz = 0.0
 		_speler_landt(g, v)
+
+
+## Loop tegen een hek en blijf lopen: hup, eroverheen. Laat je los, dan glijd je weer naar beneden.
+func _tik_klim(s: Poppetje, dt: float) -> bool:
+	if s.in_lucht or s.zwemt or not te_voet:
+		s.klimt = null
+		return false
+	var kijk := s.vooruit()
+	var duwt := mag_sturen() and Input.get_axis("loop_achteruit", "loop_vooruit") > 0.3
+	if van_boven:
+		var d := Vector2(Input.get_axis("links", "rechts"), Input.get_axis("loop_vooruit", "loop_achteruit"))
+		duwt = mag_sturen() and d.length() > 0.3
+		kijk = d.normalized() if duwt else kijk
+	if s.klimt == null:
+		if not duwt:
+			return false
+		s.klimt = gebouwen.klimbaar(s.pos + kijk * 0.5, s.hoogte)
+	var l := s.klimt
+	if l == null:
+		return false
+	var af := Vector2.from_angle(l.hoek).orthogonal()      # van het hek naar jou toe
+	if (s.pos - l.pos).dot(af) < 0.0:
+		af = -af
+	var grond := grond_onder(s.pos, s.hoogte)
+	if l.top <= l.bodem or kijk.dot(-af) < 0.35 and s.hoogte <= grond + 0.05:
+		s.klimt = null
+		return false
+	s.snelheid = 0.0
+	s.hoek = rotate_toward(s.hoek, (-af).angle(), 8.0 * dt)
+	if duwt and kijk.dot(-af) > -0.2:
+		s.hoogte += dt * (2.4 if Input.is_action_pressed("turbo") else 1.6)
+		s.stap += dt * 2.0
+	else:
+		s.hoogte = maxf(grond, s.hoogte - 3.0 * dt)
+		if s.hoogte <= grond:
+			s.klimt = null
+		return true
+	if s.hoogte < l.top - 0.15:
+		return true
+	# Bovenaan: been eroverheen en naar beneden springen.
+	s.klimt = null
+	var over := s.pos - af * ((s.pos - l.pos).dot(af) + l.maat.y * 0.5 + Poppetje.STRAAL + 0.15)
+	var h := grond_onder(over, l.top)
+	if _duw_speler(over, h).length() > 0.05:               # daar staat iets: weer terug
+		s.hoogte = l.top - 0.5
+		s.in_lucht = true
+		return true
+	s.pos = over
+	s.hoogte = l.top + 0.05
+	s.vz = 0.8
+	s.snelheid = 1.4
+	s.in_lucht = true
+	return true
 
 
 ## Bas rent tegen een stilstaande auto: die schuift opzij. Een bus gaat maar langzaam.

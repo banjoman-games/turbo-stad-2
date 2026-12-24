@@ -98,6 +98,16 @@ func _process(dt: float) -> void:
 		_armen[i].rotation.z = 2.7 if pop.parachute else -zwaai * kant       # hangen aan de touwen
 	if _plat > 0.0:
 		_zwem()
+	elif pop.klimt:
+		_klim()
+
+
+## Hand over hand het hek op.
+func _klim() -> void:
+	var t := pop.stap * 4.0
+	for i in 2:
+		_armen[i].rotation.z = 2.5 + sin(t + i * PI) * 0.45
+		_benen[i].rotation.z = 0.5 + sin(t + i * PI) * 0.45
 
 
 ## Borst op het water, benen trappelen en de armen maken om de beurt een grote slag.

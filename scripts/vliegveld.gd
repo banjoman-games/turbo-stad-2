@@ -23,6 +23,7 @@ static func vlakken() -> Array:
 	var uit := []
 	for y: float in [880.0, 1000.0, 1140.0]:                      # taxibanen naar het platform
 		uit.append([Rect2(BAAN.end.x - 1.0, y - 6.0, PLATFORM.position.x - BAAN.end.x + 3.0, 12.0), ASFALT, 0])
+	uit.append([Hekken.OPRIT, ASFALT, 0])      # oprit van de poort
 	uit.append_array(baan_vlakken(BAAN))
 	for p in HELI_PLEKKEN:
 		uit.append_array(heli_vlakken(p))

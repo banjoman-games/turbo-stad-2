@@ -69,7 +69,7 @@ func gebied(p: Vector2) -> int:
 		return _gebied_ver(land, p)
 	if p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL:
 		return Gebied.PARK if _gebouwen.is_park(p) else Gebied.TUIN
-	if Gevangenis.TERREIN.grow(4.0).has_point(p) or p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0 or Vliegveld.VLAK.has_point(p) or Haven.KADE.grow(5.0).has_point(p):
+	if Gevangenis.TERREIN.grow(4.0).has_point(p) or p.distance_to(Terrein.HAVENSTAD) < Terrein.HAVENSTAD_STRAAL + 5.0 or Vliegveld.VLAK.has_point(p) or Hekken.OPRIT.grow(4.0).has_point(p) or Haven.KADE.grow(5.0).has_point(p):
 		return Gebied.HAVEN                 # beton en startbaan: hier groeit niets
 	if p.y > Terrein.EILAND:
 		if p.distance_to(Eilanden.HOED) < Eilanden.HOED_STRAAL * 0.72:

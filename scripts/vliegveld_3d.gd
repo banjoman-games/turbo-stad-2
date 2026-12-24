@@ -21,7 +21,61 @@ void fragment() {
 """
 
 
+## Gaas met palen, helemaal in de shader: UV = meters langs het hek en omhoog.
+const HEK_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+void fragment() {
+	float paal = step(abs(fract(UV.x / 4.0 + 0.5) - 0.5) * 4.0, 0.05);
+	float buis = max(paal, max(step(2.24, UV.y), step(UV.y, 0.06)));
+	vec2 r = abs(fract(vec2(UV.x + UV.y, UV.x - UV.y) * 4.0) - 0.5);
+	float draad = step(0.43, max(r.x, r.y));
+	// Van ver wordt gaas een grijze waas.
+	ALPHA = max(buis, mix(draad, 0.24, smoothstep(5.0, 13.0, length(VERTEX))));
+	ALBEDO = mix(vec3(0.5, 0.53, 0.56), vec3(0.3, 0.33, 0.36), buis);
+	ROUGHNESS = 0.7;
+}
+"""
+
+var _hekken: Hekken
+var _poort: MeshInstance3D
+
+
+func _process(_dt: float) -> void:
+	if _poort:
+		_poort.position.z = _hekken.open * Hekken.POORT_BREED * 0.95
+
+
+## Een hek als platte stroken van a naar b: [[a, b], ...].
+static func maak_hek(lijnen: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for l: Array in lijnen:
+		var a: Vector2 = l[0]
+		var b: Vector2 = l[1]
+		var d := (b - a).normalized()
+		st.set_normal(Vector3(-d.y, 0.4, d.x).normalized())
+		for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var p := a.lerp(b, k.x)
+			st.set_uv(Vector2(a.distance_to(b) * k.x, Hekken.HOOG * k.y))
+			st.add_vertex(Vector3(p.x, Vliegveld.HOOGTE + Hekken.HOOG * k.y, p.y))
+	var sh := Shader.new()
+	sh.code = HEK_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 func start(spel: Spel) -> void:
+	_hekken = spel.gebouwen.hekken
+	add_child(maak_hek(_hekken.lijnen))
+	var half := Vector2(0, Hekken.POORT_BREED * 0.5)
+	_poort = maak_hek([[Hekken.POORT - half, Hekken.POORT + half]])
+	add_child(_poort)
 	add_child(maak_baan(Vliegveld.vlakken()))
 	for land in VerreLanden.LANDEN:
 		var baan := maak_baan(VerreLanden.vlakken(land))

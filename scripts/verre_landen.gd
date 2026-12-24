@@ -58,12 +58,12 @@ static func vlak(land: int, r: Rect2) -> Rect2:
 ## Hier sta je als je uit het vliegtuig komt, en hier zit de ticketbalie.
 static func balie(land: int) -> Vector2:
 	if land == Land.THUIS:
-		return Vliegveld.TERMINAL + Vector2(-10.6, -12)
+		return Vliegveld.TERMINAL + Vector2(10.6, -12)
 	return plek(land, TERMINAL + Vector2(TERMINAL_MAAT.x * 0.5 + 1.6, 0))
 
 
 static func aankomst(land: int) -> Vector2:
-	return balie(land) + (Vector2(-4, 0) if land == Land.THUIS else Vector2(4, 0))
+	return balie(land) + Vector2(4, 0)
 
 
 static func in_dorp(p: Vector2, marge := 0.0) -> bool:

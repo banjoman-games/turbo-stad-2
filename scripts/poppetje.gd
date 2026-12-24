@@ -37,6 +37,8 @@ var wiel_factor := 1.0          ## zoveel harder ga je op je rolschaatsen
 
 var zwemt := false              ## het water is hier te diep om te staan
 
+var klimt: Gebouwen.Laag = null ## tegen dit hek klimt hij omhoog
+
 var conditie := 0               ## 0..5, van de sportschool
 
 
