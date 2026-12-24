@@ -93,7 +93,7 @@ func _speel(nummer: int, gegevens: Dictionary) -> void:
 func _input(event: InputEvent) -> void:
 	if _wacht_op != "":
 		# Een toets = kiezen. Esc, een controllerknop of een muisklik = toch maar niet.
-		if (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton) and event.pressed:
+		if (event is InputEventKey or event is InputEventJoypadButton or (event is InputEventMouseButton and not Instellingen.met_controller)) and event.pressed:
 			var actie := _wacht_op
 			_wacht_op = ""
 			if event is InputEventKey and event.physical_keycode != KEY_ESCAPE:

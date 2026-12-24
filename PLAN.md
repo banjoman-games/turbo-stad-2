@@ -230,4 +230,4 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 79 / 63 / 31, 2D 77 FPS, 199-212 MB (de vorige versie op hetzelfde moment: 80 / 64 / 32 / 78).
 46. (klaar) Controllerknoppen in beeld: speel je met de controller, dan staat links wat A, B, X en Y nu doen en staan in alle teksten de knoppen ("B = instappen"). Bij het toetsenbord komen de toetsen vanzelf terug. In een voertuig is A boost (vliegtuig en heli: omhoog); LB werkt ook nog.
     - Gemeten: 81 / 65 / 32, 2D 79 FPS (de vorige versie op hetzelfde moment: 81 / 65 / 32 / 78).
-    - Nog open: de speler meldde dat er "van alles tevoorschijn komt" bij B en A. Met nagebootste knoppen niet na te spelen; navragen wat er dan in beeld komt.
+    - Opgelost: bij B en A klikte er van alles buiten het spel aan. Op de laptop maakt `xserver-xorg-input-joystick` van de controller ook een muis (knuppel = pijl, A = linkerklik, B = middelklik). Het spel houdt de muis nu vast zolang je met de controller speelt en negeert die nepklikken; een toets of de echte muis geeft de pijl terug. Nog te bevestigen met de echte controller.

@@ -31,6 +31,7 @@ var msaa := Viewport.MSAA_DISABLED
 var drukte := 1.0               ## 0..1: hoeveel mensen en verkeer (vanaf stap 4)
 
 
+var _joy_tijd := 0              ## wanneer de controller voor het laatst iets deed (ms)
 var met_controller := false     ## het laatst gebruikt: controller (true) of toetsenbord en muis
 signal invoer_veranderd         ## gewisseld tussen die twee: teksten met een knop erin moeten opnieuw
 
@@ -48,16 +49,47 @@ func _vergeet_namen() -> void:
 	_vervang.clear()
 
 
+## Op sommige Linux-computers is de controller óók een muis: de knuppel beweegt de pijl, A en B klikken.
+## Daarom houden we de muis vast zolang je met de controller speelt, en tellen die nepklikken niet mee.
 func _input(event: InputEvent) -> void:
-	var nu := met_controller
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		nu = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		nu = false
-	if nu != met_controller:
-		met_controller = nu
-		_vergeet_namen()
-		invoer_veranderd.emit()
+		_joy_tijd = Time.get_ticks_msec()
+		_zet_controller(true)
+	elif not met_controller:
+		return
+	elif event is InputEventKey:
+		_zet_controller(false)                     # een toets geeft de muis altijd terug
+	elif event is InputEventMouse:
+		var echt: bool = _controller_in_rust() and (event is not InputEventMouseMotion or event.relative.length() > 3.0)
+		if echt:
+			_zet_controller(false)
+		else:
+			get_viewport().set_input_as_handled()
+
+
+func _zet_controller(aan: bool) -> void:
+	if aan == met_controller:
+		return
+	met_controller = aan
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if aan else Input.MOUSE_MODE_VISIBLE
+	_vergeet_namen()
+	invoer_veranderd.emit()
+
+
+## Niets ingedrukt en alle knuppels los, al een halve seconde lang? Dan komt een klik van een echte muis.
+func _controller_in_rust() -> bool:
+	if Time.get_ticks_msec() - _joy_tijd < 500:
+		return false
+	for pad in Input.get_connected_joypads():
+		for as_nr in JOY_AXIS_SDL_MAX:
+			if absf(Input.get_joy_axis(pad, as_nr)) > 0.12:
+				_joy_tijd = Time.get_ticks_msec()
+				return false
+		for knop in JOY_BUTTON_SDL_MAX:
+			if Input.is_joy_button_pressed(pad, knop):
+				_joy_tijd = Time.get_ticks_msec()
+				return false
+	return true
 
 
 func _ready() -> void:
