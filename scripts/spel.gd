@@ -115,10 +115,10 @@ func _init() -> void:
 	binnen = Binnen.new(self)
 	speler = team.maak("tim")
 	kraak = Kraak.new(self)
-	missies = Missies.new(self)
 	_zoek_fietsplekken()
 	_zoek_leenplekken()
 	_zoek_bureauplek()
+	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 
 
 func _ready() -> void:

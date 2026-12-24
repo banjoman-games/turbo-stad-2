@@ -4,11 +4,15 @@ extends Node3D
 
 const DUUR := 0.8                    ## zo lang is een druppel onderweg (s)
 const VAL := 9.0
+const MAX_ZAKKEN := 20
+const MAX_VUREN := 4
 
 var spel: Spel
 var _zakken := MultiMeshInstance3D.new()
 var _water := CPUParticles3D.new()
-var _vlam := CPUParticles3D.new()
+var _vlam: CPUParticles3D            ## uit de motorkap van jouw auto
+var _vuren: Array[CPUParticles3D] = []   ## van een missie, elk op een hoopje rommel
+var _hopen: Array[MeshInstance3D] = []
 
 
 func start(s: Spel) -> void:
@@ -22,7 +26,7 @@ func start(s: Spel) -> void:
 	_zakken.multimesh = MultiMesh.new()
 	_zakken.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_zakken.multimesh.mesh = zak
-	_zakken.multimesh.instance_count = 8
+	_zakken.multimesh.instance_count = MAX_ZAKKEN
 	_zakken.multimesh.visible_instance_count = 0
 	_zakken.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
 	add_child(_zakken)
@@ -38,31 +42,59 @@ func start(s: Spel) -> void:
 	_water.scale_amount_min = 0.5
 	_water.scale_amount_max = 1.3
 
+	_water.emitting = false
+	_water.local_coords = false
+	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_water)
+	_vlam = _maak_vlam()
+	var rommel := CylinderMesh.new()
+	rommel.top_radius = 0.35
+	rommel.bottom_radius = 0.75
+	rommel.height = 0.5
+	rommel.radial_segments = 7
+	rommel.rings = 0
+	rommel.material = _effen(Color(0.13, 0.14, 0.17))
+	for i in MAX_VUREN:
+		var v := _maak_vlam()
+		v.amount = 26
+		v.lifetime = 0.8
+		v.scale_amount_min = 1.4
+		v.scale_amount_max = 2.2
+		_vuren.append(v)
+		var hoop := MeshInstance3D.new()
+		hoop.mesh = rommel
+		hoop.visible = false
+		add_child(hoop)
+		_hopen.append(hoop)
+
+
+func _maak_vlam() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
 	var vuur := BoxMesh.new()
 	vuur.size = Vector3(0.3, 0.3, 0.3)
 	var mat := _effen(Color.WHITE)
 	mat.vertex_color_use_as_albedo = true
 	vuur.material = mat
-	_vlam.mesh = vuur
-	_vlam.amount = 16
-	_vlam.lifetime = 0.55
-	_vlam.direction = Vector3.UP
-	_vlam.spread = 16.0
-	_vlam.gravity = Vector3(0, 1.5, 0)
-	_vlam.initial_velocity_min = 0.9
-	_vlam.initial_velocity_max = 2.0
-	_vlam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_vlam.emission_box_extents = Vector3(0.35, 0.05, 0.5)
-	_vlam.color_ramp = vuur_verloop()
+	p.mesh = vuur
+	p.amount = 16
+	p.lifetime = 0.55
+	p.direction = Vector3.UP
+	p.spread = 16.0
+	p.gravity = Vector3(0, 1.5, 0)
+	p.initial_velocity_min = 0.9
+	p.initial_velocity_max = 2.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.35, 0.05, 0.5)
+	p.color_ramp = vuur_verloop()
 	var krimp := Curve.new()
 	krimp.add_point(Vector2(0, 1))
 	krimp.add_point(Vector2(1, 0.15))
-	_vlam.scale_amount_curve = krimp
-	for p: CPUParticles3D in [_water, _vlam]:
-		p.emitting = false
-		p.local_coords = false
-		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(p)
+	p.scale_amount_curve = krimp
+	p.emitting = false
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	return p
 
 
 static func vuur_verloop() -> Gradient:
@@ -86,7 +118,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var h := spel.hulp
-	var n := mini(h.zakken.size(), 8)
+	var n := mini(h.zakken.size(), MAX_ZAKKEN)
 	for i in n:
 		var z := h.zakken[i]
 		var p := Vector3(z.pos.x, z.hoogte + 0.26, z.pos.y)
@@ -104,6 +136,17 @@ func _process(_dt: float) -> void:
 		_water.direction = v.normalized()
 		_water.initial_velocity_min = v.length() * 0.96
 		_water.initial_velocity_max = v.length() * 1.04
+
+	var vuren := spel.missies.nood.vuren
+	for i in MAX_VUREN:
+		var brandt: bool = i < vuren.size() and vuren[i].pos.distance_to(spel.speler_pos()) < 110.0
+		_vuren[i].emitting = brandt
+		_hopen[i].visible = brandt
+		if brandt:
+			var v := vuren[i]
+			_hopen[i].position = Vector3(v.pos.x, v.hoogte + 0.2, v.pos.y)
+			_vuren[i].position = Vector3(v.pos.x, v.hoogte + 0.5, v.pos.y)
+			_vuren[i].initial_velocity_max = 0.9 + 2.2 * v.kracht     # het vuur wordt lager terwijl je spuit
 
 	var a := spel.auto
 	_vlam.emitting = a.is_kapot() and not a.vaart and a.pos.distance_to(spel.speler_pos()) < 90.0

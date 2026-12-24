@@ -40,7 +40,7 @@ func start(s: Spel) -> void:
 
 func _process(_dt: float) -> void:
 	var s := spel.missies.stap() if spel else {}
-	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai"):
+	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai") or s.has("wijs") or spel.missies.nood.totaal > 0:
 		_werk_bij()                    # dit doel verandert steeds
 
 
@@ -48,6 +48,8 @@ func _werk_bij() -> void:
 	var s := spel.missies.stap()
 	var p := spel.missies.wijs() if not s.is_empty() else Vector2.INF
 	visible = p != Vector2.INF
+	if spel.missies.nood.nog() > 0 and spel.missies.in_goede_auto() and p.distance_to(spel.speler_pos()) < Noodklus.WERK_VER:
+		visible = false                # je bent er: anders zie je het vuur of je maat niet
 	if visible:
 		var r: float = (3.0 if s.has("aai") or not (s.has("doel") or s.has("doelen")) else s.get("straal", 6.0)) * 0.6
 		scale = Vector3(r, 1.0, r)

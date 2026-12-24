@@ -23,7 +23,8 @@ class Inzet:
 	var tijd := 0.0
 
 class Klus:
-	var b: Verkeer.Bestuurder
+	var b: Verkeer.Bestuurder        ## null = de maat van de speler (Noodklus)
+	var auto: Auto
 	var v: Voetganger
 	var punten := []                 ## [Vector2, zo lang bezig (s), wat hij daar doet]
 	var nr := 0
@@ -114,7 +115,7 @@ func tik(dt: float) -> void:
 	for v: Voetganger in _klussen.keys():
 		var k: Klus = _klussen[v]
 		# Omver gereden, weggestuurd of zijn auto is gestolen: dan houdt het werk op.
-		if v.staat != Voetganger.Staat.HULP or not _spel.voetgangers.mensen.has(v) or not _spel.verkeer.bestuurders.has(k.b):
+		if v.staat != Voetganger.Staat.HULP or not _spel.voetgangers.mensen.has(v) or (k.b == null and _spel.auto != k.auto) or (k.b and not _spel.verkeer.bestuurders.has(k.b)):
 			k.klaar = true
 			if v.staat == Voetganger.Staat.HULP:
 				v.staat = Voetganger.Staat.LOOPT
@@ -219,21 +220,21 @@ func _begin_werk(i: Inzet) -> void:
 	var deur := i.auto.pos + i.auto.vooruit() * i.auto.lengte * 0.25 + kant * (i.auto.breedte * 0.5 + 0.9)
 	if i.soort == Auto.Soort.AMBULANCE:
 		var p := i.patient.pos if i.patient else i.doel
-		i.klus = _bemanning(i.b, deur, Color(0.96, 0.96, 0.98), [[p + (deur - p).normalized() * 1.1, 3.5, "verband"], [deur, 0.2, ""]])
+		i.klus = bemanning(i.auto, i.b, deur, Color(0.96, 0.96, 0.98), [[p + (deur - p).normalized() * 1.1, 3.5, "verband"], [deur, 0.2, ""]])
 		i.klus.v.zeg("Aan de kant, pleisters!")
 	else:
 		var weg := _spel.auto.pos - deur
 		var p := deur + weg.normalized() * clampf(weg.length() - 6.0, 0.0, 14.0)
-		i.klus = _bemanning(i.b, deur, Color(0.75, 0.6, 0.15), [[p, 6.0, "blus"], [deur, 0.2, ""]])
+		i.klus = bemanning(i.auto, i.b, deur, Color(0.75, 0.6, 0.15), [[p, 6.0, "blus"], [deur, 0.2, ""]])
 		i.klus.v.zeg("Water marsj!")
 
 
-func _bemanning(b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten: Array) -> Klus:
+func bemanning(a: Auto, b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten: Array) -> Klus:
 	var v := Voetganger.new(_rng)
 	v.pos = p
-	v.hoogte = _spel.grond_onder(p, b.auto.hoogte + 0.5)
+	v.hoogte = _spel.grond_onder(p, a.hoogte + 0.5)
 	v.grond = v.hoogte
-	v.hoek = b.auto.hoek
+	v.hoek = a.hoek
 	v.shirt = shirt
 	v.heeft_paraplu = false
 	v.ren_snelheid = 3.2
@@ -243,6 +244,7 @@ func _bemanning(b: Verkeer.Bestuurder, p: Vector2, shirt: Color, punten: Array) 
 	_spel.voetgangers.mensen.push_front(v)
 	var k := Klus.new()
 	k.b = b
+	k.auto = a
 	k.v = v
 	k.punten = punten
 	_klussen[v] = k
@@ -277,18 +279,25 @@ func werk(v: Voetganger, dt: float) -> void:
 		v.weg_ermee = true
 
 
+## Een waterstraal; elke tik opnieuw aanroepen zolang er gespoten wordt.
+func spuit(van: Vector3, naar: Vector3) -> void:
+	_water_tijd = 0.1
+	water = [van, naar]
+
+
 func _spuit(v: Voetganger) -> void:
 	var a := _spel.auto
 	v.hoek = (a.pos - v.pos).angle()
 	if v.pos.distance_to(a.pos) < 32.0:
 		var h := v.hoogte + 1.15
-		_water_tijd = 0.1
 		var hand := v.pos + v.vooruit() * 0.5
-		water = [Vector3(hand.x, h, hand.y), Vector3(a.pos.x, a.hoogte + 0.8, a.pos.y)]
+		spuit(Vector3(hand.x, h, hand.y), Vector3(a.pos.x, a.hoogte + 0.8, a.pos.y))
 
 
 func _gedaan(k: Klus, wat: String) -> void:
 	match wat:
+		"haal":
+			_spel.missies.nood.haal_patient()
 		"verband":
 			for i in inzetten:
 				if i.klus == k and i.patient and i.patient.staat == Voetganger.Staat.LIGT:
@@ -395,7 +404,7 @@ func _tik_vuilnis(dt: float) -> void:
 			for z in r.zakken:
 				punten.append([z.pos, 0.4, "pak"])
 				punten.append([achter, 0.3, "gooi"])
-			r.klus = _bemanning(b, achter, Color(1.0, 0.5, 0.1), punten)
+			r.klus = bemanning(b.auto, b, achter, Color(1.0, 0.5, 0.1), punten)
 
 
 func _ruim_op(r: Ronde) -> void:

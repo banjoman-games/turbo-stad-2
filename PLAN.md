@@ -219,3 +219,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 87 / 67 / 32, 2D 82 FPS, 188-202 MB.
 41. (klaar) Ambulance, brandweerauto en vuilniswagen rijden mee in het verkeer en doen hun werk. Rijd je iemand hard omver, dan komt de ambulance met een dokter. Is je auto kapot (nu met vlammen), dan komt de brandweer blussen en rijdt hij weer. De vuilniswagen haalt overdag zakken op. Je kunt ze zelf besturen: G = sirene (ook in de politieauto), en dan gaan auto's voor je aan de kant. Bij het ziekenhuis staat altijd een ambulance.
     - Gemeten: 85 / 65 / 33, 2D 81 FPS, 190-203 MB.
+42. (klaar) Zes missies "Sirenes en stank": twee met de ambulance (patiënten ophalen en heel naar het ziekenhuis brengen), twee met de brandweer (vuurtjes blussen) en twee met de vuilniswagen (zakken ophalen). De wagen staat klaar; je maat stapt zelf uit. Er zijn nu 47 missies.
+    - Gemeten: 85 / 66 / 33, 2D 81 FPS, 191-204 MB.

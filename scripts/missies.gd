@@ -31,6 +31,11 @@ extends RefCounted
 ##   schaduw   true: volg hem tot hij er is, niet dichterbij dan `volg_min` (12 m) en niet verder dan `volg_max` (90 m)
 ##   race      true: jij moet bij het doel zijn voordat de wagen bij zijn `naar` is
 ##
+##   blus      [Vector2, ...]: vuurtjes; langzaam erlangs rijden met de brandweerauto (zie Noodklus)
+##   patient   Vector2: daar ligt iemand; stop ernaast, dan haalt de dokter hem op
+##   vuilnis   [Vector2, ...]: hier liggen zakken; stop ernaast, dan gooit je maat ze erin
+##   sirene    true: de sirene gaat aan (het doel, de vuurtjes enz. vragen ook een `soort`)
+##
 ##   punt      true: tussenpunt. Gaat het later mis, dan kun je vanaf hier verder (via de telefoon)
 ##   wie       wissel naar dit teamlid (id uit Team). Met `plek` (en `hoek`): hij of zij staat daar al klaar, te voet
 ##   klaarzet  {soort, kleur, plek, hoek}: zet dit voertuig klaar (als er nog geen staat)
@@ -74,6 +79,7 @@ var gewacht := 0.0
 var route := PackedVector2Array()   ## weg naar het doel, voor de kaart
 var wagen: Doelwit                  ## de auto waar het om draait, of null
 var dieren: Array = []              ## de dieren van deze stap die je nog moet aaien
+var nood: Noodklus                  ## vuurtjes, patiënt en vuilniszakken van deze stap
 var over: Array = []                ## nog te bezoeken `doelen`
 var _kwijt := 0.0
 var _dichtbij := 0.0
@@ -85,6 +91,7 @@ var _spel: Spel
 
 func _init(spel: Spel) -> void:
 	_spel = spel
+	nood = Noodklus.new(spel)
 	spel.gestunt.connect(_bij_stunt)
 	spel.gebotst.connect(_bij_botsing)
 	spel.politie.gepakt.connect(func(): mislukt("Je bent gepakt!"))
@@ -147,6 +154,7 @@ func _schrijf_missies() -> void:
 	MissiesStad.schrijf(self)
 	MissiesBoef.schrijf(self)
 	MissiesReis.schrijf(self)
+	MissiesNood.schrijf(self)
 	MissiesKraak.schrijf(self)
 
 
@@ -340,12 +348,16 @@ func wijs() -> Vector2:
 	if wagen and (s.has("ram") or s.has("volg") or s.has("schaduw")):
 		return wagen.auto.pos
 	var p := _spel.speler_pos()
+	if nood.nog() > 0 and in_goede_auto():
+		return nood.wijs(p)
 	if s.has("aai") and not dieren.is_empty() and p.distance_to(s.doel) < 40.0:
 		return _dichtste(dieren.map(func(d): return d.pos), p)
 	if s.has("doelen"):
 		return _dichtste(over, p)
 	if s.has("wijs") and not in_goede_auto():
 		return s.wijs
+	if nood.nog() > 0:                             # uitgestapt: terug naar de wagen
+		return _spel.auto.pos if _spel.auto.soort == s.soort else nood.wijs(p)
 	return s.get("doel", Vector2.INF)
 
 
@@ -449,6 +461,9 @@ func _begin_stap() -> void:
 	_dieren_weg()
 	if s.has("aai"):
 		_zet_dieren(s)
+	nood.begin(s)
+	if s.get("sirene", false) and in_goede_auto() and _spel.auto.heeft_sirene():
+		_spel.auto.zwaailicht = true
 	route = PackedVector2Array()
 	_route_tijd = 0.0
 	veranderd.emit()
@@ -480,6 +495,7 @@ func _zet_dieren(s: Dictionary) -> void:
 
 
 func stop() -> void:
+	nood.ruim_op()
 	_wagen_weg()
 	_dieren_weg()
 	if actief and actief.heel_team:
@@ -549,6 +565,10 @@ func tik(dt: float) -> void:
 			mislukt("de ander was eerder!")
 			return
 		if (s.has("ram") or s.has("volg") or s.has("schaduw")) and not _tik_wagen(s, dt):
+			return
+	if nood.totaal > 0:
+		nood.tik(dt)
+		if nood.nog() > 0:
 			return
 	if s.has("doelen"):
 		for q: Vector2 in over.duplicate():
@@ -656,13 +676,15 @@ func tekst() -> String:
 	var s := stap()
 	if s.is_empty():
 		return ""
-	if (s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong")) and not in_goede_auto():
+	if (s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong") or nood.totaal > 0) and not in_goede_auto():
 		return "Stap weer in: %s" % Auto.NAMEN[s.soort]
 	var t: String = s.tekst
 	if s.get("te_voet", false) and not _spel.te_voet:
 		t += "  (te voet)"
 	if s.has("wacht") and gewacht > 0.0:
 		t += "  %d%%" % mini(99, int(100.0 * gewacht / s.wacht))
+	if nood.totaal > 1:
+		t += "  (%d van %d)" % [nood.totaal - nood.nog(), nood.totaal]
 	if s.has("doelen"):
 		t += "  (%d van %d)" % [s.doelen.size() - over.size(), s.doelen.size()]
 	if s.has("aai"):
