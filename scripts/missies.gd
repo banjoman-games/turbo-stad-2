@@ -418,7 +418,7 @@ func _zet_klaar(g: Dictionary) -> void:
 	a.van_speler = true
 	a.pos = g.plek
 	a.hoek = g.hoek
-	a.hoogte = 0.0 if a.vaart else _spel.terrein.hoogte(a.pos)
+	a.hoogte = 0.0 if a.vaart else _spel.grond_onder(a.pos, _spel.terrein.hoogte(a.pos))
 	_spel.wagenpark.voeg_toe(a)
 	_spel.zoek_zichtbare()
 

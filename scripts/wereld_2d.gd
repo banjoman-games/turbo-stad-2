@@ -124,6 +124,11 @@ func start(s: Spel) -> void:
 	add_child(spoor)
 	move_child(spoor, _autos.get_index())      # onder de auto's; z_index tilt het viaduct eroverheen
 	spoor.start(spel)
+	var kazerne := Kazerne2D.new()
+	kazerne.name = "Kazerne"
+	add_child(kazerne)
+	move_child(kazerne, _autos.get_index())    # de vloer onder de auto's, het dak eroverheen
+	kazerne.start(spel)
 
 	var licht := Lichten2D.new()
 	licht.name = "Lichten"

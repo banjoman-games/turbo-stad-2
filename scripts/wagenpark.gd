@@ -75,13 +75,13 @@ func vul_fietsen(plekken: Array) -> void:
 
 
 ## Bij het bureau staat altijd een politieauto geparkeerd, bij het ziekenhuis een ambulance.
-func vul_bureau(plek: Vector2, hoek: float, soort := Auto.Soort.POLITIE) -> void:
+func vul_bureau(plek: Vector2, hoek: float, soort := Auto.Soort.POLITIE, hoogte := NAN) -> void:
 	if plek == Vector2.INF or not rond(plek, 4.0).is_empty():
 		return
-	var a := Auto.new(soort, Color(0.95, 0.95, 0.97))
+	var a := Auto.new(soort, Hulpdiensten.KLEUR.get(soort, Color(0.95, 0.95, 0.97)))
 	a.pos = plek
 	a.hoek = hoek
-	a.hoogte = NAN
+	a.hoogte = hoogte
 	voeg_toe(a)
 
 

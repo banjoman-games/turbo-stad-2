@@ -39,20 +39,20 @@ static func _ambulance(m: Missies) -> void:
 
 static func _brandweer(m: Missies) -> void:
 	var soort := Auto.Soort.BRANDWEER
-	var plek := m._spel.stoepplek(m._op_straat(Vector2(700, 760)))
+	var plek := Kazerne.wagenplek(0)
 	var start := m._op_straat(plek[0])
 	var p := _stoepen(m, [Vector2(772, 700), Vector2(800, 730), Vector2(760, 640), Vector2(471, 696), Vector2(520, 800), Vector2(840, 860), Vector2(700, 890)])
 	var tuin: Array[Vector2] = [p[0], p[1], p[2]]
 	var stad: Array[Vector2] = [p[3], p[4], p[5], p[6]]
 	m._nieuw("brand1", "Barbecue te Ver", "Commandant Vonk", 180, "Ome Kees wilde een worstje bakken. Nu staan er drie prullenbakken in brand. Het worstje is ook niet gelukt.", [
-		_stap_in(plek, soort, "Stap in de brandweerauto", "\"De spuit gaat vanzelf aan als je langzaam rijdt!\""),
+		_stap_in(plek, soort, "Stap in de brandweerauto in de kazerne", "\"De spuit gaat vanzelf aan als je langzaam rijdt!\""),
 		{"tekst": "Blus de vuurtjes: rijd er rustig langs", "blus": tuin, "soort": soort, "sirene": true, "tijd": MissiesStad._rondje_tijd(m, start, tuin, 7.0, 30.0), "klaar": "Psssj! Alleen het worstje rookt nog."},
 		{"tekst": "Breng Ome Kees een nieuw worstje van City Platzak", "doel": m._op_straat(m._spel.gebouwen.bord_pos), "stop": true, "soort": soort, "tijd": 0.0, "klaar": "\"Doe mij maar een rauwe wortel. Veiliger.\""}]).vak = VAK
 	m._nieuw("brand2", "Nacht van de Vonken", "Commandant Vonk", 270, "Iemand stak vuurwerk af. In juni! Overal in de stad brandt het, en kat Lucifer durft niet meer naar huis.", [
-		_stap_in(plek, soort, "Stap in de brandweerauto", "\"Vier vuurtjes, één tank water. Gaan!\"").merged({"uur": 22.5}),
+		_stap_in(plek, soort, "Stap in de brandweerauto in de kazerne", "\"Vier vuurtjes, één tank water. Gaan!\"").merged({"uur": 22.5}),
 		{"tekst": "Blus alle vuurtjes in de stad", "blus": stad, "soort": soort, "sirene": true, "tijd": MissiesStad._rondje_tijd(m, start, stad, 8.0, 25.0), "klaar": "Alles uit! Maar wie miauwt daar?"},
 		{"tekst": "Stap uit en aai Lucifer, dan durft hij weer", "doel": MissiesStad._vrije_plek(m, p[6] + Vector2(12, 12)), "dier": Dieren.Soort.KAT, "aai": 1, "tijd": 0.0, "klaar": "Prrr! Hij ruikt een beetje naar worst."},
-		{"tekst": "Breng de brandweerauto terug", "doel": start, "stop": true, "straal": 9.0, "soort": soort, "klaar": "\"Goed gedaan! Lucifer is nu onze brandweerkat.\""}]).vak = VAK
+		{"tekst": "Zet de brandweerauto weer in de kazerne", "doel": Kazerne.wagenplek(1)[0], "stop": true, "straal": 2.5, "soort": soort, "klaar": "\"Goed gedaan! Lucifer is nu onze brandweerkat.\""}]).vak = VAK
 	m.lijst[-1].na = "brand1"
 
 

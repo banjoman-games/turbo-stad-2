@@ -137,6 +137,7 @@ func _ready() -> void:
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
+	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	zoek_zichtbare()
 
 
@@ -265,6 +266,7 @@ func _physics_process(dt: float) -> void:
 			_naar_ziekenhuis()
 	gezond.tik(dt)
 	gevangenis.tik(dt)
+	gebouwen.kazerne.tik(self, dt)
 	gebouwen.hekken.tik(dt, self)
 	missies.tik(dt)
 	kraak.tik(dt)
@@ -370,6 +372,7 @@ func vul_aan() -> void:
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
+	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	boeren.vul_trekkers()
 
 

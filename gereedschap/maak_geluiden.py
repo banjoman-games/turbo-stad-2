@@ -221,6 +221,17 @@ SNARE = ruis(0.2, 700, 6000) * uitsterven(0.2, 20) + 0.6 * np.sin(2 * np.pi * 19
 HAT = ruis(0.06, 6000, 14000) * uitsterven(0.06, 70)
 
 
+def roldeur():
+    """De roldeuren van de kazerne: een zoemende motor en ratelende lamellen."""
+    t = tijd(1.4)
+    ratel = ruis(1.4, 500, 4500) * np.exp(-((t * 17) % 1) * 7)
+    motor = np.tanh(2 * np.sin(2 * np.pi * 74 * t + 0.6 * np.sin(2 * np.pi * 9 * t)))
+    x = (0.75 * ratel + 0.22 * motor + 0.4 * ruis(1.4, 60, 260)) * np.minimum(1, t * 14) * np.minimum(1, (1.4 - t) * 12)
+    a = int(1.25 * SR)
+    x[a:] += (np.sin(2 * np.pi * 85 * tijd(0.15)) * uitsterven(0.15, 25))[:len(x) - a] * 0.8
+    bewaar("roldeur", np.tanh(x * 1.4), 0.6)
+
+
 def radio_platzak():
     """Vrolijke pop: C - G - Am - F."""
     maten = 24
@@ -400,7 +411,7 @@ def aftiteling():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, dieren, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan]
+    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

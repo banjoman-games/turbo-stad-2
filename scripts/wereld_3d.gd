@@ -112,6 +112,10 @@ func start(s: Spel) -> void:
 	gadgets.name = "Gadgets"
 	add_child(gadgets)
 	gadgets.start(spel)
+	var kazerne := Kazerne3D.new()
+	kazerne.name = "Kazerne"
+	add_child(kazerne)
+	kazerne.start(spel)
 	var cellen := Gevangenis3D.new()
 	cellen.name = "Gevangenis"
 	add_child(cellen)

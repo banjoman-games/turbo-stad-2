@@ -57,6 +57,7 @@ var winkelcentrum: Gebouw
 var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
 var hekken: Hekken
+var kazerne: Kazerne              ## de brandweer
 var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
@@ -104,6 +105,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 		_in_rooster(l)
 	hekken = Hekken.new(self)
 	erven = Erven.new(self, terrein, wegen)
+	kazerne = Kazerne.new(self)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.

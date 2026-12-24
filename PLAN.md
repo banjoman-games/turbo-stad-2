@@ -221,3 +221,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 85 / 65 / 33, 2D 81 FPS, 190-203 MB.
 42. (klaar) Zes missies "Sirenes en stank": twee met de ambulance (patiënten ophalen en heel naar het ziekenhuis brengen), twee met de brandweer (vuurtjes blussen) en twee met de vuilniswagen (zakken ophalen). De wagen staat klaar; je maat stapt zelf uit. Er zijn nu 47 missies.
     - Gemeten: 85 / 66 / 33, 2D 81 FPS, 191-204 MB.
+43. (klaar) Brandweerkazerne naast het politiebureau (K op de kaart): een hal waar je in rijdt, twee roldeuren die vanzelf opengaan (met geluid), een slangentoren en altijd een brandweerauto. De brandweermissies beginnen hier.
+    - Gemeten: 82 / 66 / 32, 2D 80 FPS, 196-209 MB (de vorige versie op hetzelfde moment: 84 / 67 / 33 / 82).
