@@ -58,7 +58,7 @@ static func _brandweer(m: Missies) -> void:
 
 static func _vuilnis(m: Missies) -> void:
 	var soort := Auto.Soort.VUILNIS
-	var plek := m._spel.stoepplek(m._op_straat(Vector2(560, 760)))
+	var plek := m._spel.vuilnisdienst.plek
 	var start := m._op_straat(plek[0])
 	var stort := m._buiten_de_stad()
 	var p := _stoepen(m, [Vector2(505, 735), Vector2(440, 760), Vector2(400, 690), Vector2(510, 645), Vector2(620, 860), Vector2(700, 840), Vector2(772, 820), Vector2(840, 900), Vector2(772, 768)])

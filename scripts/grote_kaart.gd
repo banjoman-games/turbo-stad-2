@@ -2,6 +2,8 @@ class_name GroteKaart
 extends Control
 ## De kaart van het hele eiland (toets M). Het spel staat zolang stil.
 
+const FRED := Color(0.85, 0.4, 0.05)
+
 var spel: Spel
 var _hud: Hud
 
@@ -101,6 +103,9 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(200, 145), "K", Color(0.75, 0.25, 0.05))
 	_tekst(Vector2(224, 151), "Brandweerkazerne", 17)
 	Minikaart.teken_letter(self, hoek + Kazerne.MIDDEN * schaal, "K", Color(0.75, 0.25, 0.05))
+	Minikaart.teken_letter(self, Vector2(200, 180), "F", FRED)
+	_tekst(Vector2(224, 186), "Fred (vuilnisdienst)", 17)
+	Minikaart.teken_letter(self, hoek + spel.vuilnisdienst.plek[0] * schaal, "F", FRED)
 	Minikaart.teken_letter(self, Vector2(200, 215), "C", Color(0.3, 0.3, 0.33))
 	_tekst(Vector2(224, 221), "Gevangenis (cel)", 17)
 	_tekst(Vector2(24, size.y - 30), Instellingen.tekst("M = sluiten"), 17)

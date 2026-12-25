@@ -244,3 +244,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten: 77 / 63 / 32, 2D 77 FPS, 200-214 MB.
 51. (klaar) Politiedienst: ga het politiebureau in en druk op E bij Inspecteur Snor. Vang boeven in de politieauto: een dief te voet (stap uit en ren erachteraan; na een tijdje wordt hij moe), een vluchtauto (drie keer rammen, dan rent de boef weg) of een hardrijder (tien seconden vlak achter hem blijven = bon). Gepakte boeven breng je naar het bureau. Geen sterren tijdens je dienst, maar brokken maken kost € 500. Drie missers = dienst voorbij; het record wordt bewaard.
     - Gemeten: 79 / 63 / 31, 2D 78 FPS, 202-215 MB.
+52. (klaar) Vuilnisdienst: Fred Stank staat naast zijn vuilniswagen (F op de kaart); praat met hem met E. Stop naast de zakken, Fred gooit ze erin, en breng alles naar de stort zonder te veel te botsen (anders vliegt de klep open). Elke twee rondes een plek meer (3 tot 6) en iets minder tijd. Soms vindt Fred iets dat geld waard is. Drie missers = dienst voorbij; het record wordt bewaard.
+    - Gemeten: 78 / 63 / 31, 2D 76 FPS, 202-216 MB. Ambulancedienst: ruimere tijden.

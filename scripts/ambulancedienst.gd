@@ -6,8 +6,8 @@ extends Werkdienst
 const LOON := 3000                   ## eerste rit
 const ERBIJ := 1000                  ## elke rit levert meer op...
 const MEEST := 12000
-const TEMPO := 7.5                   ## m/s: zo rustig mag je rijden in de eerste rit
-const SNELLER := 0.45                ## ...en elke rit moet het wat harder
+const TEMPO := 6.2                   ## m/s: zo rustig mag je rijden in de eerste rit
+const SNELLER := 0.3                ## ...en elke rit moet het wat harder
 const SNELST := 12.0
 ## [naam, wat er is, wat hij zegt als hij instapt, zo vaak mag je botsen, wat er dan misgaat]
 const PATIENTEN := [

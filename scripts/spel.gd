@@ -65,6 +65,7 @@ var boeren: Boeren
 var hulp: Hulpdiensten            ## ambulance, brandweer en vuilniswagen
 var ambulancedienst: Ambulancedienst
 var politiedienst: Politiedienst
+var vuilnisdienst: Vuilnisdienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -123,6 +124,7 @@ func _init() -> void:
 	_zoek_bureauplek()
 	ambulancedienst = Ambulancedienst.new(self)
 	politiedienst = Politiedienst.new(self)
+	vuilnisdienst = Vuilnisdienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 
 
@@ -142,6 +144,7 @@ func _ready() -> void:
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
+	wagenpark.vul_bureau(vuilnisdienst.plek[0], vuilnisdienst.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	zoek_zichtbare()
 
@@ -258,6 +261,7 @@ func _physics_process(dt: float) -> void:
 	elif te_voet and bus == null and meerit == null and not speler.slaapt:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
+	vuilnisdienst.tik(dt)
 	voetgangers.tik(dt)
 	dieren.tik(dt)
 	boeren.tik(dt)
@@ -393,6 +397,7 @@ func vul_aan() -> void:
 	wagenpark.vul_verre_landen(leenplekken)
 	wagenpark.vul_bureau(bureauplek, bureauhoek)
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
+	wagenpark.vul_bureau(vuilnisdienst.plek[0], vuilnisdienst.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	boeren.vul_trekkers()
 
@@ -543,6 +548,7 @@ func bewaar() -> Dictionary:
 		"missies": missies.gedaan.keys(),
 		"ambulance_record": ambulancedienst.record,
 		"politie_record": politiedienst.record,
+		"vuilnis_record": vuilnisdienst.record,
 		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
@@ -615,6 +621,7 @@ func begin(d: Dictionary) -> void:
 	missies.verder = {}
 	ambulancedienst.record = int(d.get("ambulance_record", 0))
 	politiedienst.record = int(d.get("politie_record", 0))
+	vuilnisdienst.record = int(d.get("vuilnis_record", 0))
 	var punten: Dictionary = d.get("missiepunt", {})
 	for id: String in punten:
 		missies.verder[id] = int(punten[id])
@@ -794,6 +801,11 @@ func wissel_in_uit() -> void:
 			if politiedienst.bezig():
 				missies.stop()
 			binnen.ga_bureau()
+	elif vuilnisdienst.bij_fred():
+		if politie.sterren() > 0:
+			melding.emit("Fred: \"Eerst die agenten kwijtraken!\"")
+		else:
+			vuilnisdienst.begin()
 	elif te_voet:
 		var a := instap_auto()
 		var dier := dieren.aaibaar()

@@ -277,7 +277,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 				if v.erf:                      # een boer laat het daar niet bij zitten
 					_spel.boeren.maak_boos(v)
 
-	if v.staat == Voetganger.Staat.WACHT and controle and v.pos.distance_squared_to(_spel.speler_pos()) > afstand * afstand:
+	if v.halte and v.staat == Voetganger.Staat.WACHT and controle and v.pos.distance_squared_to(_spel.speler_pos()) > afstand * afstand:
 		v.halte.leeg = 99.0
 	if controle or (v.staat == Voetganger.Staat.VLUCHT and _teller % 2 == 0):
 		var duw := _spel._duw_speler(v.pos, v.hoogte)
