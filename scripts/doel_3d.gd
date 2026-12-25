@@ -40,7 +40,7 @@ func start(s: Spel) -> void:
 
 func _process(_dt: float) -> void:
 	var s := spel.missies.stap() if spel else {}
-	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai") or s.has("wijs") or spel.missies.nood.totaal > 0:
+	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai") or s.has("wijs") or s.has("rit") or spel.missies.boef or spel.missies.nood.totaal > 0:
 		_werk_bij()                    # dit doel verandert steeds
 
 
@@ -52,6 +52,8 @@ func _werk_bij() -> void:
 		visible = false                # je bent er: anders zie je het vuur of je maat niet
 	if visible:
 		var r: float = (3.0 if s.has("aai") or not (s.has("doel") or s.has("doelen")) else s.get("straal", 6.0)) * 0.6
+		if spel.missies.boef:
+			r = 0.35
 		scale = Vector3(r, 1.0, r)
 		var h := spel.terrein.hoogte(p) if spel.terrein.is_klaar(p) else spel.terrein.bereken(p.x, p.y)
-		position = Vector3(p.x, maxf(s.get("boven", 0.0), h) + 14.5, p.y)
+		position = Vector3(p.x, maxf(s.get("boven", 0.0), h) + 14.5 + (3.0 if spel.missies.boef else 0.0), p.y)      # boven zijn hoofd

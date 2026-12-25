@@ -34,6 +34,9 @@ extends RefCounted
 ##   blus      [Vector2, ...]: vuurtjes; langzaam erlangs rijden met de brandweerauto (zie Noodklus)
 ##   patient   Vector2: daar ligt iemand; stop ernaast, dan haalt de dokter hem op
 ##   vuilnis   [Vector2, ...]: hier liggen zakken; stop ernaast, dan gooit je maat ze erin
+##   boef      Vector2: daar begint een boef te rennen (INF = hij springt uit `wagen`). Klaar als je hem te voet pakt (zie Boef)
+##   op        bij een dienst: tekst als de tijd op is of als hij ontsnapt. `rit` = laatste stap van een rit, `begin` = eerste
+##   volg_kwijt  zoveel seconden mag je bij `volg` te ver weg zijn (standaard 6)
 ##   sirene    true: de sirene gaat aan (het doel, de vuurtjes enz. vragen ook een `soort`)
 ##
 ##   punt      true: tussenpunt. Gaat het later mis, dan kun je vanaf hier verder (via de telefoon)
@@ -65,7 +68,7 @@ class Missie:
 	var wie := ""
 	var na := ""
 	var heel_team := false
-	var dienst: Ambulancedienst      ## een dienst gaat door tot je stopt; hij maakt zelf steeds nieuwe stappen
+	var dienst: Werkdienst      ## een dienst gaat door tot je stopt; hij maakt zelf steeds nieuwe stappen
 
 signal veranderd                    ## andere stap, begonnen of gestopt
 
@@ -79,6 +82,7 @@ var botsingen := 0
 var gewacht := 0.0
 var route := PackedVector2Array()   ## weg naar het doel, voor de kaart
 var wagen: Doelwit                  ## de auto waar het om draait, of null
+var boef: Boef                      ## rent te voet weg, of null
 var dieren: Array = []              ## de dieren van deze stap die je nog moet aaien
 var nood: Noodklus                  ## vuurtjes, patiënt en vuilniszakken van deze stap
 var over: Array = []                ## nog te bezoeken `doelen`
@@ -349,6 +353,10 @@ func wijs() -> Vector2:
 	if wagen and (s.has("ram") or s.has("volg") or s.has("schaduw")):
 		return wagen.auto.pos
 	var p := _spel.speler_pos()
+	if boef:
+		return boef.v.pos
+	if s.has("rit") and not in_goede_auto() and _spel.auto.soort == s.soort:
+		return _spel.auto.pos                      # eerst terug naar je wagen
 	if nood.nog() > 0 and in_goede_auto():
 		return nood.wijs(p)
 	if s.has("aai") and not dieren.is_empty() and p.distance_to(s.doel) < 40.0:
@@ -456,6 +464,11 @@ func _begin_stap() -> void:
 		_spel.klimaat.uur = s.uur
 	if s.has("weer"):
 		_spel.klimaat.zet_weer(s.weer)
+	_boef_weg()
+	if s.has("boef"):
+		_zet_boef(s.boef)
+	if s.has("begin"):
+		_wagen_weg()
 	if s.has("wagen"):
 		_wagen_weg()
 		wagen = Doelwit.new(_spel, s.wagen)
@@ -468,6 +481,29 @@ func _begin_stap() -> void:
 	route = PackedVector2Array()
 	_route_tijd = 0.0
 	veranderd.emit()
+
+
+## Is dit de boef die je nu moet pakken?
+func is_boef(v: Voetganger) -> bool:
+	return boef != null and boef.v == v
+
+
+func _zet_boef(p: Vector2) -> void:
+	if p == Vector2.INF and wagen:                 # hij springt uit de vluchtauto
+		var a := wagen.auto
+		if wagen.rijdt():
+			_spel.verkeer._laat_los(wagen.bestuurder)
+			_spel.verkeer.bestuurders.erase(wagen.bestuurder)
+		a.snelheid = 0.0
+		var kant := a.rechts() * (a.breedte * 0.5 + 0.8)
+		p = a.pos + (kant if (a.pos + kant).distance_to(_spel.speler_pos()) > (a.pos - kant).distance_to(_spel.speler_pos()) else -kant)
+	boef = Boef.new(_spel, p)
+
+
+func _boef_weg() -> void:
+	if boef:
+		boef.laat_los()
+		boef = null
 
 
 func _wagen_weg() -> void:
@@ -497,6 +533,7 @@ func _zet_dieren(s: Dictionary) -> void:
 
 func stop() -> void:
 	nood.ruim_op()
+	_boef_weg()
 	_wagen_weg()
 	_dieren_weg()
 	if actief and actief.heel_team:
@@ -585,6 +622,10 @@ func tik(dt: float) -> void:
 			return
 		if (s.has("ram") or s.has("volg") or s.has("schaduw")) and not _tik_wagen(s, dt):
 			return
+	if boef and not boef.tik(dt):
+		if boef.ontsnapt():
+			_fout("hij is ontsnapt", s.get("op", ""))
+		return
 	if nood.totaal > 0:
 		nood.tik(dt)
 		if nood.nog() > 0:
@@ -662,17 +703,17 @@ func _tik_wagen(s: Dictionary, dt: float) -> bool:
 			wagen.bestuurder.aangekomen = true     # hij geeft het op
 			return true
 	elif not wagen.rijdt():
-		mislukt("hij is gestopt")
+		_fout("hij is gestopt", s.get("op", ""))
 		return false
 	if wagen.aangekomen():
 		if s.get("schaduw", false):
 			return true
-		mislukt("hij is ontsnapt")
+		_fout("hij is ontsnapt", s.get("op", ""))
 		return false
 	var ver: float = s.get("volg_max", 220.0 if s.has("ram") else 90.0 if s.has("schaduw") else 60.0)
 	_kwijt = _kwijt + dt if d > ver else 0.0
-	if _kwijt > 6.0:                               # even te ver mag: hij rijdt eerst van je weg
-		mislukt("je bent hem kwijt")
+	if _kwijt > s.get("volg_kwijt", 6.0):                               # even te ver mag: hij rijdt eerst van je weg
+		_fout("je bent hem kwijt", s.get("op", ""))
 		return false
 	if s.get("schaduw", false):
 		_dichtbij = _dichtbij + dt if d < s.get("volg_min", 12.0) else maxf(0.0, _dichtbij - dt * 0.5)
@@ -708,6 +749,8 @@ func tekst() -> String:
 		t += "  (%d van %d)" % [s.doelen.size() - over.size(), s.doelen.size()]
 	if s.has("aai"):
 		t += "  (%d van %d)" % [s.aai - dieren.size(), s.aai]
+	if boef and boef.kwijt > 1.0:
+		t += "\nJe raakt hem kwijt!"
 	if wagen:
 		if s.has("ram"):
 			t += "  (%d van %d keer geraakt)" % [wagen.raak, s.ram]

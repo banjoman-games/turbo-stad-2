@@ -19,7 +19,7 @@ func _process(_dt: float) -> void:
 
 
 func _draw() -> void:
-	var r: float = spel.missies.stap().get("straal", 6.0) * 0.6 * Wereld2D.PX
+	var r: float = (1.6 if spel.missies.boef else spel.missies.stap().get("straal", 6.0) * 0.6) * Wereld2D.PX
 	var klop := 1.0 + 0.1 * sin(Time.get_ticks_msec() * 0.006)
 	draw_circle(Vector2.ZERO, r, Color(1.0, 0.8, 0.1, 0.25))
 	draw_arc(Vector2.ZERO, r * klop, 0.0, TAU, 32, Color(1.0, 0.8, 0.1), 5.0)

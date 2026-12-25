@@ -64,6 +64,7 @@ var gevangenis: Gevangenis
 var boeren: Boeren
 var hulp: Hulpdiensten            ## ambulance, brandweer en vuilniswagen
 var ambulancedienst: Ambulancedienst
+var politiedienst: Politiedienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -121,6 +122,7 @@ func _init() -> void:
 	_zoek_leenplekken()
 	_zoek_bureauplek()
 	ambulancedienst = Ambulancedienst.new(self)
+	politiedienst = Politiedienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 
 
@@ -540,6 +542,7 @@ func bewaar() -> Dictionary:
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"ambulance_record": ambulancedienst.record,
+		"politie_record": politiedienst.record,
 		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
@@ -611,6 +614,7 @@ func begin(d: Dictionary) -> void:
 	kraak.herstel()
 	missies.verder = {}
 	ambulancedienst.record = int(d.get("ambulance_record", 0))
+	politiedienst.record = int(d.get("politie_record", 0))
 	var punten: Dictionary = d.get("missiepunt", {})
 	for id: String in punten:
 		missies.verder[id] = int(punten[id])
@@ -695,9 +699,12 @@ func instap_auto() -> Auto:
 		var d := _van_auto_af(a, speler.pos).length()
 		if a.vaart:
 			d -= 2.5                               # vanaf het strand een klein stukje waden
-		if d < beste_d and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
-			beste = a
-			beste_d = d
+		if d < INSTAP_AFSTAND and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
+			if a == auto and missies.actief and a.soort == missies.stap().get("soort", -1):
+				d -= 10.0                              # je eigen wagen van de missie gaat voor
+			if d < beste_d:
+				beste = a
+				beste_d = d
 	return beste
 
 
@@ -784,6 +791,8 @@ func wissel_in_uit() -> void:
 		if politie.sterren() > 0:
 			melding.emit("Daar naar binnen? Met al die sterren?")
 		else:
+			if politiedienst.bezig():
+				missies.stop()
 			binnen.ga_bureau()
 	elif te_voet:
 		var a := instap_auto()

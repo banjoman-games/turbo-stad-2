@@ -280,6 +280,8 @@ func doe() -> void:
 			_verzorg()
 		"dienst":
 			_spel.ambulancedienst.begin()
+		"politiedienst":
+			_spel.politiedienst.begin()
 		_:
 			_spel.melding.emit(p.actie)
 			_spel.geluid.emit("klik", _spel.speler.pos, 0.6)
@@ -701,11 +703,12 @@ func _maak_bureau() -> void:
 	_blok(Vector2(5.7, 1.2), Vector2(0.45, 0.4), 1.5, Color(0.2, 0.2, 0.24), 1.12)
 	_ton(Vector2(3.6, 1.2), 0.22, 1.32, Color(0.9, 0.9, 0.85), 1.12)                                   # koffie
 	var snor := _mens(Vector2(4.6, 0.2), PI * 0.5, ["Zzzz... nog vijf minuutjes, mam...", "Zzz... handen omhoog... zzz..."] if slaapt \
-			else ["Goedemiddag! Komt u iets aangeven?", "Wie heeft mijn donut opgegeten? WIE?", "Ik hou jou in de gaten. Met mijn snor."], Color(0.12, 0.2, 0.42))
+			else ["Goedemiddag! Komt u iets aangeven?", "Wie heeft mijn donut opgegeten? WIE?", "Ik hou jou in de gaten. Met mijn snor.", "Ik zoek nog een agent. Kun jij hard rennen?"], Color(0.12, 0.2, 0.42))
 	snor.pop.haar = Color(0.35, 0.2, 0.1)
 	snor.pop.extra = "baard"
 	if not g.zit:
 		_punt(Vector2(4.6, 2.3), "iets aangeven", ["Inspecteur Snor: \"Uw kat zit in de boom? Dan is hij dus niet weg.\"", "Inspecteur Snor: \"Gestolen fiets? Welke kleur? Dan rijd ik er misschien op.\""][_rng.randi() % 2])
+		_punt(Vector2(1.6, 1.4), "politiedienst draaien", "politiedienst")
 	# Prikbord, bankje en donuts
 	_blok(Vector2(7.42, 3.6), Vector2(0.1, 2.4), 2.2, Color(0.7, 0.52, 0.32), 1.0).botst = false
 	_bord("GEZOCHT\nTurbo Tim\n(snel)", Vector2(7.36, 3.6), 1.6, 0.24, Color(1.0, 0.95, 0.8), PI)

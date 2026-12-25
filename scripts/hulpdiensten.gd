@@ -386,7 +386,7 @@ func _gedaan(k: Klus, wat: String) -> void:
 
 ## Je hebt iemand omver gereden (Voetgangers). Blijft hij liggen tot de ambulance er is?
 func omver(v: Voetganger, hard: float) -> void:
-	if hard < 6.0 or v.erf or v.staat != Voetganger.Staat.LIGT:
+	if hard < 6.0 or v.erf or _spel.missies.is_boef(v) or v.staat != Voetganger.Staat.LIGT:
 		return
 	if roep(Auto.Soort.AMBULANCE, v.pos + v.worp * 0.4, v):
 		v.tijd = OPGEVEN + 20.0

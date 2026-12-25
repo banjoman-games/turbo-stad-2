@@ -255,6 +255,12 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		Voetganger.Staat.HULP:
 			_spel.hulp.werk(v, dt)
 			controle = controle or _teller % 2 == 0
+		Voetganger.Staat.BOEF:
+			if _spel.missies.is_boef(v):
+				_spel.missies.boef.ren(dt)
+			else:
+				v.staat = Voetganger.Staat.LOOPT
+			controle = controle or _teller % 2 == 0
 		Voetganger.Staat.WACHT:
 			v.tik_richting(dt, Vector2.ZERO, false)
 		Voetganger.Staat.INSTAP:
@@ -293,7 +299,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		v.hoogte = lerpf(v.hoogte, v.grond, 0.25)
 
 	# Loopt de speler tegen hem aan, dan stapt hij opzij.
-	if _spel.te_voet and not v.staat in [Voetganger.Staat.LIGT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
+	if _spel.te_voet and not v.staat in [Voetganger.Staat.LIGT, Voetganger.Staat.BOEF, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
 		var weg := v.pos - _spel.speler.pos
 		var d := weg.length()
 		if d < 0.75 and absf(v.hoogte - _spel.speler.hoogte) < 1.5:

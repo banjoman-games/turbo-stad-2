@@ -79,6 +79,9 @@ func wis() -> void:
 func misdaad(ernst: float, altijd_gezien := false) -> void:
 	if not _spel.botsen or not _spel.bediening:
 		return
+	if _spel.politiedienst.bezig():                # je bent nu zelf agent
+		_spel.politiedienst.boete()
+		return
 	if not altijd_gezien and not _is_getuige():
 		return
 	var oud := sterren()
