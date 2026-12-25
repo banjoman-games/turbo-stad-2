@@ -9,7 +9,8 @@ const MAX_VUREN := 5
 
 var spel: Spel
 var _zakken := MultiMeshInstance3D.new()
-var _water := CPUParticles3D.new()
+var _water: CPUParticles3D
+var _straal: CPUParticles3D          ## uit de slang van de speler (Dienst)
 var _helmen := MultiMeshInstance3D.new()
 var _vlam: CPUParticles3D            ## uit de motorkap van jouw auto
 var _vuren: Array[CPUParticles3D] = []   ## van een missie, elk op een hoopje rommel
@@ -44,26 +45,13 @@ func start(s: Spel) -> void:
 	_helmen.multimesh = MultiMesh.new()
 	_helmen.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_helmen.multimesh.mesh = helm
-	_helmen.multimesh.instance_count = 8
+	_helmen.multimesh.instance_count = 10
 	_helmen.multimesh.visible_instance_count = 0
 	_helmen.custom_aabb = _zakken.custom_aabb
 	add_child(_helmen)
 
-	var druppel := BoxMesh.new()
-	druppel.size = Vector3(0.16, 0.16, 0.16)
-	druppel.material = _effen(Color(0.62, 0.85, 1.0))
-	_water.mesh = druppel
-	_water.amount = 70
-	_water.lifetime = DUUR
-	_water.spread = 2.5
-	_water.gravity = Vector3(0, -VAL, 0)
-	_water.scale_amount_min = 0.5
-	_water.scale_amount_max = 1.3
-
-	_water.emitting = false
-	_water.local_coords = false
-	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_water)
+	_water = _maak_water()
+	_straal = _maak_water()
 	_vlam = _maak_vlam()
 	var rommel := CylinderMesh.new()
 	rommel.top_radius = 0.35
@@ -84,6 +72,25 @@ func start(s: Spel) -> void:
 		hoop.visible = false
 		add_child(hoop)
 		_hopen.append(hoop)
+
+
+func _maak_water() -> CPUParticles3D:
+	var w := CPUParticles3D.new()
+	var druppel := BoxMesh.new()
+	druppel.size = Vector3(0.16, 0.16, 0.16)
+	druppel.material = _effen(Color(0.62, 0.85, 1.0))
+	w.mesh = druppel
+	w.amount = 70
+	w.lifetime = DUUR
+	w.spread = 2.5
+	w.gravity = Vector3(0, -VAL, 0)
+	w.scale_amount_min = 0.5
+	w.scale_amount_max = 1.3
+	w.emitting = false
+	w.local_coords = false
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(w)
+	return w
 
 
 func _maak_vlam() -> CPUParticles3D:
@@ -148,20 +155,19 @@ func _process(_dt: float) -> void:
 
 	n = 0
 	for v: Voetganger in h.met_helm():
-		if n < 8:
+		if n < 9:
 			var draai := Basis(Vector3.UP, -v.hoek).scaled(Vector3.ONE * v.maat)
 			_helmen.multimesh.set_instance_transform(n, Transform3D(draai, Vector3(v.pos.x, v.hoogte, v.pos.y) + draai * Vector3(-0.02, 1.68, 0.0)))
 			n += 1
+	if h.dienst.helm():
+		var s := spel.speler
+		var draai := Basis(Vector3.UP, -s.hoek).scaled(s.vorm)
+		_helmen.multimesh.set_instance_transform(n, Transform3D(draai.scaled_local(Vector3(1.1, 1.1, 1.1)), Vector3(s.pos.x, s.hoogte, s.pos.y) + draai * Vector3(-0.02, 1.7, 0.0)))
+		n += 1
 	_helmen.multimesh.visible_instance_count = n
 
-	_water.emitting = not h.water.is_empty()
-	if _water.emitting:
-		var weg: Vector3 = h.water[1] - h.water[0]
-		var v := weg / DUUR + Vector3(0, VAL * DUUR * 0.5, 0)      # zo komt de straal precies op de auto uit
-		_water.position = h.water[0]
-		_water.direction = v.normalized()
-		_water.initial_velocity_min = v.length() * 0.96
-		_water.initial_velocity_max = v.length() * 1.04
+	_spuit(_water, h.water)
+	_spuit(_straal, h.dienst.straal)
 
 	var vuren := spel.missies.nood.vuren + h.vuren
 	for i in MAX_VUREN:
@@ -179,3 +185,14 @@ func _process(_dt: float) -> void:
 	if _vlam.emitting:
 		var p := a.pos + a.vooruit() * a.lengte * 0.33
 		_vlam.position = Vector3(p.x, a.hoogte + 0.95, p.y)
+
+
+func _spuit(w: CPUParticles3D, lijn: Array) -> void:
+	w.emitting = not lijn.is_empty()
+	if w.emitting:
+		var weg: Vector3 = lijn[1] - lijn[0]
+		var v := weg / DUUR + Vector3(0, VAL * DUUR * 0.5, 0)      # zo komt de straal precies op het vuur uit
+		w.position = lijn[0]
+		w.direction = v.normalized()
+		w.initial_velocity_min = v.length() * 0.96
+		w.initial_velocity_max = v.length() * 1.04

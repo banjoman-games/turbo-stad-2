@@ -91,7 +91,7 @@ func _spullen(hal: Rect2) -> void:
 	_doos(d)
 
 
-## De verdieping: bakstenen muren met ramen, en binnen drie bedden met lampjes, een kleed en een tafel.
+## De verdieping: bakstenen muren met ramen, en binnen vier bedden (het gele is voor de speler) met lampjes, een kleed en een tafel.
 func _slaapkamer() -> void:
 	var b := Kazerne.BOVEN
 	var m := b.get_center()
@@ -130,7 +130,7 @@ func _slaapkamer() -> void:
 			d.append(_plak(stuk, v, v + 0.015, hout))
 	d.append(_plak(Rect2(-3.6, -7.6, 4.6, 1.9), v, v + 0.03, Color(0.7, 0.2, 0.16)))
 	d.append(_plak(Rect2(-3.35, -7.35, 4.1, 1.4), v, v + 0.036, Color(0.86, 0.72, 0.4)))
-	var dekens := [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.7), Color(0.25, 0.55, 0.35)]
+	var dekens := [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.7), Color(0.25, 0.55, 0.35), Color(0.95, 0.75, 0.15)]
 	for i in Kazerne.BEDDEN.size():
 		var x := Kazerne.BEDDEN[i]
 		d.append([Vector3(x, v + 0.2, -9.3), Vector3(1.1, 0.4, 2.1), hout.darkened(0.3)])

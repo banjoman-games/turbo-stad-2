@@ -110,7 +110,7 @@ func start(s: Spel) -> void:
 
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"
-	_speler_node.draw.connect(func(): Voetgangers2D.teken(_speler_node, spel.speler, Vector2.ZERO, 0.0))
+	_speler_node.draw.connect(func(): _teken_speler())
 	add_child(_speler_node)
 
 	# Boomkruinen komen over de auto heen; hun schaduwen eronder.
@@ -202,6 +202,14 @@ func _process(dt: float) -> void:
 	_mensen.bereik = _grond.bereik + 5.0
 	_natuur.bereik = _grond.bereik
 	_natuur.zet_auto(spel.speler_pos())
+
+
+func _teken_speler() -> void:
+	var slaapt := spel.speler.slaapt
+	Voetgangers2D.teken(_speler_node, spel.speler, Vector2(-9.5, 0.0) if slaapt else Vector2.ZERO, 0.0, slaapt)
+	if spel.hulp.dienst.helm():
+		_speler_node.draw_circle(Vector2.ZERO, 2.9, Color(0.85, 0.14, 0.08))
+		_speler_node.draw_line(Vector2(-2.6, 0.0), Vector2(2.6, 0.0), Color(0.98, 0.85, 0.3), 1.0)
 
 
 func _naam_op_dak(tekst: String, plek: Vector2, grootte: int, kleur: Color) -> void:

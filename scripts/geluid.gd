@@ -93,9 +93,9 @@ func _zet(naam: String, doel: float, dt: float, toon := 1.0) -> void:
 func _process(dt: float) -> void:
 	if spel == null:
 		return
-	var a := spel.bus.auto if spel.bus else spel.auto      # in de bus hoor je de motor van de bus
+	var a := spel.bus.auto if spel.bus else spel.meerit if spel.meerit else spel.auto      # in de bus hoor je de motor van de bus
 	var speel := spel.bediening and spel.gepakt_tijd <= 0.0
-	var rijdt := speel and (not spel.te_voet or spel.bus != null)
+	var rijdt := speel and (not spel.te_voet or spel.bus != null or spel.meerit != null)
 	var v := absf(a.snelheid)
 
 	# Motor: de toon loopt per versnelling op en zakt bij het schakelen weer terug.

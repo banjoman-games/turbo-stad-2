@@ -158,12 +158,12 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst())
+	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.hulp.dienst.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
 	# Al een tijdje niets te doen? Dan komt er een berichtje binnen.
-	if spel.missies.actief or spel.politie.sterren() > 0 or not spel.bediening:
+	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.politie.sterren() > 0 or not spel.bediening:
 		_sms_tijd = 45.0
 	else:
 		_sms_tijd -= dt
@@ -208,6 +208,8 @@ func _process(dt: float) -> void:
 			tekst = "Klimmen!   (blijf lopen)"
 		elif spel.gevangenis.zit:
 			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (%s)" % Winkels.euro(spel.gevangenis.borg())
+		elif spel.hulp.dienst.hint() != "":
+			tekst = spel.hulp.dienst.hint()
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]

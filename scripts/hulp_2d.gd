@@ -37,9 +37,11 @@ func _draw() -> void:
 	for v in spel.missies.nood.vuren + spel.hulp.vuren:
 		draw_circle(v.pos * PX, 7.5, Color(0.13, 0.14, 0.17))
 		_vlammen(v.pos * PX, 0.7 + v.kracht, t)
-	if spel.hulp.water.size() == 2:
-		var van := Vector2(spel.hulp.water[0].x, spel.hulp.water[0].z) * PX
-		var naar := Vector2(spel.hulp.water[1].x, spel.hulp.water[1].z) * PX
+	for lijn: Array in [spel.hulp.water, spel.hulp.dienst.straal]:
+		if lijn.is_empty():
+			continue
+		var van := Vector2(lijn[0].x, lijn[0].z) * PX
+		var naar := Vector2(lijn[1].x, lijn[1].z) * PX
 		var opzij := (naar - van).normalized().orthogonal()
 		for i in 26:
 			var u := fposmod(i / 26.0 + t * 1.3, 1.0)

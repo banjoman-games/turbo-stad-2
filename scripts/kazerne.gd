@@ -26,7 +26,8 @@ const LADDERGAT := Rect2(2.0, -6.44, 1.2, 1.24)
 const KAST := Rect2(2.1, -7.2, 1.0, 0.62)     ## achter de ladder: van die kant kun je er niet op
 const KAST_HOOG := 2.2
 const GLIJ := 4.5                    ## m/s langs de paal
-const BEDDEN: Array[float] = [-3.3, -1.3, 0.7]
+const BEDDEN: Array[float] = [-3.3, -1.3, 0.7, 2.7]
+const MIJN_BED := 3                  ## dat is voor de speler (Dienst)
 const BAKSTEEN := Color(0.62, 0.27, 0.2)
 
 class Roldeur:

@@ -237,3 +237,6 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten terwijl er in Firefox een video speelde: 46-66 / 49-50 / 21-25, 2D 58-64 FPS; de vorige versie op hetzelfde moment 44-64 / 34-51 / 12-23 / 39-60. Dus niet trager; met een rustige laptop nog een keer meten.
 48. (klaar) Het beeld schudt bij harde klappen (vanaf ongeveer 20 km/u), harde landingen en als je pijn hebt, in 3D en 2D. Harder = meer. Uit te zetten bij Instellingen ("Beeld schudt").
     - Gemeten (stap 47 en 48 samen, rustige laptop): 79 / 64 / 31, 2D 77 FPS, 199-212 MB.
+49. (klaar) Zelf brandweer spelen: klim in de kazerne (K op de kaart) naar de slaapkamer en druk op E bij het gele bed. Je slaapt tot de bel gaat, glijdt langs de paal, springt in de wagen (hij wacht 45 s) en rijdt mee naar een brand met vier vuurtjes. Kijk naar het vuur om te spuiten; de slang komt tot 35 m van de wagen. Loon € 7.500, plus € 2.500 als je binnen 25 s in de wagen zit. Daarna rijd je mee terug, of je loopt weg.
+    - Getest: 14 diensten met elke keer een andere brand; de rit duurt 21 tot 48 s. Niet tijdens een missie of met sterren.
+    - Gemeten: 79 / 64 / 32, 2D 78 FPS, 200-213 MB.

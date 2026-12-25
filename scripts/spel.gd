@@ -53,6 +53,7 @@ var politie: Politie
 var spoor: Spoor
 var trein: Spoor.Trein = null      ## hier zit de speler in (te_voet blijft dan true)
 var bus: Verkeer.Bestuurder = null ## of in deze bus van lijn 1
+var meerit: Auto = null            ## of in deze brandweerwagen (Dienst)
 var klimaat := Klimaat.new()
 var winkels: Winkels
 var missies: Missies
@@ -250,7 +251,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null:
+	elif te_voet and bus == null and meerit == null and not speler.slaapt:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	voetgangers.tik(dt)
@@ -266,6 +267,10 @@ func _physics_process(dt: float) -> void:
 	buslijn.tik(dt)
 	if bus:
 		_tik_busrit()
+	if meerit:
+		speler.pos = meerit.pos
+		speler.hoogte = meerit.hoogte
+		speler.hoek = meerit.hoek
 	if gepakt_tijd <= 0.0:
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
@@ -346,6 +351,8 @@ func zet_neer(p: Vector2, hoek: float) -> void:
 	_auto_aan_de_grond()
 	trein = null
 	bus = null
+	meerit = null
+	speler.slaapt = false
 	te_voet = true
 	speler.pos = p
 	speler.hoogte = grond_onder(p, 300.0)
@@ -391,6 +398,7 @@ func reis(land: int) -> void:
 	binnen.uit()
 	_auto_aan_de_grond()
 	bus = null
+	meerit = null
 	te_voet = true
 	speler.pos = VerreLanden.aankomst(land)
 	speler.hoogte = terrein.hoogte(speler.pos)
@@ -515,6 +523,9 @@ func bewaar() -> Dictionary:
 	if bus:                        # of bij de volgende halte
 		var h := buslijn.volgende_halte(bus)
 		voeten = Vector3(h.pos.x, h.pos.y, terrein.hoogte(h.pos))
+	if meerit:                     # of voor de deur van de kazerne
+		var k := Kazerne.plek(Vector2(-7.0, 9.5))
+		voeten = Vector3(k.x, k.y, terrein.hoogte(k) + 0.5)
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -733,6 +744,8 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
+	if hulp.dienst.doe():
+		return
 	if te_voet and speler.in_lucht:
 		gadgets.open_parachute()
 		return
@@ -827,9 +840,9 @@ func _verlaat_trein() -> void:
 
 # ---------------------------------------------------------------- de bus
 
-## Zit de speler als passagier in de trein of de bus?
+## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null
+	return trein != null or bus != null or meerit != null
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
@@ -874,8 +887,13 @@ func _verlaat_bus() -> void:
 
 
 func _zet_naast_bus() -> void:
-	var a := bus.auto
+	zet_naast(bus.auto)
+
+
+## Een passagier stapt uit, naast deze auto.
+func zet_naast(a: Auto) -> void:
 	bus = null
+	meerit = null
 	geluid.emit("deur", a.pos, 0.7)
 	for r: float in [1.0, 1.8, 2.6]:
 		for kant: float in [1.0, -1.0]:              # rechts is de stoep

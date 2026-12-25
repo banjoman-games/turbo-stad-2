@@ -96,7 +96,9 @@ func _process(dt: float) -> void:
 		var kant := 1.0 if i == 0 else -1.0
 		_benen[i].rotation.z = zwaai * kant
 		_armen[i].rotation.z = 2.7 if pop.parachute or pop.glijdt else -zwaai * kant       # hangen aan de touwen
-	if _plat > 0.0:
+	if pop.slaapt:
+		rotation.z = PI * 0.5
+	elif _plat > 0.0:
 		_zwem()
 	elif pop.klimt:
 		_klim()

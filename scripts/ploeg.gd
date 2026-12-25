@@ -23,7 +23,7 @@ const EERSTE_BED := 17
 ## Wat je op een punt kunt doen: punt -> [kant op kijken, wat hij zegt]
 const WERK := {
 	0: [Vector2.UP, ["Wie heeft mijn helm op?", "Deze laarzen ruiken naar soep."]],
-	1: [Vector2.UP, ["Jas netjes ophangen, hoor.", "Er zit een boterham in mijn helm!"]],
+	1: [Vector2.UP, ["Jas netjes ophangen, hoor.", "Er zit een boterham in mijn helm!", "Het gele bed boven is voor jou!"]],
 	2: [Vector2.UP, ["Ik durf niet van die paal.", "Paal gepoetst. Extra glad!"]],
 	5: [Vector2.RIGHT, ["Slang oprollen, slang uitrollen...", "Deze slang heeft een knoop."]],
 	6: [Vector2.RIGHT, ["Glimmen moet hij!", "Nog een keertje wassen."]],
@@ -267,6 +267,8 @@ func tik(dt: float) -> void:
 		Staat.DEUR:
 			if not _wagen_staat_er():
 				_terug_binnen()
+			elif _spel.hulp.dienst.wacht_op_jou():
+				pass                                       # de speler doet mee en is nog onderweg
 			elif _spel.gebouwen.kazerne.deuren[0].open > 0.95 or _tijd > 5.0:
 				_vertrek()
 		Staat.WEG, Staat.TERUG:
@@ -417,7 +419,7 @@ func _steek_in(dt: float) -> void:
 func _staat_in_de_weg() -> bool:
 	for d: float in [2.0, 4.0, 5.2]:
 		var q := wagen.pos - wagen.vooruit() * d
-		if _spel.te_voet and _spel.speler.pos.distance_to(q) < 1.8 and absf(_spel.speler.hoogte - wagen.hoogte) < 3.0:
+		if _spel.te_voet and not _spel.reist() and _spel.speler.pos.distance_to(q) < 1.8 and absf(_spel.speler.hoogte - wagen.hoogte) < 3.0:
 			return true
 		for a in _spel.wagenpark.rond(q, 6.0):
 			if _negeer > 0.0 and _spel.verkeer.van(a):     # die wacht op ons en wij op hem: voorzichtig door
@@ -559,7 +561,7 @@ func _uit_de_weg(m: Man) -> void:
 			v.pos += a.rechts() * 0.1
 		elif d < 0.4:
 			v.pos += weg / d * (0.4 - d)
-	if _spel.te_voet:
+	if _spel.te_voet and not _spel.reist():
 		var weg := v.pos - _spel.speler.pos
 		var d := weg.length()
 		if d < 0.75 and d > 0.001 and absf(_spel.speler.hoogte - v.hoogte) < 1.5:

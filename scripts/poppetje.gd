@@ -12,6 +12,7 @@ var hoogte := 0.0
 var vz := 0.0
 var in_lucht := false
 var springt := false            ## zelf gesprongen: dan kun je in de lucht nog sturen
+var slaapt := false             ## ligt op zijn rug in bed (Dienst)
 var glijdt := false             ## langs de paal van de kazerne
 var hoek := 0.0
 var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)

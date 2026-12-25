@@ -121,6 +121,10 @@ func _teken() -> void:
 	for w in spel.winkels.winkels:
 		if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:
 			teken_letter(_tekens, _plek(w.pos), w.letter, w.kleur)
+	for v in spel.hulp.dienst.vuren:                # de brand van jouw dienst
+		if spel.hulp.dienst.staat > Dienst.Staat.SLAAP:
+			_tekens.draw_circle(_plek(v.pos, true), 5.0, Color(1.0, 0.85, 0.3))
+			_tekens.draw_circle(_plek(v.pos, true), 3.5, Color(0.95, 0.35, 0.05))
 	for w in spel.politie.wagens:
 		_tekens.draw_circle(_plek(w.auto.pos, true), 5.0, Color.WHITE)
 		_tekens.draw_circle(_plek(w.auto.pos, true), 4.0, Color(0.15, 0.3, 1.0))

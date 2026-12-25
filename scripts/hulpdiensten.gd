@@ -49,6 +49,7 @@ class Ronde:                         ## van één vuilniswagen
 
 var inzetten: Array[Inzet] = []
 var zakken: Array[Zak] = []
+var dienst: Dienst                   ## de speler doet zelf mee
 var ploeg: Ploeg                     ## de brandweermannen van de kazerne
 var vuren: Array[Noodklus.Vuur] = [] ## af en toe brandt er zomaar iets in de stad
 var _vuur_tijd := 70.0               ## tot het volgende brandje, of tot het vanzelf uitgaat
@@ -68,6 +69,7 @@ func _init(spel: Spel) -> void:
 	_spel = spel
 	_rng.seed = 112
 	ploeg = Ploeg.new(spel)
+	dienst = Dienst.new(spel)
 
 
 func nieuw(soort: int) -> Auto:
@@ -120,6 +122,7 @@ func opnieuw() -> void:
 	vuren.clear()
 	_vuur_tijd = 70.0
 	ploeg.opnieuw()
+	dienst.opnieuw()
 
 
 func tik(dt: float) -> void:
@@ -128,6 +131,7 @@ func tik(dt: float) -> void:
 		water = []
 	_kijk_brand(dt)
 	_tik_brandjes(dt)
+	dienst.tik(dt)
 	ploeg.tik(dt)
 	for i in inzetten.duplicate():
 		_tik_inzet(i, dt)
@@ -214,7 +218,7 @@ func _tik_inzet(i: Inzet, dt: float) -> void:
 		_einde(i)
 		return
 	if i.klus:
-		if i.klus.klaar and i.erbij.all(func(k): return k.klaar):
+		if i.klus.klaar and i.erbij.all(func(k): return k.klaar) and not dienst.houdt_vast(i):
 			_klaar(i)
 		return
 	if i.vuur and not vuren.has(i.vuur):               # jij was ze voor
@@ -223,7 +227,7 @@ func _tik_inzet(i: Inzet, dt: float) -> void:
 	if i.b.aangekomen or (i.b.wacht > 1.5 and i.auto.pos.distance_to(i.doel) < 18.0):
 		i.b.aangekomen = true
 		_begin_werk(i)
-	elif i.tijd > OPGEVEN:
+	elif i.tijd > OPGEVEN * (3.0 if dienst.houdt_vast(i) else 1.0):
 		_klaar(i)
 
 
@@ -419,6 +423,8 @@ func _tik_brandjes(dt: float) -> void:
 		if v.kracht <= 0.0:
 			vuren.erase(v)
 			_spel.verdien(BRANDJE, "Zelf geblust!")
+	if dienst.bezig():
+		_vuur_tijd = maxf(_vuur_tijd, 30.0)            # nu even geen brandjes erbij
 	_vuur_tijd -= dt
 	if _vuur_tijd > 0.0:
 		return

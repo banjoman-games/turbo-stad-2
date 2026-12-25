@@ -289,7 +289,7 @@ func _process(dt: float) -> void:
 		_schaduwvlek.transform = Transform3D(Basis.from_scale(Vector3(0.45, 1, 0.4)) if a.tweewieler else Basis.IDENTITY, Vector3(0, 0.03, 0))
 
 	# Camera: draait rustig mee met de auto en hangt erachter en erboven, maar nooit in een heuvel.
-	_cam_hoek = lerp_angle(_cam_hoek, spel.speler.hoek if spel.te_voet else a.hoek, minf(1.0, dt * 4.0))
+	_cam_hoek = lerp_angle(_cam_hoek, spel.speler.hoek + (PI if spel.speler.slaapt else 0.0) if spel.te_voet else a.hoek, minf(1.0, dt * 4.0))
 	if camera_vast != Vector3.INF:
 		_camera.position = camera_vast
 		_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
@@ -299,8 +299,8 @@ func _process(dt: float) -> void:
 	# Te voet hangt de camera dichterbij en lager.
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
 	var zweeft := spel.te_voet and spel.speler.parachute
-	var normaal := 20.0 if spel.trein else 15.0 if spel.bus else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
-	var omhoog := 7.0 if spel.trein else 6.5 if spel.bus else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	var normaal := 20.0 if spel.trein else 15.0 if spel.bus or spel.meerit else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
+	var omhoog := 7.0 if spel.trein else 6.5 if spel.bus or spel.meerit else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
 	for i in range(2, int(normaal * 2.0) + 1):
@@ -309,6 +309,8 @@ func _process(dt: float) -> void:
 			afstand = maxf(i * 0.5 - 0.8, 1.0)
 			break
 	var kijk := Vector3(volg_pos.x, volg_hoogte + (1.4 if spel.te_voet else 1.0), volg_pos.y)
+	if spel.te_voet and spel.speler.slaapt:        # in bed: van het voeteneind naar het kussen kijken
+		kijk = Vector3(volg_pos.x - achteruit.x, volg_hoogte, volg_pos.y - achteruit.y)
 	var cam_xy := volg_pos + achteruit * afstand
 	var cam_y := maxf(volg_hoogte + omhoog * minf(1.0, afstand / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + (1.0 if spel.te_voet else 1.5))
 	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)

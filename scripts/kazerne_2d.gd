@@ -84,7 +84,7 @@ func _teken_boven() -> void:
 	boven.draw_rect(_px(Kazerne.BOVEN.grow(-Kazerne.MUUR)), Color(0.62, 0.45, 0.28))
 	boven.draw_rect(_px(Rect2(-3.6, -7.6, 4.6, 1.9)), Color(0.7, 0.2, 0.16))
 	boven.draw_rect(_px(Rect2(-3.35, -7.35, 4.1, 1.4)), Color(0.86, 0.72, 0.4))
-	var dekens := [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.7), Color(0.25, 0.55, 0.35)]
+	var dekens := [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.7), Color(0.25, 0.55, 0.35), Color(0.95, 0.75, 0.15)]
 	for i in Kazerne.BEDDEN.size():
 		var x := Kazerne.BEDDEN[i]
 		boven.draw_rect(_px(Rect2(x - 0.55, -10.35, 1.1, 2.1)), Color(0.9, 0.9, 0.88))
