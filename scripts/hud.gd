@@ -225,7 +225,7 @@ func _process(dt: float) -> void:
 		elif w:
 			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop, binnen kijken: %s (%s)" % [w.naam, Winkels.euro(w.prijs)]
 		elif spel.bij_ziekenhuis():
-			tekst = "E = ziekenhuis in"
+			tekst = "E = dienst stoppen, ziekenhuis in" if spel.ambulancedienst.bezig() else "E = ziekenhuis in"
 		elif spel.bij_bureau():
 			tekst = "E = politiebureau in"
 		elif a:

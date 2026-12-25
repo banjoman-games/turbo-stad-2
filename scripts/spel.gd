@@ -63,6 +63,7 @@ var team: Team
 var gevangenis: Gevangenis
 var boeren: Boeren
 var hulp: Hulpdiensten            ## ambulance, brandweer en vuilniswagen
+var ambulancedienst: Ambulancedienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -119,6 +120,7 @@ func _init() -> void:
 	_zoek_fietsplekken()
 	_zoek_leenplekken()
 	_zoek_bureauplek()
+	ambulancedienst = Ambulancedienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 
 
@@ -537,6 +539,7 @@ func bewaar() -> Dictionary:
 		"gadgets": gadgets.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
+		"ambulance_record": ambulancedienst.record,
 		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
@@ -607,6 +610,7 @@ func begin(d: Dictionary) -> void:
 	missies.stop()
 	kraak.herstel()
 	missies.verder = {}
+	ambulancedienst.record = int(d.get("ambulance_record", 0))
 	var punten: Dictionary = d.get("missiepunt", {})
 	for id: String in punten:
 		missies.verder[id] = int(punten[id])
@@ -773,6 +777,8 @@ func wissel_in_uit() -> void:
 		if politie.sterren() > 0:
 			melding.emit("Eerst de politie afschudden!")
 		else:
+			if ambulancedienst.bezig():        # klaar met werken
+				missies.stop()
 			binnen.ga(null)
 	elif bij_bureau():
 		if politie.sterren() > 0:

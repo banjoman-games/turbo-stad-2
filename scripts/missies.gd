@@ -65,6 +65,7 @@ class Missie:
 	var wie := ""
 	var na := ""
 	var heel_team := false
+	var dienst: Ambulancedienst      ## een dienst gaat door tot je stopt; hij maakt zelf steeds nieuwe stappen
 
 signal veranderd                    ## andere stap, begonnen of gestopt
 
@@ -502,21 +503,39 @@ func stop() -> void:
 		_spel.kraak.herstel()
 		_spel.kraak.uit_de_grot()
 		_spel.politie.hitte = 0.0                  # meteen verder kunnen vanaf het tussenpunt
+	var dienst := actief.dienst if actief else null
 	actief = null
 	tijd_over = 0.0
 	route = PackedVector2Array()
 	veranderd.emit()
+	if dienst:
+		dienst.afgelopen()
 
 
 func mislukt(waarom: String) -> void:
 	if actief:
 		var punt: int = verder.get(actief.id, 0)
-		_spel.melding.emit("Missie mislukt: " + waarom + ("\nJe kunt verder vanaf het laatste punt (T = telefoon)" if punt > 0 else ""))
+		_spel.melding.emit(("Dienst voorbij: " if actief.dienst else "Missie mislukt: ") + waarom + ("\nJe kunt verder vanaf het laatste punt (T = telefoon)" if punt > 0 else ""))
+		stop()
+
+
+## Bij een dienst is een fout niet meteen het einde: op naar de volgende patiënt.
+func _fout(waarom: String, bij_dienst: String) -> void:
+	if actief == null or actief.dienst == null:
+		mislukt(waarom)
+	elif actief.dienst.misser(bij_dienst):
+		actief.stappen.resize(nr + 1)
+		actief.dienst._nieuwe_rit()
+		nr += 1
+		_begin_stap()
+	else:
 		stop()
 
 
 func _stap_klaar() -> void:
 	var s := stap()
+	if actief.dienst:
+		actief.dienst.stap_klaar(s)
 	nr += 1
 	if nr < actief.stappen.size():
 		if s.has("klaar"):
@@ -546,7 +565,7 @@ func tik(dt: float) -> void:
 	if tijd_over > 0.0:
 		tijd_over -= dt
 		if tijd_over <= 0.0:
-			mislukt("de tijd is op")
+			_fout("de tijd is op", stap().get("op", ""))
 			return
 	var s := stap()
 	if wijs() != Vector2.INF:
@@ -719,7 +738,8 @@ func _bij_botsing(kracht: float) -> void:
 	if actief and _mag_botsen >= 0 and kracht > 4.0:
 		botsingen += 1
 		if botsingen > _mag_botsen:
-			mislukt(stap().get("kapot", "\"Ik ben misselijk, ik ga wel lopen!\""))
+			var au: String = stap().get("kapot", "\"Ik ben misselijk, ik ga wel lopen!\"")
+			_fout(au, au)
 
 
 ## Zit je nog op de route naar dit doel? Dan alleen het gereden stuk eraf halen: zoeken kost veel meer.

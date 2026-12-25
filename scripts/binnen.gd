@@ -278,6 +278,8 @@ func doe() -> void:
 			_spel.winkel_in.emit(winkel)
 		"zuster":
 			_verzorg()
+		"dienst":
+			_spel.ambulancedienst.begin()
 		_:
 			_spel.melding.emit(p.actie)
 			_spel.geluid.emit("klik", _spel.speler.pos, 0.6)
@@ -733,7 +735,8 @@ func _maak_ziekenhuis() -> void:
 	for i in 4:
 		_stoel(Vector2(-8.4, -0.6 + i * 1.0), 0.0, Color(0.3, 0.6, 0.65))
 	_mens(Vector2(-6.6, 1.6), PI, ["Mijn nummer is 803. Ze zijn bij 4.", "Mijn arm zit vast in een brievenbus. Zat."])
-	_mens(Vector2(2.4, 0.4), PI, ["Dokter Prik. Ik zeg altijd eerst sorry.", "Hm. Hm. Hm. Interessant. Volgende!"], Color(0.95, 0.97, 1.0))
+	_mens(Vector2(2.4, 0.4), PI, ["Dokter Prik. Ik zeg altijd eerst sorry.", "Hm. Hm. Hm. Interessant. Volgende!", "Mijn chauffeur is ziek. Kun jij rijden?"], Color(0.95, 0.97, 1.0))
+	_punt(Vector2(1.2, 0.4), "ambulancedienst rijden", "dienst")
 	_blok(Vector2(2.6, -5.4), Vector2(1.1, 0.8), 2.0, Color(0.8, 0.2, 0.2))                  # snoepautomaat
 	_punt(Vector2(2.6, -4.2), "automaat proberen", "Klonk! Er valt een appel uit. Bah, gezond.")
 	_plant(Vector2(-8.3, 5.2))

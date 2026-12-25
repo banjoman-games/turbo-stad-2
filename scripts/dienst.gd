@@ -106,6 +106,7 @@ func _ga_slapen() -> void:
 		_spel.melding.emit("De brandweerwagen is even weg. Probeer het straks nog eens")
 	else:
 		staat = Staat.SLAAP
+		_rng.seed = hash(_spel.speeltijd)              # elke keer een andere brand
 		_wakker = false
 		_snel = false
 		_tijd = 0.0
