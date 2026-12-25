@@ -15,6 +15,7 @@ var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
 var reisscherm := Reisscherm.new()
 var einde := Einde.new()
+var trilling := Trilling.new()
 var binnen_3d := Binnen3D.new()
 var binnen_2d := Binnen2D.new()
 
@@ -37,6 +38,9 @@ func _ready() -> void:
 	add_child(geluid)
 	geluid.start(spel)
 	geluid.zender_gekozen.connect(func(naam): hud.melding("♪ " + naam, true))
+	trilling.name = "Trilling"
+	add_child(trilling)
+	trilling.start(spel)
 	winkelscherm.name = "Winkelscherm"
 	add_child(winkelscherm)
 	winkelscherm.start(spel)

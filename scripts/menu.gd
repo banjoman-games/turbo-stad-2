@@ -209,6 +209,10 @@ func _blad_instellingen() -> void:
 	f.pressed.connect(func():
 		Instellingen.zet_toon_fps(not Instellingen.toon_fps)
 		f.text = "FPS-meter: " + _aan(Instellingen.toon_fps))
+	var t := _knop("Controller trilt: " + _aan(Instellingen.trillen), Callable())
+	t.pressed.connect(func():
+		Instellingen.zet_trillen(not Instellingen.trillen)
+		t.text = "Controller trilt: " + _aan(Instellingen.trillen))
 	_schuif("Geluid", Instellingen.volume, Instellingen.zet_volume)
 	_schuif("Radio", Instellingen.radio_volume, Instellingen.zet_radio_volume)
 	_knop("Toetsen", _blad_toetsen)
