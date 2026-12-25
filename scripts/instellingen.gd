@@ -16,6 +16,7 @@ var volume := 0.8                ## 0..1, voor al het geluid samen
 var radio_volume := 0.6          ## 0..1, alleen de radio
 var zender := 1                 ## welke radiozender aan staat (0 = uit)
 var trillen := true             ## controller trilt bij botsen, landen en turbo
+var schudden := true            ## beeld schudt bij harde klappen
 var toetsen := {}                ## actie -> toets (alleen wat de speler zelf heeft veranderd)
 
 # Afgeleide waarden per stand. Later komen hier ook "aantal mensen/auto's" en effecten bij.
@@ -110,6 +111,7 @@ func _ready() -> void:
 		radio_volume = clampf(cfg.get_value("geluid", "radio", 0.6), 0.0, 1.0)
 		zender = clampi(cfg.get_value("geluid", "zender", 1), 0, 4)
 		trillen = cfg.get_value("besturing", "trillen", true)
+		schudden = cfg.get_value("beeld", "schudden", true)
 		toetsen = cfg.get_value("besturing", "toetsen", {})
 	else:
 		kwaliteit = _gok_kwaliteit()
@@ -153,6 +155,11 @@ func zet_trillen(aan: bool) -> void:
 		Input.start_joy_vibration(pad, 0.6, 0.4, 0.3)      # even voelen
 	else:
 		Input.stop_joy_vibration(pad)
+	bewaar()
+
+
+func zet_schudden(aan: bool) -> void:
+	schudden = aan
 	bewaar()
 
 
@@ -298,6 +305,7 @@ func bewaar() -> void:
 	cfg.set_value("beeld", "kwaliteit", kwaliteit)
 	cfg.set_value("beeld", "toon_fps", toon_fps)
 	cfg.set_value("beeld", "volledig_scherm", volledig_scherm)
+	cfg.set_value("beeld", "schudden", schudden)
 	cfg.set_value("geluid", "volume", volume)
 	cfg.set_value("geluid", "radio", radio_volume)
 	cfg.set_value("geluid", "zender", zender)

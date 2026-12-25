@@ -12,6 +12,7 @@ var _schaduw_van: Auto
 var _speler_node: Node2D
 var _mensen: Voetgangers2D
 var _dieren := Dieren2D.new()
+var trilling: Trilling
 var _camera: Camera2D
 var _grond: Grond2D
 var _natuur: Natuur2D
@@ -187,6 +188,7 @@ func _process(dt: float) -> void:
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
 	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	_camera.offset = trilling.duw() * 12.0 / _camera.zoom.x             # 12 pixels op het scherm
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
 	_grond.focus = _camera.position / PX

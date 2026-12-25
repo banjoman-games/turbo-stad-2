@@ -23,6 +23,8 @@ var binnen_2d := Binnen2D.new()
 func _ready() -> void:
 	Instellingen.veranderd.connect(_pas_instellingen_toe)
 	_pas_instellingen_toe()
+	wereld_2d.trilling = trilling
+	wereld_3d.trilling = trilling
 	wereld_2d.start(spel)
 	wereld_3d.start(spel)
 	binnen_3d.name = "Binnen3D"

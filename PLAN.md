@@ -235,3 +235,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - De naamborden boven de deuren draaien nog steeds naar je toe, maar nooit meer met een rand de muur in (alle 19 borden van 24 kanten getest).
     - De controller trilt bij botsen, hard landen, vallen, aangereden worden en zachtjes bij turbo. Uit te zetten bij Instellingen ("Controller trilt"). Let op: de Logitech F310 van de speler heeft zelf geen trilmotoren (de F510 en F710 wel), dus het trillen is nog nooit echt gevoeld.
     - Gemeten terwijl er in Firefox een video speelde: 46-66 / 49-50 / 21-25, 2D 58-64 FPS; de vorige versie op hetzelfde moment 44-64 / 34-51 / 12-23 / 39-60. Dus niet trager; met een rustige laptop nog een keer meten.
+48. (klaar) Het beeld schudt bij harde klappen (vanaf ongeveer 20 km/u), harde landingen en als je pijn hebt, in 3D en 2D. Harder = meer. Uit te zetten bij Instellingen ("Beeld schudt").
+    - Gemeten (stap 47 en 48 samen, rustige laptop): 79 / 64 / 31, 2D 77 FPS, 199-212 MB.

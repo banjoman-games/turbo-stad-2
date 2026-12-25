@@ -213,6 +213,10 @@ func _blad_instellingen() -> void:
 	t.pressed.connect(func():
 		Instellingen.zet_trillen(not Instellingen.trillen)
 		t.text = "Controller trilt: " + _aan(Instellingen.trillen))
+	var s := _knop("Beeld schudt: " + _aan(Instellingen.schudden), Callable())
+	s.pressed.connect(func():
+		Instellingen.zet_schudden(not Instellingen.schudden)
+		s.text = "Beeld schudt: " + _aan(Instellingen.schudden))
 	_schuif("Geluid", Instellingen.volume, Instellingen.zet_volume)
 	_schuif("Radio", Instellingen.radio_volume, Instellingen.zet_radio_volume)
 	_knop("Toetsen", _blad_toetsen)

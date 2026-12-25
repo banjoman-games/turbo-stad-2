@@ -10,6 +10,7 @@ var spel: Spel
 var _autos: Autos3D
 var _auto_model: Node3D              ## het model van spel.auto
 var _speler_model: Poppetje3D
+var trilling: Trilling
 var _camera: Camera3D
 var _cam_hoek := 0.0
 var _zon: DirectionalLight3D
@@ -320,8 +321,9 @@ func _process(dt: float) -> void:
 	# De vulkaan barst uit: alles schudt een beetje.
 	var schud := spel.kraak.uitbarsting * clampf(1.0 - volg_pos.distance_to(Eilanden.HOED) / 350.0, 0.0, 1.0) * 0.12
 	var t2 := Time.get_ticks_msec() * 0.001
-	_camera.h_offset = sin(t2 * 31.0) * schud
-	_camera.v_offset = sin(t2 * 37.0 + 1.0) * schud
+	var duw := trilling.duw() * (0.15 if spel.te_voet else 0.3)      # meters
+	_camera.h_offset = sin(t2 * 31.0) * schud + duw.x
+	_camera.v_offset = sin(t2 * 37.0 + 1.0) * schud + duw.y
 
 
 func _maak_omgeving() -> void:
