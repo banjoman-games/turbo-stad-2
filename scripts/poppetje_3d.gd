@@ -1,6 +1,7 @@
 class_name Poppetje3D
 extends Node3D
-## Een low-poly poppetje van blokken, met zwaaiende armen en benen. Kijkt met de neus naar +x.
+## Een low-poly poppetje met schouders, ellebogen, knieën en een nek. Kijkt met de neus naar +x.
+## De vorm staat in PopModel. Alles wat samen beweegt is één mesh: romp + hoofd, en per arm en been twee stukken.
 
 const PAS := 2.6              ## hoe snel de benen gaan per gelopen meter
 
@@ -14,26 +15,40 @@ var _plat := 0.0              ## 0 = rechtop .. 1 = plat op het water (zwemmen)
 var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
+var _knieen: Array[Node3D] = []
+var _ellebogen: Array[Node3D] = []
+var _bouw := {}                ## Node3D -> SurfaceTool, alleen tijdens het maken
+static var _verf: StandardMaterial3D
 
 
 func start(p: Poppetje) -> void:
 	pop = p
 	scale = p.vorm
 	for kant: float in [-1.0, 1.0]:
-		var been := _scharnier(Vector3(0, 0.85, kant * 0.12))
-		_blok(been, Vector3(0.18, 0.75, 0.18), Vector3(0, -0.4, 0), p.broek)
-		_blok(been, Vector3(0.3, 0.1, 0.18), Vector3(0.05, -0.8, 0), Color(0.12, 0.12, 0.14))
+		var been := _scharnier(self, Vector3(0, PopModel.HEUP, kant * PopModel.BEEN_Z))
+		_stuk(been, PopModel.DIJ, PopModel.HEUP, p.broek)
+		var knie := _scharnier(been, Vector3(0, PopModel.KNIE - PopModel.HEUP, 0))
+		_stuk(knie, PopModel.SCHEEN, PopModel.KNIE, p.broek)
+		_blok(knie, Vector3(0.25, 0.09, 0.12), Vector3(0.045, 0.045 - PopModel.KNIE, 0), PopModel.SCHOEN)
 		_benen.append(been)
-		var arm := _scharnier(Vector3(0, 1.38, kant * 0.31))
-		_blok(arm, Vector3(0.14, 0.3, 0.13), Vector3(0, -0.13, 0), p.shirt)
-		_blok(arm, Vector3(0.11, 0.32, 0.11), Vector3(0, -0.42, 0), p.huid)
+		_knieen.append(knie)
+		var arm := _scharnier(self, Vector3(0, PopModel.SCHOUDER, kant * PopModel.ARM_Z))
+		_stuk(arm, PopModel.MOUW, PopModel.SCHOUDER, p.shirt)
+		_stuk(arm, PopModel.BOVENARM, PopModel.SCHOUDER, p.huid)
+		var elleboog := _scharnier(arm, Vector3(0, PopModel.ELLEBOOG - PopModel.SCHOUDER, 0))
+		_stuk(elleboog, PopModel.ONDERARM, PopModel.ELLEBOOG, p.huid)
+		_stuk(elleboog, PopModel.HANDJE, PopModel.ELLEBOOG, p.huid)
 		_armen.append(arm)
-	_blok(self, Vector3(0.26, 0.6, 0.48), Vector3(0, 1.13, 0), p.shirt)
-	_blok(self, Vector3(0.28, 0.3, 0.27), Vector3(0.01, 1.6, 0), p.huid)
+		_ellebogen.append(elleboog)
+	_stuk(self, PopModel.HEUPEN, 0.0, p.broek, 8, 0.7)
+	_stuk(self, PopModel.ROMP, 0.0, p.shirt, 8, 0.7)
+	_stuk(self, PopModel.NEK, 0.0, p.huid)
+	_stuk(self, PopModel.HOOFD, 0.0, p.huid, 8, 0.5, true)
 	_maak_haar(p)
 	_maak_extra(p)
 	for kant: float in [-1.0, 1.0]:
-		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.165, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12) if p.extra != "masker" else Color.WHITE)
+		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.146 if p.extra != "masker" else 0.158, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12) if p.extra != "masker" else Color.WHITE)
+	_klaar()
 
 
 func _maak_extra(p: Poppetje) -> void:
@@ -88,14 +103,26 @@ func _process(dt: float) -> void:
 	rotation = Vector3(0.0, -pop.hoek, 0.0)
 	var v := absf(pop.snelheid)
 	var uitslag := clampf(v / pop.ren_snelheid, 0.0, 1.0) * 0.6 + (0.35 if v > 0.3 else 0.0)
-	var zwaai := sin(pop.stap * PAS) * uitslag
 	_plat = move_toward(_plat, clampf(v / 1.2, 0.15, 1.0) if pop.zwemt else 0.0, dt * 2.5)
-	if pop.in_lucht:
-		zwaai = 0.7
+	var hangt := pop.parachute or pop.glijdt
 	for i in 2:
 		var kant := 1.0 if i == 0 else -1.0
-		_benen[i].rotation.z = zwaai * kant
-		_armen[i].rotation.z = 2.7 if pop.parachute or pop.glijdt else -zwaai * kant       # hangen aan de touwen
+		var s := sin(pop.stap * PAS) * uitslag * kant
+		var c := cos(pop.stap * PAS) * uitslag * kant
+		_benen[i].rotation.z = s
+		_knieen[i].rotation.z = -0.04 - maxf(0.0, c) * 1.3           # het been dat naar voren komt, buigt
+		_armen[i].rotation.z = -s
+		_ellebogen[i].rotation.z = 0.15 + uitslag * 1.1
+		if hangt:                                  # hangen aan de touwen of de paal
+			_armen[i].rotation.z = 2.6
+			_ellebogen[i].rotation.z = 0.35
+			_benen[i].rotation.z = 0.25 + 0.15 * kant
+			_knieen[i].rotation.z = -0.5
+		elif pop.in_lucht:                         # een sprong: ene knie hoog
+			_benen[i].rotation.z = 0.95 if i == 0 else -0.35
+			_knieen[i].rotation.z = -1.2 if i == 0 else -0.7
+			_armen[i].rotation.z = -0.7 if i == 0 else 1.0
+			_ellebogen[i].rotation.z = 0.9
 	if pop.slaapt:
 		rotation.z = PI * 0.5
 	elif _plat > 0.0:
@@ -109,7 +136,9 @@ func _klim() -> void:
 	var t := pop.stap * 4.0
 	for i in 2:
 		_armen[i].rotation.z = 2.5 + sin(t + i * PI) * 0.45
-		_benen[i].rotation.z = 0.5 + sin(t + i * PI) * 0.45
+		_ellebogen[i].rotation.z = 0.45 - sin(t + i * PI) * 0.4
+		_benen[i].rotation.z = 0.85 + sin(t + i * PI) * 0.45
+		_knieen[i].rotation.z = -1.0 - sin(t + i * PI) * 0.4
 
 
 ## Borst op het water, benen trappelen en de armen maken om de beurt een grote slag.
@@ -120,6 +149,8 @@ func _zwem() -> void:
 	var t := pop.stap * 1.9 if _plat > 0.4 else Time.get_ticks_msec() * 0.003
 	for i in 2:
 		_benen[i].rotation.z = sin(t * 3.0 + i * PI) * 0.35
+		_knieen[i].rotation.z = -0.25 - 0.25 * sin(t * 3.0 + i * PI + 1.0)
+		_ellebogen[i].rotation.z = 0.35
 		_armen[i].rotation.z = fposmod(t + i * PI, TAU) if _plat > 0.4 else 1.2 + sin(t + i * PI) * 0.5
 
 
@@ -131,12 +162,13 @@ func _toon_gadgets() -> void:
 	if _scherm:
 		_scherm.visible = pop.parachute and op == null
 	if pop.schaatsen and _wielen.is_empty():
-		for been in _benen:
+		for been in _knieen:
 			var w := Node3D.new()
 			been.add_child(w)
 			for x: float in [-0.06, 0.05, 0.16]:
-				_blok(w, Vector3(0.08, 0.08, 0.06), Vector3(x, -0.86, 0), Color(0.95, 0.3, 0.55))
+				_blok(w, Vector3(0.08, 0.08, 0.06), Vector3(x, -0.01 - PopModel.KNIE, 0), Color(0.95, 0.3, 0.55))
 			_wielen.append(w)
+		_klaar()
 	for w in _wielen:
 		w.visible = pop.schaatsen
 
@@ -171,32 +203,72 @@ func _maak_scherm() -> MeshInstance3D:
 	return mi
 
 
-## Op de fiets (trappen) of scooter (benen naar voren), handen aan het stuur.
+## Op de fiets (trappen), scooter of buggy: voeten op de trappers of de vloer, handen aan het stuur.
 func _zit(dt: float) -> void:
 	var fiets := op_auto.soort == Auto.Soort.FIETS
-	global_transform = op.global_transform * Transform3D(Basis(Vector3.BACK, -0.2 if fiets else 0.0), Vector3(-0.28, 0.14, 0) if fiets else Vector3(-0.45, -0.18, 0) if op_auto.soort == Auto.Soort.BUGGY else Vector3(-0.42, 0.0, 0)) * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
+	var plek := Transform3D(Basis.IDENTITY, Vector3(-0.24, 0.0, 0))
+	var voet := Vector2(0.39, -0.51)               # vanaf de heup
+	var hand := Vector2(0.5, -0.28)                # vanaf de schouder
+	if fiets:
+		plek = Transform3D(Basis(Vector3.BACK, -0.2), Vector3(-0.28, 0.14, 0))
+		voet = Vector2(0.19, -0.65)
+		hand = Vector2(0.39, -0.3)
+	elif op_auto.soort == Auto.Soort.BUGGY:
+		plek.origin = Vector3(-0.34, -0.18, 0)
+		voet = Vector2(0.7, -0.05)
+		hand = Vector2(0.6, -0.16)
+	global_transform = op.global_transform * plek * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
 	_trap = wrapf(_trap + op_auto.snelheid * dt * 1.3, 0.0, TAU)
 	for i in 2:
-		var kant := 1.0 if i == 0 else -1.0
-		_benen[i].rotation.z = 0.55 + sin(_trap) * 0.4 * kant if fiets else 1.15
-		_armen[i].rotation.z = 1.25 if fiets else 1.05
+		var rond := Vector2.from_angle(-_trap + i * PI) * 0.11 if fiets else Vector2.ZERO
+		_buig(_benen[i], _knieen[i], PopModel.HEUP - PopModel.KNIE, PopModel.KNIE, voet + rond, 1.0)
+		_buig(_armen[i], _ellebogen[i], PopModel.SCHOUDER - PopModel.ELLEBOOG, PopModel.ELLEBOOG - PopModel.HAND, hand, -1.0)
 
 
-func _scharnier(pos: Vector3) -> Node3D:
+## Zet een arm of been zo dat het uiteinde bij `doel` komt (vanaf het bovenste gewricht). kant: 1 = knie, -1 = elleboog.
+static func _buig(boven: Node3D, onder: Node3D, l1: float, l2: float, doel: Vector2, kant: float) -> void:
+	var d := clampf(doel.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.001)
+	var a := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
+	var b := acos(clampf((l2 * l2 + d * d - l1 * l1) / (2.0 * l2 * d), -1.0, 1.0))
+	boven.rotation.z = atan2(doel.x, -doel.y) + a * kant
+	onder.rotation.z = -(a + b) * kant
+
+
+func _scharnier(ouder: Node3D, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
-	add_child(n)
+	ouder.add_child(n)
 	return n
 
 
+func _verfpot(ouder: Node3D, kleur: Color) -> SurfaceTool:
+	if not _bouw.has(ouder):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_bouw[ouder] = st
+	_bouw[ouder].set_color(kleur)
+	return _bouw[ouder]
+
+
 func _blok(ouder: Node3D, maat: Vector3, pos: Vector3, kleur: Color) -> void:
-	var box := BoxMesh.new()
-	box.size = maat
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = kleur
-	mat.roughness = 0.9
-	box.material = mat
-	var m := MeshInstance3D.new()
-	m.mesh = box
-	m.position = pos
-	ouder.add_child(m)
+	PopModel.blok(_verfpot(ouder, kleur), maat, pos)
+
+
+## Een lichaamsdeel uit PopModel; `gewricht` = hoogte van het scharnier waar het aan hangt.
+func _stuk(ouder: Node3D, ringen: Array, gewricht: float, kleur: Color, n := 8, hoekig := 1.0, dicht := false) -> void:
+	PopModel.stuk(_verfpot(ouder, kleur), ringen, Vector3(0, -gewricht, 0), n, hoekig, dicht)
+
+
+## Alles wat net gemaakt is: per bewegend deel één mesh.
+func _klaar() -> void:
+	if _verf == null:
+		_verf = StandardMaterial3D.new()
+		_verf.vertex_color_use_as_albedo = true
+		_verf.vertex_color_is_srgb = true
+		_verf.roughness = 0.9
+	for ouder: Node3D in _bouw:
+		var m := MeshInstance3D.new()
+		m.mesh = _bouw[ouder].commit()
+		m.material_override = _verf
+		ouder.add_child(m)
+	_bouw.clear()

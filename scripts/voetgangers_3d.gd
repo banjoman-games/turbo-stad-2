@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## kiest de kleuren. Per persoon sturen we alleen plek, shirtkleur, looppas en kleurnummers mee.
 ##
 ## In het model: UV.x = welke kleur (0 shirt, 1 broek, 2 huid, 3 haar, 4 donker),
+## UV.y = hoogte van de knie of elleboog (0 = zit boven dat gewricht),
 ## UV2 = (zwaairichting, hoogte van het scharnier); zwaairichting 0 = zit vast.
 
 const SHADER := """
@@ -12,13 +13,22 @@ uniform vec3 broeken[6] : source_color;
 uniform vec3 huiden[5] : source_color;
 uniform vec3 haren[7] : source_color;
 
-void vertex() {
-	float hoek = sin(INSTANCE_CUSTOM.x) * INSTANCE_CUSTOM.y * UV2.x;
+void draai(inout vec3 v, inout vec3 n, float hoogte, float hoek) {
 	float c = cos(hoek);
 	float s = sin(hoek);
-	vec2 p = VERTEX.xy - vec2(0.0, UV2.y);
-	VERTEX.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c) + vec2(0.0, UV2.y);
-	NORMAL.xy = vec2(NORMAL.x * c - NORMAL.y * s, NORMAL.x * s + NORMAL.y * c);
+	vec2 p = v.xy - vec2(0.0, hoogte);
+	v.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c) + vec2(0.0, hoogte);
+	n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+}
+
+void vertex() {
+	if (UV.y > 0.0) {                            // eerst de knie of elleboog, zelfde getallen als Poppetje3D
+		bool been = UV2.y < 1.0;
+		draai(VERTEX, NORMAL, UV.y, been ? -0.04 - max(0.0, cos(INSTANCE_CUSTOM.x) * UV2.x) * INSTANCE_CUSTOM.y * 1.3 : 0.15 + INSTANCE_CUSTOM.y * 1.1);
+	}
+	if (UV2.x != 0.0) {
+		draai(VERTEX, NORMAL, UV2.y, sin(INSTANCE_CUSTOM.x) * INSTANCE_CUSTOM.y * UV2.x);
+	}
 	int nr = int(INSTANCE_CUSTOM.z + 0.5);       // broek + 8 x huid + 64 x haar
 	int deel = int(UV.x + 0.5);
 	if (deel == 1) COLOR.rgb = broeken[nr % 8];
@@ -152,33 +162,46 @@ func _werk_ballonnen_bij(lijst: Array[Voetganger]) -> void:
 		_ballonnen[v].position = Vector3(v.pos.x, v.hoogte + 2.3, v.pos.y)
 
 
-# ---------------------------------------------------------------- model (zelfde maten als Poppetje3D)
+# ---------------------------------------------------------------- model (maten in PopModel)
 
 func _model() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for kant: float in [-1.0, 1.0]:
-		var been := Vector2(kant, 0.85)
-		_blok(st, Vector3(0.18, 0.78, 0.18), Vector3(0, 0.46, kant * 0.12), 1, been)
-		_blok(st, Vector3(0.3, 0.1, 0.18), Vector3(0.05, 0.05, kant * 0.12), 4, been)
-		var arm := Vector2(-kant, 1.38)
-		_blok(st, Vector3(0.14, 0.3, 0.13), Vector3(0, 1.25, kant * 0.31), 0, arm)
-		_blok(st, Vector3(0.11, 0.32, 0.11), Vector3(0, 0.96, kant * 0.31), 2, arm)
-	_blok(st, Vector3(0.26, 0.6, 0.48), Vector3(0, 1.13, 0), 0)
-	_blok(st, Vector3(0.28, 0.3, 0.27), Vector3(0.01, 1.6, 0), 2)
-	_blok(st, Vector3(0.31, 0.1, 0.3), Vector3(-0.01, 1.77, 0), 3)
-	_blok(st, Vector3(0.08, 0.26, 0.3), Vector3(-0.13, 1.64, 0), 3)
+		var bij := Vector3(0, 0, kant * PopModel.BEEN_Z)
+		var been := Vector2(kant, PopModel.HEUP)
+		_stuk(st, PopModel.DIJ, bij, 1, been)
+		_stuk(st, PopModel.SCHEEN, bij, 1, been, PopModel.KNIE)
+		_verf(st, 4, been, PopModel.KNIE)
+		PopModel.blok(st, Vector3(0.25, 0.09, 0.12), bij + Vector3(0.045, 0.045, 0))
+		bij.z = kant * PopModel.ARM_Z
+		var arm := Vector2(-kant, PopModel.SCHOUDER)
+		_stuk(st, PopModel.MOUW, bij, 0, arm)
+		_stuk(st, PopModel.BOVENARM, bij, 2, arm)
+		_stuk(st, PopModel.ONDERARM, bij, 2, arm, PopModel.ELLEBOOG)
+		_stuk(st, PopModel.HANDJE, bij, 2, arm, PopModel.ELLEBOOG)
+	_verf(st, 1)
+	PopModel.stuk(st, PopModel.HEUPEN, Vector3.ZERO, 8, 0.7)
+	_verf(st, 0)
+	PopModel.stuk(st, PopModel.ROMP, Vector3.ZERO, 8, 0.7)
+	_verf(st, 2)
+	PopModel.stuk(st, PopModel.NEK, Vector3.ZERO)
+	PopModel.stuk(st, PopModel.HOOFD, Vector3.ZERO, 8, 0.5)
+	_verf(st, 4)
+	for kant: float in [-1.0, 1.0]:
+		PopModel.blok(st, Vector3(0.02, 0.05, 0.04), Vector3(0.146, 1.63, kant * 0.07))
+	_verf(st, 3)
+	PopModel.blok(st, Vector3(0.31, 0.1, 0.3), Vector3(-0.01, 1.77, 0))
+	PopModel.blok(st, Vector3(0.08, 0.26, 0.3), Vector3(-0.13, 1.64, 0))
 	return st.commit()
 
 
-func _blok(st: SurfaceTool, maat: Vector3, m: Vector3, kleur_nr: int, zwaai := Vector2.ZERO) -> void:
-	st.set_uv(Vector2(kleur_nr, 0))
+func _stuk(st: SurfaceTool, ringen: Array, bij: Vector3, kleur_nr: int, zwaai: Vector2, buigt := 0.0) -> void:
+	_verf(st, kleur_nr, zwaai, buigt)
+	PopModel.stuk(st, ringen, bij, 5)
+
+
+## Kleurnummer, hoe het zwaait en waar het buigt: geldt voor alles wat hierna komt.
+func _verf(st: SurfaceTool, kleur_nr: int, zwaai := Vector2.ZERO, buigt := 0.0) -> void:
+	st.set_uv(Vector2(kleur_nr, buigt))
 	st.set_uv2(zwaai)
-	var box := BoxMesh.new()
-	box.size = maat
-	var a := box.get_mesh_arrays()
-	var punten: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var normalen: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for i in a[Mesh.ARRAY_INDEX]:
-		st.set_normal(normalen[i])
-		st.add_vertex(punten[i] + m)

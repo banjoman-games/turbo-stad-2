@@ -712,10 +712,6 @@ func _werk_team_bij(k: Kraak, oog: Vector3) -> void:
 			var t := Poppetje3D.new()
 			add_child(t)
 			t.start(m)
-			for b: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
-				var maat := (b.mesh as BoxMesh).size
-				if maat.x * maat.y * maat.z < 0.012:       # neuzen en schoenen: geen schaduw, dat scheelt veel tekenwerk
-					b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_team.append(t)
 	var zicht := Instellingen.mensen_afstand
 	for t in _team:

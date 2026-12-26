@@ -56,6 +56,7 @@ func _maak(naam: String, m: Array) -> void:
 	for n in delen:
 		var t := _plek(n, boom)
 		var wiel := n.name.begins_with("wheel")
+		var draait := wiel and n.name != "wheel-back"      # dat is het reservewiel achterop de suv: hangt stil
 		for s in n.mesh.get_surface_count():
 			var a := n.mesh.surface_get_arrays(s)
 			var begin := p.size()
@@ -73,8 +74,8 @@ func _maak(naam: String, m: Array) -> void:
 				nor.append(Vector3(r.z, r.y, -r.x))
 				kl.append(Color.BLACK)
 				var as_plek := (t.origin - Vector3(midden.x, 0, midden.z)) * schaal
-				uv1.append(Vector2(as_plek.z, as_plek.y) if wiel else Vector2.ZERO)
-				uv2.append(Vector2(-as_plek.x, 2.0 if as_plek.z > 0.0 else 1.0) if wiel else Vector2.ZERO)
+				uv1.append(Vector2(as_plek.z, as_plek.y) if draait else Vector2.ZERO)
+				uv2.append(Vector2(-as_plek.x, 2.0 if as_plek.z > 0.0 else 1.0) if draait else Vector2.ZERO)
 			var lijst: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for i in range(0, lijst.size(), 3):
 				var uv: Vector2 = (a[Mesh.ARRAY_TEX_UV][lijst[i]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 1]] + a[Mesh.ARRAY_TEX_UV][lijst[i + 2]]) / 3.0
