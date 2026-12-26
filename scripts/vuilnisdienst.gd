@@ -13,7 +13,6 @@ const SNELST := 11.0
 const PER_STOP := 24.0               ## s: stoppen, Fred gooit twee zakken, verder
 const PLEKKEN := 3                   ## in de eerste ronde; elke twee rondes een meer
 const MEEST_PLEKKEN := 6
-const ZIET := 45.0                   ## zo dichtbij staat Fred er (m)
 ## [wat Fred vindt, wat het waard is]
 const VONDSTEN := [
 	["een halve pizza. \"Lunch!\"", 0],
@@ -26,68 +25,13 @@ const VONDSTEN := [
 	["een trofee: Beste Buurman 1987. \"Die zet ik thuis neer.\"", 1000]]
 const PRAAT := ["Ruik jij iets? Ik niet!", "Zin in een rondje? Jij rijdt!", "Mijn neus zit al jaren dicht.", "Zakken zijn net kussens, maar dan vies."]
 
-var plek := [Vector2.INF, 0.0]       ## hier staat de vuilniswagen: [plek, hoek]
-var fred: Voetganger                 ## alleen als je in de buurt bent en niet aan het werk
-var _fred_plek := Vector2.INF
+var baas: Baas                       ## Fred
 var _stort := Vector2.INF
-var _praat := 3.0
 
 
 func _init(spel: Spel) -> void:
 	super(spel)
-	plek = spel.stoepplek(Vector2(560, 760))
-	_fred_plek = plek[0] + Vector2.from_angle(plek[1]).orthogonal() * 3.0
-	var beste := INF
-	for i in 24:                                   # een ruime plek rond de wagen, zo dicht mogelijk bij de straat
-		var p: Vector2 = plek[0] + Vector2.from_angle(i * TAU / 12.0) * (4.0 if i < 12 else 6.0)
-		var d := spel.wegen.afstand_tot_weg(p)
-		if d > 1.5 and d < beste and spel.gebouwen.vrij(p, 2.2) and spel.natuur.botsing(p, 1.2, spel.terrein.bereken(p.x, p.y)) == Vector2.ZERO \
-				and spel.wagenpark.rond(p, 3.0).is_empty():
-			beste = d
-			_fred_plek = p
-
-
-## Elke tik vanuit Spel: Fred staat bij zijn wagen te wachten.
-func tik(dt: float) -> void:
-	var vg := _spel.voetgangers
-	if fred and not vg.mensen.has(fred):
-		fred = null
-	if fred and fred.staat == Voetganger.Staat.LOOPT:       # omver gereden of opzij gesprongen: hij blijft waar hij is
-		fred.staat = Voetganger.Staat.WACHT
-	if _spel.missies.actief:                       # hij zit naast je, of je hebt iets anders te doen
-		if fred and bezig():
-			fred.weg_ermee = true
-		return
-	var d := _spel.speler_pos().distance_to(_fred_plek)
-	if fred == null:
-		if d < minf(ZIET, vg.afstand) and _spel.terrein.is_klaar(_fred_plek):
-			_zet_fred()
-		return
-	_praat -= dt
-	if d < 9.0 and _praat <= 0.0 and fred.staat == Voetganger.Staat.WACHT:
-		_praat = 7.0
-		fred.hoek = (_spel.speler_pos() - fred.pos).angle()
-		fred.zeg(PRAAT[randi() % PRAAT.size()])
-
-
-func _zet_fred() -> void:
-	fred = Voetganger.new(_rng)
-	var h := _spel.terrein.hoogte(_fred_plek)
-	fred.pos = _fred_plek + _spel._duw_speler(_fred_plek, h)
-	fred.hoogte = h
-	fred.grond = h
-	fred.shirt = Noodklus.VUILNISMAN
-	fred.heeft_paraplu = false
-	fred.hoek = (fred.pos - plek[0]).angle()
-	fred.staat = Voetganger.Staat.WACHT
-	_spel.voetgangers.op_weg_bij(fred, _spel.verkeer.banen.dichtstbij(fred.pos, Vector2.ZERO).weg)
-	_spel.voetgangers.mensen.push_front(fred)
-
-
-## Staat de speler naast Fred?
-func bij_fred() -> bool:
-	return fred != null and _spel.te_voet and not _spel.reist() and fred.staat == Voetganger.Staat.WACHT and _spel.missies.actief == null \
-			and fred.pos.distance_to(_spel.speler.pos) < 2.2 and absf(fred.hoogte - _spel.speler.hoogte) < 1.5
+	baas = Baas.new(spel, Vector2(560, 760), Noodklus.VUILNISMAN, PRAAT)
 
 
 func begin() -> void:
@@ -95,7 +39,7 @@ func begin() -> void:
 		_spel.melding.emit("Fred Stank: \"Maak eerst af waar je mee bezig bent!\"")
 		return
 	_start("vuilnisdienst", "Vuilnisdienst", "Fred Stank", "Haal zakken op en breng ze heel naar de stort. Bij drie missers is je dienst voorbij.",
-		MissiesNood._stap_in(plek, Auto.Soort.VUILNIS, "Stap in de vuilniswagen", "\"Raampje open! Stoppen kan met je telefoon.\""))
+		MissiesNood._stap_in(baas.plek, Auto.Soort.VUILNIS, "Stap in de vuilniswagen", "\"Raampje open! Stoppen kan met je telefoon.\""))
 
 
 func stap_klaar(s: Dictionary) -> void:
@@ -120,7 +64,7 @@ func _nieuwe_rit() -> void:
 	var soort := Auto.Soort.VUILNIS
 	if _stort == Vector2.INF:
 		_stort = ms._buiten_de_stad()
-	var vanaf: Vector2 = ms._op_straat(plek[0]) if _spel.te_voet else _spel.auto.pos
+	var vanaf: Vector2 = ms._op_straat(baas.plek[0]) if _spel.te_voet else _spel.auto.pos
 	var stops := _zoek_stops(mini(PLEKKEN + ritten / 2, MEEST_PLEKKEN))
 	var verste := stops[0]                         # wie weet welke jij het laatst doet
 	for p in stops:
@@ -137,7 +81,7 @@ func _nieuwe_rit() -> void:
 
 ## Een paar stoepen bij elkaar in de buurt, elke ronde in een andere wijk.
 func _zoek_stops(n: int) -> Array[Vector2]:
-	var midden := _zoek_plek(_spel.missies._op_straat(plek[0]))
+	var midden := _zoek_plek(_spel.missies._op_straat(baas.plek[0]))
 	var uit: Array[Vector2] = [midden]
 	var plekken := _spel.verkeer.plekken
 	for poging in 400:

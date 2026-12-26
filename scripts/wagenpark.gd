@@ -78,7 +78,7 @@ func vul_fietsen(plekken: Array) -> void:
 func vul_bureau(plek: Vector2, hoek: float, soort := Auto.Soort.POLITIE, hoogte := NAN) -> void:
 	if plek == Vector2.INF or not rond(plek, 4.0).is_empty():
 		return
-	var a := Auto.new(soort, Hulpdiensten.KLEUR.get(soort, Color(0.95, 0.95, 0.97)))
+	var a := Auto.new(soort, TAXI_GEEL if soort == Auto.Soort.TAXI else Hulpdiensten.KLEUR.get(soort, Color(0.95, 0.95, 0.97)))
 	a.pos = plek
 	a.hoek = hoek
 	a.hoogte = hoogte

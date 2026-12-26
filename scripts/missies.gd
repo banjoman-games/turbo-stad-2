@@ -35,6 +35,7 @@ extends RefCounted
 ##   patient   Vector2: daar ligt iemand; stop ernaast, dan haalt de dokter hem op
 ##   vuilnis   [Vector2, ...]: hier liggen zakken; stop ernaast, dan gooit je maat ze erin
 ##   boef      Vector2: daar begint een boef te rennen (INF = hij springt uit `wagen`). Klaar als je hem te voet pakt (zie Boef)
+##   passagier  true: bij `doel` staat iemand te zwaaien die instapt (zie Taxidienst)
 ##   op        bij een dienst: tekst als de tijd op is of als hij ontsnapt. `rit` = laatste stap van een rit, `begin` = eerste
 ##   volg_kwijt  zoveel seconden mag je bij `volg` te ver weg zijn (standaard 6)
 ##   sirene    true: de sirene gaat aan (het doel, de vuurtjes enz. vragen ook een `soort`)
@@ -82,6 +83,7 @@ var botsingen := 0
 var gewacht := 0.0
 var route := PackedVector2Array()   ## weg naar het doel, voor de kaart
 var wagen: Doelwit                  ## de auto waar het om draait, of null
+var _afstanden := {}                ## [van, naar] -> meters (de laatste paar)
 var boef: Boef                      ## rent te voet weg, of null
 var dieren: Array = []              ## de dieren van deze stap die je nog moet aaien
 var nood: Noodklus                  ## vuurtjes, patiënt en vuilniszakken van deze stap
@@ -270,22 +272,33 @@ func _reistijd(punten: Array, snelheid: float, per_stop: float) -> float:
 
 ## De kortste weg in meters. Je mag beide kanten op wegrijden en van beide kanten aankomen.
 func _afstand(a: Vector2, b: Vector2) -> float:
+	if _afstanden.has([a, b]):
+		return _afstanden[[a, b]]
 	var banen := _spel.verkeer.banen
 	var kortst := INF
 	var pa := banen.dichtstbij(a, Vector2.ZERO)
 	var pb := banen.dichtstbij(b, Vector2.ZERO)
+	var keuzes := []                               # [minstens zo ver, van, naar, meters zonder de route ertussen]
 	for van: Rijbanen.Pad in [pa, pa.tegen]:
 		for naar: Rijbanen.Pad in [pb, pb.tegen]:
-			var m := 0.0
 			if van == naar:
-				m = naar.dichtstbij(b) - van.dichtstbij(a)
-				if m < 0.0:
-					continue
+				var m := naar.dichtstbij(b) - van.dichtstbij(a)
+				if m >= 0.0:
+					kortst = minf(kortst, m)
 			else:
-				m = van.lengte - van.dichtstbij(a) + naar.dichtstbij(b)
-				for p: Rijbanen.Pad in banen.zoek(van, -1, naar, true).slice(0, -1):
-					m += p.lengte + 12.0
-			kortst = minf(kortst, m)
+				var m := van.lengte - van.dichtstbij(a) + naar.dichtstbij(b)
+				keuzes.append([m + van.punten[-1].distance_to(naar.punten[0]) * 0.9 - 12.0, van, naar, m])
+	keuzes.sort_custom(func(p, q): return p[0] < q[0])
+	for k in keuzes:
+		if k[0] >= kortst:
+			break                                  # kan nooit korter: zoeken kost veel tijd
+		var m: float = k[3]
+		for p: Rijbanen.Pad in banen.zoek(k[1], -1, k[2], true).slice(0, -1):
+			m += p.lengte + 12.0
+		kortst = minf(kortst, m)
+	if _afstanden.size() > 60:
+		_afstanden.clear()
+	_afstanden[[a, b]] = kortst
 	return kortst
 
 
@@ -614,6 +627,8 @@ func tik(dt: float) -> void:
 		mislukt("de politieheli heeft jullie ingehaald!")
 		return
 	if s.has("stenen") and _spel.kraak.stenen_over() > 0:
+		return
+	if actief.dienst and not actief.dienst.mag_door(s, dt):
 		return
 	if wagen:
 		wagen.tik(dt)

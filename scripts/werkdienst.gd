@@ -48,6 +48,11 @@ func _nieuwe_rit() -> void:
 	pass
 
 
+## Missies: mag deze stap verder, of is er nog iets te doen?
+func mag_door(_s: Dictionary, _dt: float) -> bool:
+	return true
+
+
 ## Missies: deze stap is gelukt.
 func stap_klaar(_s: Dictionary) -> void:
 	pass
@@ -109,7 +114,7 @@ func _zoek_plek(basis: Vector2) -> Vector2:
 		if d < 110.0 or d > 330.0 or not Terrein.in_stad(q) or q.distance_to(_laatste) < 90.0:
 			continue
 		var p := MissiesNood._stoepen(_spel.missies, [q])[0]
-		if _spel.wegen.afstand_tot_weg(p) > 0.5 and _spel.missies._afstand(basis, p) < 600.0 and _spel.missies._afstand(p, basis) < 600.0:
+		if _spel.wegen.afstand_tot_weg(p) > 0.5 and _spel.missies._afstand(basis, p) < 600.0:
 			beste = p
 			break
 	_laatste = beste
