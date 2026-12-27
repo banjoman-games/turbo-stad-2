@@ -252,3 +252,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten met Firefox open (drukke laptop): 44 / 34 / 16, 2D 50 FPS, 203-216 MB; de vorige versie vlak ervoor 43 / 37 / 14, 2D 48. Met een rustige laptop nog een keer meten.
     - Verbeterd op verzoek: de schouders lopen nu recht door tot de bovenkant van het lichaam en de mouwen zitten er echt aan vast (bij alle poppetjes, want ze delen dezelfde vorm).
     - Gemeten met Firefox open: 50 / 40 / 25, 2D 53 FPS, 203-217 MB.
+55. (klaar) Ontploffende auto's: is je auto kapot, dan staat hij in brand en ontploft hij na 15 seconden. Zit je erin, dan word je zo'n 10 meter omhoog gelanceerd (sturen kan, E = parachute). Sta je dichtbij, dan vlieg je achteruit weg. Blussen of de Wegenwacht bellen stopt de brand. Mensen en dieren rollen om en staan weer op. Er blijft een zwart wrak over dat je gewoon kunt laten maken. Van de knal alleen ga je nooit knock-out. Fietsen en boten ontploffen niet.
+    - Gemeten (rustige laptop): 81 / 65 / 32, 2D 77 FPS, 204-217 MB.

@@ -14,6 +14,8 @@ var _rol := {}              ## Auto -> Rol: hoe ver zijn wielen gedraaid zijn
 var _meshes := {}           ## [soort, kleur] -> Mesh
 var _materiaal := StandardMaterial3D.new()
 static var _lak := {}       ## kleur -> ShaderMaterial
+static var _roet: StandardMaterial3D
+var _wrakken := {}          ## Auto -> het materiaal dat hij had voor de knal
 
 
 class Rol:
@@ -42,12 +44,27 @@ func node(a: Auto) -> Node3D:
 	return _nodes[a]
 
 
+## Zwartgeblakerd na een ontploffing, en weer gewoon als hij gemaakt is.
+func _blaker(a: Auto, n: Node3D) -> void:
+	if a.wrak:
+		if _roet == null:
+			_roet = StandardMaterial3D.new()
+			_roet.albedo_color = Color(0.07, 0.065, 0.06)
+			_roet.roughness = 0.9
+		_wrakken[a] = (n as MeshInstance3D).material_override
+		(n as MeshInstance3D).material_override = _roet
+	else:
+		(n as MeshInstance3D).material_override = _wrakken[a]
+		_wrakken.erase(a)
+
+
 func _andere_kleur(a: Auto) -> void:
 	if _nodes.get(a) is MeshInstance3D:
 		var nieuw := _maak(a) as MeshInstance3D
 		(_nodes[a] as MeshInstance3D).mesh = nieuw.mesh
 		(_nodes[a] as MeshInstance3D).material_override = nieuw.material_override
 		nieuw.free()
+		_wrakken.erase(a)
 
 
 func _process(dt: float) -> void:
@@ -58,8 +75,11 @@ func _process(dt: float) -> void:
 			_nodes[a].queue_free()
 			_nodes.erase(a)
 			_rol.erase(a)
+			_wrakken.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
+		if a.wrak != _wrakken.has(a):
+			_blaker(a, n)
 		if a.heeft_sirene():
 			_zwaai(n, a)
 		elif a.vliegt:

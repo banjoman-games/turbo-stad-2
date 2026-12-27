@@ -371,8 +371,8 @@ func _gedaan(k: Klus, wat: String) -> void:
 				vuren.erase(vuur)
 				k.v.zeg("Uit! Wie gooit er nou vuurwerk weg?")
 			elif a.is_kapot() and k.v.pos.distance_to(a.pos) < 32.0:
+				_spel.melding.emit("Geblust, en met veel plakband rijdt je wrak zelfs weer!" if a.wrak else "Geblust! Hij rijdt weer, maar die deuken zijn voor de werkplaats")
 				a.schade = GEBLUST
-				_spel.melding.emit("Geblust! Hij rijdt weer, maar die deuken zijn voor de werkplaats")
 				k.v.zeg("Niet met vuur spelen, hè?")
 		"pak":
 			for z in zakken:

@@ -180,11 +180,12 @@ func _process(_dt: float) -> void:
 			_vuren[i].position = Vector3(v.pos.x, v.hoogte + 0.5, v.pos.y)
 			_vuren[i].initial_velocity_max = 0.9 + 2.2 * v.kracht     # het vuur wordt lager terwijl je spuit
 
-	var a := spel.auto
-	_vlam.emitting = a.is_kapot() and not a.vaart and a.pos.distance_to(spel.speler_pos()) < 90.0
+	var a := spel.knal.brandt()
+	_vlam.emitting = a != null and a.pos.distance_to(spel.speler_pos()) < 90.0
 	if _vlam.emitting:
 		var p := a.pos + a.vooruit() * a.lengte * 0.33
 		_vlam.position = Vector3(p.x, a.hoogte + 0.95, p.y)
+		_vlam.initial_velocity_max = 2.0 + 3.0 * spel.knal.heet(a)     # steeds hogere vlammen
 
 
 func _spuit(w: CPUParticles3D, lijn: Array) -> void:

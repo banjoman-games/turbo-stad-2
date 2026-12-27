@@ -188,7 +188,7 @@ func zet_klaar(a: Auto, w: Winkels.Winkel) -> bool:
 # ---------------------------------------------------------------- opslaan
 
 static func auto_bewaar(a: Auto) -> Dictionary:
-	return {"soort": a.soort, "kleur": a.kleur.to_html(false), "uitvoering": a.uitvoering, "schade": a.schade,
+	return {"soort": a.soort, "kleur": a.kleur.to_html(false), "uitvoering": a.uitvoering, "schade": a.schade, "wrak": a.wrak,
 		"upgrades": a.upgrades.duplicate(), "plek": [a.pos.x, a.pos.y, null if is_nan(a.hoogte) else a.hoogte, a.hoek]}
 
 
@@ -198,6 +198,7 @@ static func auto_laad(d: Dictionary) -> Auto:
 	a.uitvoering = int(d.get("uitvoering", 0))
 	a.zet_upgrades(d.get("upgrades", {}))
 	a.schade = clampf(d.get("schade", 0.0), 0.0, Auto.KAPOT)
+	a.wrak = a.is_kapot() and bool(d.get("wrak", false))
 	a.van_speler = true
 	return a
 

@@ -61,7 +61,12 @@ var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var draai_vanaf := 6.0       ## vanaf deze snelheid (m/s) stuurt hij volledig
 var grip := 7.0              ## hoe snel het driften weer stopt
-var schade := 0.0            ## 0 = heel, KAPOT = hij doet het niet meer
+var schade := 0.0:           ## 0 = heel, KAPOT = hij doet het niet meer
+	set(nieuw):
+		schade = nieuw
+		if nieuw < KAPOT:
+			wrak = false
+var wrak := false            ## ontploft: zwartgeblakerd tot hij gemaakt of geblust is (zet dit na `schade`)
 const KAPOT := 100.0
 var upgrades := {"motor": 0, "remmen": 0, "banden": 0}   ## 0..MAX_UPGRADE, uit de werkplaats
 const MAX_UPGRADE := 3

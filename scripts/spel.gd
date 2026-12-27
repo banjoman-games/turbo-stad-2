@@ -11,6 +11,7 @@ signal gebotst(kracht: float)      ## de auto van de speler raakt iets (m/s)
 signal geraakt(auto: Auto, kracht: float)   ## de speler rijdt tegen deze auto
 signal geheim_veranderd            ## het geheime eiland of de schat is gevonden
 signal uitgespeeld                 ## de eindmissie is gelukt: tijd voor het eindscherm
+signal ontploft(plek: Vector2, hoogte: float)   ## boem! (zie Ontploffing)
 signal verplaatst                  ## de speler staat ineens ergens anders (camera meteen mee)
 
 const START_GELD := 500
@@ -68,6 +69,7 @@ var politiedienst: Politiedienst
 var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
+var knal: Ontploffing               ## een kapotte auto brandt en ontploft
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
@@ -114,6 +116,7 @@ func _init() -> void:
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
 	gadgets = Gadgets.new(self)
+	knal = Ontploffing.new(self)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
 	team.gewisseld.connect(bezit.kleur_huizen)      # elk poppetje heeft zijn eigen huis
@@ -270,6 +273,7 @@ func _physics_process(dt: float) -> void:
 	dieren.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
+	knal.tik(dt)
 	if VerreLanden.van(speler_pos()) != klimaat.land:
 		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)
@@ -1041,6 +1045,8 @@ func _spoel_aan() -> void:
 func _speler_landt(g: float, v: float) -> void:
 	var zacht := speler.parachute
 	speler.parachute = false
+	var van_knal := knal.gelanceerd
+	knal.gelanceerd = false
 	if Terrein.is_water(g):
 		geluid.emit("plons", speler.pos, 0.8)
 		speler.zwemt = g < DRIJF
@@ -1055,6 +1061,8 @@ func _speler_landt(g: float, v: float) -> void:
 		speler.snelheid = minf(speler.snelheid, 3.0)
 		geluid.emit("landing", speler.pos, 0.3)
 		melding.emit("Zachte landing!")
+	elif van_knal:
+		knal.landing(v)
 	else:
 		gezond.val(v - (Gadgets.VEREN_HULP if gadgets.draagt("veren") else 0.0))
 
@@ -1538,7 +1546,7 @@ func _bots() -> void:
 	if hardste > DEUK_KLAP and not auto.tweewieler:
 		var heel := not auto.is_kapot()
 		auto.deuk(hardste - DEUK_KLAP)
-		if heel and auto.is_kapot() and not te_voet:
+		if heel and auto.is_kapot() and not te_voet and not Ontploffing.kan(auto):
 			melding.emit("Kapot! Bel de Wegenwacht (T = telefoon)")
 	if not te_voet:
 		gezond.pijn((hardste - PIJN_KLAP) * 1.6)

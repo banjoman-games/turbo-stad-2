@@ -36,6 +36,7 @@ func _process(_dt: float) -> void:
 			_nodes.erase(a)
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
+		n.modulate = Color(0.2, 0.19, 0.18) if a.wrak else Color.WHITE
 		var bezig := (a.vliegt or a.vaart or a.open) and a == spel.auto and not spel.te_voet
 		if a.zwaailicht or bezig or a == _bezig:      # ook nog één keer als je net uitstapt
 			n.queue_redraw()

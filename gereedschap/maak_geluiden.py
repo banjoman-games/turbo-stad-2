@@ -238,6 +238,14 @@ def roldeur():
     bewaar("brandbel", np.tanh(klank * slag * 0.8) * np.minimum(1, (2.2 - t) * 3), 0.55)
 
 
+def knal():
+    """Een ontploffing: een harde klap, een diepe dreun en lang nagerommel."""
+    t = tijd(2.4)
+    dreun = np.sin(2 * np.pi * (38 * t + 9 * (1 - np.exp(-t * 6)))) * uitsterven(2.4, 3.0)
+    x = 1.1 * ruis(2.4, 80, 3500) * uitsterven(2.4, 9) + 1.5 * dreun + 0.9 * ruis(2.4, 35, 260) * uitsterven(2.4, 2.2)
+    bewaar("ontploffing", np.tanh(x * 1.8) * np.minimum(1, (2.4 - t) * 4), 0.95)
+
+
 def radio_platzak():
     """Vrolijke pop: C - G - Am - F."""
     maten = 24
@@ -417,7 +425,7 @@ def aftiteling():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan]
+    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:
