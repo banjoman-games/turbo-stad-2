@@ -250,3 +250,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Alleen op een drukke laptop gemeten (zie stap 54).
 54. (klaar) Mooiere poppetjes: schouders, een nek, en ellebogen en knieën die echt buigen, bij de speler, het team en alle mensen op straat. Ze trappen op de fiets, houden het stuur vast en trekken een knie op als ze springen. Na een opmerking van de speler heeft iedereen rechte mouwen, bredere schouders en een rechte broek gekregen (Turbo Tim leek op een meisje). Het reservewiel achterop de SUV draait niet meer mee.
     - Gemeten met Firefox open (drukke laptop): 44 / 34 / 16, 2D 50 FPS, 203-216 MB; de vorige versie vlak ervoor 43 / 37 / 14, 2D 48. Met een rustige laptop nog een keer meten.
+    - Verbeterd op verzoek: de schouders lopen nu recht door tot de bovenkant van het lichaam en de mouwen zitten er echt aan vast (bij alle poppetjes, want ze delen dezelfde vorm).
+    - Gemeten met Firefox open: 50 / 40 / 25, 2D 53 FPS, 203-217 MB.

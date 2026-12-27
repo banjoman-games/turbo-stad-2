@@ -208,15 +208,15 @@ func _zit(dt: float) -> void:
 	var fiets := op_auto.soort == Auto.Soort.FIETS
 	var plek := Transform3D(Basis.IDENTITY, Vector3(-0.24, 0.0, 0))
 	var voet := Vector2(0.39, -0.51)               # vanaf de heup
-	var hand := Vector2(0.5, -0.28)                # vanaf de schouder
+	var hand := Vector2(0.5, -0.3)                # vanaf de schouder
 	if fiets:
 		plek = Transform3D(Basis(Vector3.BACK, -0.2), Vector3(-0.28, 0.14, 0))
 		voet = Vector2(0.19, -0.65)
-		hand = Vector2(0.39, -0.3)
+		hand = Vector2(0.39, -0.32)
 	elif op_auto.soort == Auto.Soort.BUGGY:
 		plek.origin = Vector3(-0.34, -0.18, 0)
 		voet = Vector2(0.7, -0.05)
-		hand = Vector2(0.6, -0.16)
+		hand = Vector2(0.6, -0.18)
 	global_transform = op.global_transform * plek * Transform3D(Basis.from_scale(pop.vorm), Vector3.ZERO)
 	_trap = wrapf(_trap + op_auto.snelheid * dt * 1.3, 0.0, TAU)
 	for i in 2:
