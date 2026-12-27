@@ -3,6 +3,9 @@ extends CanvasLayer
 ## De telefoon (toets T): missies kiezen, je gegevens bekijken en opslaan. Het spel staat dan stil.
 
 const WEGENWACHT := 125
+const BRONS_ZILVER_GOUD := [3, 6, 10]        ## vanaf zoveel ritten in een dienst krijg je die medaille
+const MEDAILLES := [Color(0.75, 0.8, 0.9), Color(0.87, 0.56, 0.32), Color(0.82, 0.86, 0.92), Color(1.0, 0.82, 0.2)]
+const TITELS := ["Groentje", "Harde werker", "Alleskunner", "Topper van de stad", "Bijna een legende"]
 
 var main: Node
 var spel: Spel
@@ -93,6 +96,7 @@ func _blad_begin() -> void:
 	_knop("Alle missies", _blad_missies, m.actief != null)
 	_knop("Mijn team", _blad_team)
 	_knop("Rugzak", _blad_rugzak)
+	_knop("Scorebord", _blad_scores)
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
 		var b := _knop("Wegenwacht bellen (%s)" % Winkels.euro(WEGENWACHT), func():
 			if spel.betaal(WEGENWACHT):
@@ -251,6 +255,38 @@ func _blad_rugzak() -> void:
 		_tekst(Gadgets.LIJST[g.gekozen].uitleg, 17)
 		_tekst("Gebruiken met %s" % Instellingen.toets("gadget"), 17, Color(0.6, 0.95, 0.6))
 	_knop("Terug", _blad_begin, eerste)
+
+
+## Je beste diensten, met medailles.
+func _blad_scores() -> void:
+	_nieuw_blad("Scorebord", _blad_begin)
+	var goud := 0
+	var hoogste := 0
+	for r: Array in scores():
+		var n: int = r[1]
+		var m := medaille(n)
+		goud += 1 if m == 3 else 0
+		hoogste += m
+		_tekst("%s%s" % [r[0], ["", ":  brons", ":  zilver", ":  GOUD!"][m]], 19, MEDAILLES[m])
+		_tekst("%d %s" % [n, r[2] if n == 1 else r[3]] if n > 0 else "Begin bij %s" % r[4], 16)
+	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == 5 else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
+	_tekst(titel, 18, Color(0.78, 0.6, 1.0))
+	_tekst("Brons vanaf %d, zilver vanaf %d, goud vanaf %d" % BRONS_ZILVER_GOUD, 14, Color(0.65, 0.72, 0.85))
+	_knop("Terug", _blad_begin, true)
+
+
+## [naam, record, enkelvoud, meervoud, waar je begint]
+func scores() -> Array:
+	return [["Ambulance", spel.ambulancedienst.record, "patiënt in één dienst", "patiënten in één dienst", "Dokter Prik (ziekenhuis)"],
+		["Politie", spel.politiedienst.record, "boef in één dienst", "boeven in één dienst", "Inspecteur Snor (bureau)"],
+		["Vuilniswagen", spel.vuilnisdienst.record, "ronde in één dienst", "rondes in één dienst", "Fred Stank (F op de kaart)"],
+		["Taxi", spel.taxidienst.record, "passagier in één dienst", "passagiers in één dienst", "Taxi Toon (X op de kaart)"],
+		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
+
+
+## 0 = geen, 1 = brons, 2 = zilver, 3 = goud.
+static func medaille(n: int) -> int:
+	return BRONS_ZILVER_GOUD.filter(func(vanaf): return n >= vanaf).size()
 
 
 func _blad_team() -> void:

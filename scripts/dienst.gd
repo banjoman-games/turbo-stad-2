@@ -19,6 +19,7 @@ const OPLAAIEN := 0.04               ## spuit je niet, dan groeit het vuur weer 
 const OPGEVEN := 150.0
 
 var staat := Staat.NIETS
+var record := 0                      ## zoveel branden heb je al meegeblust (bewaard, voor het scorebord)
 var vuren: Array[Noodklus.Vuur] = []
 var inzet: Hulpdiensten.Inzet
 var straal := []                     ## [van, naar] zolang jij spuit, net als Hulpdiensten.water
@@ -164,6 +165,7 @@ func tik(dt: float) -> void:
 		Staat.BLUS:
 			_blus(dt)
 			if vuren.is_empty():
+				record += 1
 				_spel.verdien(LOON + (BONUS if _snel else 0), "Brand geblust!" + (" Met bonus voor je snelle start" if _snel else ""))
 				_klaar()
 			elif _tijd > OPGEVEN:

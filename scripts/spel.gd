@@ -559,6 +559,7 @@ func bewaar() -> Dictionary:
 		"politie_record": politiedienst.record,
 		"vuilnis_record": vuilnisdienst.record,
 		"taxi_record": taxidienst.record,
+		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
 		"uur": klimaat.uur,
@@ -633,6 +634,7 @@ func begin(d: Dictionary) -> void:
 	politiedienst.record = int(d.get("politie_record", 0))
 	vuilnisdienst.record = int(d.get("vuilnis_record", 0))
 	taxidienst.record = int(d.get("taxi_record", 0))
+	hulp.dienst.record = int(d.get("brandweer_record", 0))
 	var punten: Dictionary = d.get("missiepunt", {})
 	for id: String in punten:
 		missies.verder[id] = int(punten[id])
