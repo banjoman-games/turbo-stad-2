@@ -43,6 +43,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-maat * 0.5, maat), Color(1.0, 0.8, 0.1), false, 4.0)
 		draw_set_transform(Vector2.ZERO)
 	for b in g.beweegt:
+		if b.auto:                                    # die tekent Autos2D
+			continue
 		var hoog := b.laag.bodem - maxf(Terrein.WATER, spel.terrein.hoogte(b.laag.pos))
 		_bak(b.laag, 0.8 + clampf(hoog * 0.3, 0.0, 8.0), clampf(b.zinkt / 3.0, 0.0, 1.0) if b.zinkt > 0.0 else 1.0)
 	if g.kabel > 0.15:

@@ -90,9 +90,11 @@ func _process(_dt: float) -> void:
 		_stil.visible = n > 0
 		for mi: MultiMeshInstance3D in [_stil, _los]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Instellingen.schaduwen else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var los := mini(g.beweegt.size(), MEER)
-	for i in los:
-		_zet(_los.multimesh, i, g.beweegt[i].laag)
+	var los := 0
+	for b in g.beweegt:
+		if b.auto == null and los < MEER:             # de auto's tekent Autos3D
+			_zet(_los.multimesh, los, b.laag)
+			los += 1
 	_los.multimesh.visible_instance_count = los
 	_los.visible = los > 0
 	_magneet.visible = g.kabel > 0.15

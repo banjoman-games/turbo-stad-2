@@ -1399,7 +1399,7 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 	var klap := 0.0
 	var straal := a.bots_straal()
 	for b in wagenpark.rond(punt, 5.0):
-		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5:
+		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5 or magneet.draagt(b):
 			continue
 		var weg := _van_auto_af(b, punt)
 		var d := weg.length()

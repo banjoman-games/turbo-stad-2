@@ -263,3 +263,5 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Gemeten met de Godot-editor open: 73 / 58 / 28, 2D 70 FPS, 207-221 MB. De versie van stap 58 onder dezelfde omstandigheden: 73 / 58 / 28, 2D 71.
 61. (klaar) Uit een rijdende auto springen: druk onder het rijden op E (controller B) en je koprolt over de straat. Hoe harder je reed, hoe meer leven het kost (50 km/u ongeveer 14, 180 km/u ongeveer 60). De auto rijdt zonder jou door en kan nog ergens tegenaan botsen. Werkt ook met fietsen, een springende auto en een boot (dan plons je in het water).
     - Gemeten (rustige laptop): 80 / 63 / 32, 2D 78 FPS, 208-221 MB.
+62. (klaar) De magneet tilt ook auto's op: geparkeerde auto's, rijdende auto's (de bestuurder stapt boos uit) en zelfs politieauto's (de agent blijft achter). Van hoog laten vallen geeft deuken; vanaf ongeveer 35 m vliegt hij in brand en ontploft hij. In zee is hij weg, maar je eigen auto komt terug. Bus, brandweer en vuilniswagen zijn te zwaar; boten en wagens met haast (sirene, doelwit van een missie) gaan niet mee.
+    - Gemeten (rustige laptop): 79 / 64 / 32, 2D 76 FPS, 208-222 MB.

@@ -51,6 +51,13 @@ func _process(_dt: float) -> void:
 			if a.vliegt and a.zwaailicht:          # de politieheli hangt boven de bomen
 				n.z_index = 1
 				n.scale = Vector2.ONE * 1.35
+			elif not a.vliegt:
+				n.z_index = 0
+	for b in spel.magneet.beweegt:             # aan de magneet: over de daken heen, en hoger = groter
+		if b.auto and _nodes.has(b.auto):
+			var hoog := clampf(b.laag.bodem - spel.terrein.hoogte(b.laag.pos), 0.0, 40.0)
+			_nodes[b.auto].z_index = 1 if hoog > 1.0 else 0
+			_nodes[b.auto].scale = Vector2.ONE * (1.0 + hoog * 0.01)
 
 
 ## Vleugels, romp en staart als rechthoeken (m): ook voor de schaduw.

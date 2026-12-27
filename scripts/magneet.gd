@@ -1,6 +1,7 @@
 class_name Magneet
 extends RefCounted
-## De magneet onder de helikopter (G) en alle containers die je ermee kunt optillen.
+## De magneet onder de helikopter (G) en alles wat je ermee kunt optillen: containers en auto's.
+## Een opgetilde auto is ook een `Bak` (met `auto`): zo hangt, botst en valt hij precies als een container.
 ## Een container op zijn oude plek is een gewone Laag in het rooster van Gebouwen. Til je hem op, dan staat die op `weg`
 ## en krijgt de container een eigen Laag; staat hij weer ergens neer, dan zit die in `Gebouwen.los`.
 
@@ -10,6 +11,9 @@ class Bak:
 	var laag: Gebouwen.Laag           ## waar hij nu is (eerst gelijk aan thuis)
 	var vz := 0.0
 	var v := Vector2.ZERO
+	var hoog := Gebouwen.CONTAINER.z
+	var auto: Auto                    ## alleen als het een auto is
+	var vandaan := Vector2.ZERO       ## daar stond die auto
 	var zinkt := 0.0                  ## > 0: in het water beland (s)
 
 const KABEL := 8.0                    ## zo lang is de kabel (m)
@@ -19,6 +23,9 @@ const VAL := 14.0
 const STAP := 0.35                    ## zoveel mag iets boven zijn onderkant uitsteken: dan tilt de container eroverheen
 const PLAT := 6.0                     ## zo lang ben je een pannenkoek (s)
 const Z := Gebouwen.CONTAINER.z
+const TE_ZWAAR := 6.0                 ## auto's vanaf zoveel ton (bus, brandweer, vuilniswagen) gaan niet mee
+const AUTO_VAL := 5.0                 ## harder neerkomen geeft een auto schade (m/s)...
+const AUTO_DEUK := 3.8                ## ...en zo snel gaat dat: van een meter of 35 hoog is hij kapot
 
 var aan := false
 var vast: Bak                         ## deze hangt eraan
@@ -32,7 +39,9 @@ var _heli_v := Vector2.ZERO
 var _scheef := 0.0                    ## hoek van de container ten opzichte van de heli
 var _naast := Vector2.ZERO            ## zo ver hing hij scheef toen je hem pakte
 var _net: Bak                         ## net losgelaten: niet meteen weer pakken
+var _net_auto: Auto
 var _gezegd: Bak
+var _gezegd_auto: Auto
 var _spel: Spel
 
 
@@ -63,6 +72,8 @@ func hoogte() -> float:
 
 ## Wat doet G nu? Voor de tekst rechtsonder.
 func wat() -> String:
+	if vast and vast.auto:
+		return "%s loslaten" % vast.auto.naam()
 	return "container loslaten" if vast else "magneet omhoog" if aan else "magneet omlaag"
 
 
@@ -75,9 +86,10 @@ func knop() -> void:
 	else:
 		aan = not aan
 		_net = null
+		_net_auto = null
 		_spel.geluid.emit("klik", _spel.auto.pos, 0.6)
 		if aan:
-			_spel.melding.emit("Magneet aan! Hang hem boven op een container")
+			_spel.melding.emit("Magneet aan! Hang hem boven op een container of een auto")
 
 
 func tik(dt: float) -> void:
@@ -85,9 +97,14 @@ func tik(dt: float) -> void:
 	if (aan or vast) and not kan():
 		laat_los()
 		aan = false
-	if aan or kabel > 0.0:
+	if (aan or kabel > 0.0) and not (vast and vast.auto and not _spel.wagenpark.is_van_ons(vast.auto)):
 		_tik_kabel(a, dt)
 	for b in beweegt.duplicate():
+		if b.auto and not _spel.wagenpark.is_van_ons(b.auto):      # opgeruimd terwijl hij hing
+			beweegt.erase(b)
+			if vast == b:
+				vast = null
+			continue
 		if b != vast:
 			_tik_val(b, dt)
 
@@ -99,13 +116,23 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 	_heli_v = v
 	slinger = (slinger + _slinger_v * dt).limit_length(kabel * 0.4)
 	if vast:
-		a.snelheid = move_toward(a.snelheid, clampf(a.snelheid, -ZWAAR, ZWAAR), 20.0 * dt)
+		var top := ZWAAR + (8.0 if vast.auto else 0.0)
+		a.snelheid = move_toward(a.snelheid, clampf(a.snelheid, -top, top), 20.0 * dt)
 		_hang(a, dt)
 		return
 	var p := plek()
 	var vloer := maxf(maxf(_spel.terrein.hoogte(p), Terrein.WATER), _spel.gebouwen.dak(p, a.hoogte))
+	var wagen := _auto_onder(p) if aan else null
+	if wagen:
+		vloer = maxf(vloer, wagen.hoogte + _hoog(wagen))
 	kabel = clampf(move_toward(kabel, KABEL if aan else 0.0, LIER * dt), 0.0, maxf(0.0, a.hoogte - vloer))
 	if not aan or not a.in_lucht:
+		return
+	if _net_auto and not _net_auto.in_lucht and wagen != _net_auto:
+		_net_auto = null
+	if wagen and absf(wagen.hoogte + _hoog(wagen) - hoogte()) < 0.4:
+		if wagen != _net_auto and _mag_mee(wagen):
+			_pak_auto(wagen)
 		return
 	var onder := _onder_magneet(p)
 	if onder != _net:
@@ -114,7 +141,7 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 		if _staat_iets_op(onder):
 			if _gezegd != onder:
 				_gezegd = onder
-				_spel.melding.emit("Er staat nog een container bovenop. Pak die eerst")
+				_spel.melding.emit("Er staat nog iets bovenop. Pak dat eerst")
 		else:
 			_pak(onder)
 
@@ -146,17 +173,18 @@ func _hang(a: Auto, dt: float) -> void:
 			_heli_v = v
 			if vn < -3.0:
 				_spel.geluid.emit("klap", l.pos, clampf(-vn / 16.0, 0.2, 1.0))
-				_spel.melding.emit("BOENK! De container past niet door de muur")
+				_spel.melding.emit("BOENK! %s past niet door de muur" % ("De auto" if vast.auto else "De container"))
 	var vloer := _vloer(l, l.bodem + STAP)
-	var ruimte := a.hoogte - vloer - Z
+	var ruimte := a.hoogte - vloer - vast.hoog
 	if ruimte < 0.3:                                  # de container staat op de grond: lager kan de heli niet
-		a.hoogte = move_toward(a.hoogte, vloer + Z + 0.3, 12.0 * dt)
+		a.hoogte = move_toward(a.hoogte, vloer + vast.hoog + 0.3, 12.0 * dt)
 		a.vz = maxf(a.vz, 0.0)
 	kabel = clampf(move_toward(kabel, KABEL, LIER * dt), 0.0, maxf(0.3, ruimte))
 	l.top = hoogte()
-	l.bodem = l.top - Z
+	l.bodem = l.top - vast.hoog
 	if l.bodem < vloer + 1.3:
-		_plet(l)
+		_plet(l, vast.auto)
+	_zet_auto(vast)
 
 
 ## Zoveel moet deze container opzij om niet in een muur te zitten. Wat lager is dan zijn onderkant, telt niet.
@@ -184,7 +212,130 @@ func _staat_iets_op(b: Bak) -> bool:
 			for p in _punten(x.laag, 0.9):
 				if Gebouwen._binnen(b.laag, p, 0.0):
 					return true
+	for a in _spel.wagenpark.rond(b.laag.pos, 8.0):
+		if absf(a.hoogte - b.laag.top) < 0.4 and not a.in_lucht and Gebouwen._binnen(b.laag, a.pos, 0.3):
+			return true
 	return false
+
+
+## Hangt deze auto eraan?
+func draagt(a: Auto) -> bool:
+	return vast != null and vast.auto == a
+
+
+## De auto die onder de magneet staat of rijdt, of null.
+func _auto_onder(p: Vector2) -> Auto:
+	for a in _spel.wagenpark.rond(p, 7.0):
+		if a != _spel.auto and not a.vliegt and not a.in_lucht and a.hoogte + _hoog(a) < _spel.auto.hoogte + 0.1 and Spel._van_auto_af(a, p).length() < 0.3:
+			return a
+	return null
+
+
+static func _hoog(a: Auto) -> float:
+	match a.soort:
+		Auto.Soort.BUS, Auto.Soort.BRANDWEER, Auto.Soort.VUILNIS:
+			return 3.0
+		Auto.Soort.BESTEL, Auto.Soort.AMBULANCE, Auto.Soort.TRACTOR:
+			return 2.3
+		Auto.Soort.FIETS, Auto.Soort.SCOOTER, Auto.Soort.BUGGY, Auto.Soort.SNEEUWSCOOTER, Auto.Soort.BOOT:
+			return 1.2
+	return 1.6
+
+
+func _mag_mee(a: Auto) -> bool:
+	var b := _spel.verkeer.van(a)
+	var waarom := ""
+	if a.massa > TE_ZWAAR or a.vaart or b and b.lijn:
+		waarom = "De %s is te zwaar voor de magneet!" % a.naam()
+	elif b and (b.haast > 0.0 or b.blijft) or _spel.missies.wagen and _spel.missies.wagen.auto == a:
+		waarom = "Die heeft te veel haast: de magneet glijdt eraf!"
+	if waarom != "" and _gezegd_auto != a:
+		_gezegd_auto = a
+		_spel.melding.emit(waarom)
+	return waarom == ""
+
+
+func _pak_auto(a: Auto) -> void:
+	var b := Bak.new()
+	b.auto = a
+	b.hoog = _hoog(a)
+	b.vandaan = a.pos
+	b.laag = Gebouwen.Laag.new()
+	b.laag.maat = Vector2(a.lengte, a.breedte)
+	b.laag.pos = a.pos
+	b.laag.hoek = a.hoek
+	b.laag.bodem = a.hoogte
+	b.laag.top = a.hoogte + b.hoog
+	var chauffeur := _spel.verkeer.van(a)
+	_spel._glijders.erase(a)
+	_spel.boeren.gestolen(a)
+	if chauffeur:
+		_spel.verkeer.stap_uit(chauffeur)
+	for w in _spel.politie.wagens:                     # de agent blijft verbaasd achter
+		if w.auto == a and w.agent == null:
+			w.agent = _spel.voetgangers.agent(a)
+			w.agent.zeg("Hé! Mijn auto!")
+			break
+	_spel.politie.gestolen(a)
+	vast = b
+	_naast = a.pos - plek()
+	_scheef = angle_difference(_spel.auto.hoek, a.hoek)
+	beweegt.append(b)
+	_zet_auto(b)
+	_spel.geluid.emit("klap", plek(), 0.5)
+	_spel.melding.emit("Klak! Je hebt een %s. G = loslaten" % a.naam())
+	if not a.van_speler:
+		a.van_speler = true
+		_spel.politie.misdaad(1.5 if a.soort == Auto.Soort.POLITIE else 1.0 if chauffeur else 0.6)
+
+
+## De echte auto hangt waar zijn Bak hangt.
+func _zet_auto(b: Bak) -> void:
+	var a := b.auto
+	if a == null:
+		return
+	a.pos = b.laag.pos
+	a.hoek = wrapf(b.laag.hoek, -PI, PI)
+	a.hoogte = b.laag.bodem
+	a.in_lucht = true
+	a.snelheid = 0.0
+	a.zijslip = 0.0
+	a.glij = Vector2.ZERO
+	a.glij_draai = 0.0
+	_spel.wagenpark.verplaatst(a)
+
+
+## De auto staat weer op zijn wielen. Van heel hoog: kapot, en dan vliegt hij in brand.
+func _auto_neer(b: Bak) -> void:
+	var a := b.auto
+	beweegt.erase(b)
+	_zet_auto(b)
+	a.in_lucht = false
+	a.vz = 0.0
+	var v := -b.vz
+	if v > AUTO_VAL:
+		a.schade = minf(Auto.KAPOT, a.schade + (v - AUTO_VAL) * AUTO_DEUK)
+	if Eilanden.is_lava(a.pos, a.hoogte):
+		a.schade = Auto.KAPOT
+	if a.is_kapot() and not a.wrak and Ontploffing.kan(a) and not _spel.knal.lonten.has(a):
+		_spel.knal.steek_aan(a)
+		_spel.melding.emit("KRAK! Hij staat in brand. Wegwezen!")
+
+
+## Uit het water gevist. Een auto van jezelf (Bezit) komt terug waar hij stond, een andere is weg.
+func _auto_uit_zee(b: Bak) -> void:
+	var a := b.auto
+	beweegt.erase(b)
+	a.in_lucht = false
+	if not _spel.bezit.voertuigen.has(a):
+		_spel.wagenpark.verwijder(a)
+		_spel.zichtbaar.erase(a)
+		return
+	a.pos = b.vandaan
+	a.hoogte = _spel.terrein.bereken(a.pos.x, a.pos.y)
+	a.vz = 0.0
+	_spel.wagenpark.verplaatst(a)
+	_spel.melding.emit("De Wegenwacht heeft je %s opgevist en teruggezet" % a.naam())
 
 
 func _pak(b: Bak) -> void:
@@ -220,6 +371,7 @@ func laat_los() -> void:
 	var b := vast
 	vast = null
 	_net = b
+	_net_auto = b.auto
 	b.vz = minf(_spel.auto.vz, 0.0)
 	b.v = _heli_v * 0.6
 	_spel.geluid.emit("klik", b.laag.pos, 0.7)
@@ -231,7 +383,7 @@ func laat_los() -> void:
 			m.tijd = 2.5
 			m.vlucht = (m.pos - b.laag.pos).normalized()
 			m.hoek = m.vlucht.angle()
-			m.zeg(["Pas op, daar boven!", "Een vliegende container?!"][randi() % 2])
+			m.zeg(["Pas op, daar boven!", "Het regent auto's!" if b.auto else "Een vliegende container?!"][randi() % 2])
 
 
 func _tik_val(b: Bak, dt: float) -> void:
@@ -239,10 +391,14 @@ func _tik_val(b: Bak, dt: float) -> void:
 	if b.zinkt > 0.0:
 		b.zinkt -= dt
 		l.bodem -= 1.1 * dt
-		l.top = l.bodem + Z
+		l.top = l.bodem + b.hoog
+		_zet_auto(b)
 		if b.zinkt <= 0.0:
 			b.zinkt = 0.0
-			_terug_naar_haven(b)
+			if b.auto:
+				_auto_uit_zee(b)
+			else:
+				_terug_naar_haven(b)
 		return
 	b.vz -= VAL * dt
 	b.v = b.v.move_toward(Vector2.ZERO, 4.0 * dt)
@@ -256,15 +412,23 @@ func _tik_val(b: Bak, dt: float) -> void:
 	if l.bodem <= vloer:
 		if vloer <= Terrein.WATER + 0.05 and _spel.terrein.hoogte(l.pos) < -0.8:
 			b.zinkt = 3.0
+			if b.auto:
+				_spel.knal.lonten.erase(b.auto)            # het vuur is in elk geval uit
 			_spel.geluid.emit("plons", l.pos, 1.0)
-			_spel.melding.emit("Plons! De havenmeester vist hem wel weer op")
+			_spel.melding.emit("Plons! Dat was de %s" % b.auto.naam() if b.auto else "Plons! De havenmeester vist hem wel weer op")
 			return
 		l.bodem = vloer
-		_zet_vast(b)
+		if b.auto:
+			_auto_neer(b)
+		else:
+			_zet_vast(b)
 		_spel.geluid.emit("klap", l.pos, clampf(-b.vz / 14.0, 0.3, 1.0))
-		_plet(l)
+		_plet(l, b.auto)
 		b.vz = 0.0
-	l.top = l.bodem + Z
+		l.top = l.bodem + b.hoog
+		return
+	l.top = l.bodem + b.hoog
+	_zet_auto(b)
 
 
 func _zet_vast(b: Bak) -> void:
@@ -315,10 +479,10 @@ func _plet_mensen(l: Gebouwen.Laag) -> void:
 
 
 ## Auto's onder een neerkomende container: een flinke deuk, en hij schuift opzij. De bestuurder stapt boos uit.
-func _plet(l: Gebouwen.Laag) -> void:
+func _plet(l: Gebouwen.Laag, zelf: Auto = null) -> void:
 	_plet_mensen(l)
 	for a in _spel.wagenpark.rond(l.pos, 11.0):
-		if a == _spel.auto or is_nan(a.hoogte) or a.hoogte < l.bodem - 1.5 or a.hoogte > l.top:
+		if a == _spel.auto or a == zelf or is_nan(a.hoogte) or a.hoogte < l.bodem - 1.5 or a.hoogte > l.top:
 			continue
 		var raak := false
 		for k: float in [-0.4, 0.0, 0.4]:
@@ -372,6 +536,7 @@ func begin(lijst: Array) -> void:
 	aan = false
 	vast = null
 	_net = null
+	_net_auto = null
 	kabel = 0.0
 	slinger = Vector2.ZERO
 	_slinger_v = Vector2.ZERO
