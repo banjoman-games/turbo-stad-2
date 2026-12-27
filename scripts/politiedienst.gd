@@ -7,7 +7,6 @@ extends Werkdienst
 const LOON := 4500
 const ERBIJ := 1000
 const MEEST := 14000
-const BOETE := 500
 const BON := 0.6                     ## een bon levert minder op dan een arrestatie
 const TEMPO := 9.0
 const WIT := Color(0.95, 0.95, 0.97)
@@ -34,7 +33,6 @@ var klus := ""
 var _wie: Array
 var _over := 0.0                     ## tijd die over was toen je hem pakte
 var _nr := {}                        ## soort klus -> hoeveelste
-var _boete_tijd := -INF
 
 
 func begin() -> void:
@@ -43,7 +41,6 @@ func begin() -> void:
 		return
 	_spel.politie.wis()
 	_nr.clear()
-	_boete_tijd = -INF
 	_start("politiedienst", "Politiedienst", "Inspecteur Snor", "Vang boeven en breng ze naar het bureau. Bij drie missers is je dienst voorbij.",
 		{"tekst": "Stap in de politieauto bij het bureau", "soort": Auto.Soort.POLITIE, "wijs": _spel.bureauplek, "klaar": "\"G = sirene. Stoppen? Loop het bureau weer in.\"",
 		"klaarzet": {"soort": Auto.Soort.POLITIE, "kleur": WIT, "plek": _spel.bureauplek, "hoek": _spel.bureauhoek}})
@@ -74,17 +71,6 @@ func stap_klaar(s: Dictionary) -> void:
 
 func _telling() -> String:
 	return "%d %s gepakt" % [ritten, "boef" if ritten == 1 else "boeven"]
-
-
-## Iemand aangereden of iets anders stouts gedaan, terwijl je agent bent (Politie.misdaad).
-func boete() -> void:
-	if _spel.speeltijd - _boete_tijd < 4.0:
-		return
-	_boete_tijd = _spel.speeltijd
-	var bedrag := mini(BOETE, _spel.geld)
-	_spel.geld -= bedrag
-	verdiend -= bedrag
-	_spel.melding.emit("Inspecteur Snor: \"Voorzichtig, jij! Dat kost je %s.\"" % Winkels.euro(bedrag))
 
 
 func _nieuwe_rit() -> void:

@@ -77,6 +77,9 @@ func start(spel: Spel) -> void:
 	_poort = maak_hek([[Hekken.POORT - half, Hekken.POORT + half]])
 	add_child(_poort)
 	add_child(maak_baan(Vliegveld.vlakken()))
+	var kade := maak_baan(Vliegveld.heli_vlakken(Haven.HELI))        # de H op de kade ligt lager
+	kade.position.y = Haven.KADE_HOOGTE - Vliegveld.HOOGTE
+	add_child(kade)
 	for land in VerreLanden.LANDEN:
 		var baan := maak_baan(VerreLanden.vlakken(land))
 		baan.name = "Baan" + VerreLanden.NAMEN[land]

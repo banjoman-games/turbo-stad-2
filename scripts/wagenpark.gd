@@ -43,6 +43,7 @@ func vul_vliegveld() -> void:
 		_vlieger(Auto.Soort.VLIEGTUIG, Vliegveld.VLIEGTUIG_PLEKKEN[i], [Color(0.85, 0.16, 0.14), Color(0.15, 0.4, 0.75), Color(0.95, 0.68, 0.12)][i])
 	for i in Vliegveld.HELI_PLEKKEN.size():
 		_vlieger(Auto.Soort.HELI, Vliegveld.HELI_PLEKKEN[i], [Color(0.92, 0.5, 0.1), Color(0.12, 0.5, 0.42)][i])
+	_vlieger(Auto.Soort.HELI, Haven.HELI, Havendienst.BLAUW, Haven.KADE_HOOGTE)
 	for land in VerreLanden.LANDEN:
 		_vlieger(Auto.Soort.VLIEGTUIG, VerreLanden.plek(land, VerreLanden.VLIEGTUIG_PLEK), Color(0.2, 0.6, 0.55))
 		_vlieger(Auto.Soort.HELI, VerreLanden.plek(land, VerreLanden.HELI_PLEK), Color(0.8, 0.2, 0.3))
@@ -101,13 +102,13 @@ func vul_verre_landen(plekken: Array) -> void:
 		voeg_toe(a)
 
 
-func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color) -> void:
+func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color, hoogte := Vliegveld.HOOGTE) -> void:
 	if not rond(p, 8.0).is_empty():
 		return
 	var a := Auto.new(soort, kleur)
 	a.pos = p
 	a.hoek = PI
-	a.hoogte = Vliegveld.HOOGTE
+	a.hoogte = hoogte
 	voeg_toe(a)
 
 

@@ -8,6 +8,7 @@ const BEKKEN := Rect2(1790, 1406, 220, 60)        ## diep water voor de kade
 const DIEPTE := -7.0
 const SCHIP := Vector2(1935, 1411.5)
 const KRANEN: Array[float] = [1905.0, 1960.0]     ## x van de kranen
+const HELI := Vector2(1860, 1384)               ## de helikopter van Havenmeester Hijs
 const STEIGER_HOOGTE := 1.2
 const STEIGER_BREEDTE := 3.0
 

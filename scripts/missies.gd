@@ -36,6 +36,7 @@ extends RefCounted
 ##   vuilnis   [Vector2, ...]: hier liggen zakken; stop ernaast, dan gooit je maat ze erin
 ##   boef      Vector2: daar begint een boef te rennen (INF = hij springt uit `wagen`). Klaar als je hem te voet pakt (zie Boef)
 ##   passagier  true: bij `doel` staat iemand te zwaaien die instapt (zie Taxidienst)
+##   bak, zet  alleen voor de havendienst: nummer van de container, en het vak waar hij heen moet (zie Havendienst)
 ##   op        bij een dienst: tekst als de tijd op is of als hij ontsnapt. `rit` = laatste stap van een rit, `begin` = eerste
 ##   volg_kwijt  zoveel seconden mag je bij `volg` te ver weg zijn (standaard 6)
 ##   sirene    true: de sirene gaat aan (het doel, de vuurtjes enz. vragen ook een `soort`)
@@ -365,6 +366,8 @@ func wijs() -> Vector2:
 	var s := stap()
 	if wagen and (s.has("ram") or s.has("volg") or s.has("schaduw")):
 		return wagen.auto.pos
+	if actief and actief.dienst and actief.dienst.wijs(s) != Vector2.INF:
+		return actief.dienst.wijs(s)
 	var p := _spel.speler_pos()
 	if boef:
 		return boef.v.pos
@@ -751,7 +754,7 @@ func tekst() -> String:
 	var s := stap()
 	if s.is_empty():
 		return ""
-	if (s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong") or nood.totaal > 0) and not in_goede_auto():
+	if (s.has("bak") or s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong") or nood.totaal > 0) and not in_goede_auto():
 		return "Stap weer in: %s" % Auto.NAMEN[s.soort]
 	var t: String = s.tekst
 	if s.get("te_voet", false) and not _spel.te_voet:

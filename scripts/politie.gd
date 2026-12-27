@@ -82,6 +82,9 @@ func misdaad(ernst: float, altijd_gezien := false) -> void:
 	if _spel.politiedienst.bezig():                # je bent nu zelf agent
 		_spel.politiedienst.boete()
 		return
+	if _spel.havendienst.bezig():
+		_spel.havendienst.boete()
+		return
 	if not altijd_gezien and not _is_getuige():
 		return
 	var oud := sterren()

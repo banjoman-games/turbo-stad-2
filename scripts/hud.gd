@@ -232,6 +232,8 @@ func _process(dt: float) -> void:
 			tekst = "E = vuilnisdienst rijden"
 		elif spel.taxidienst.baas.naast():
 			tekst = "E = taxidienst rijden"
+		elif spel.havendienst.baas.naast():
+			tekst = "E = havendienst vliegen"
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
 		elif spel.gebouwen.klimbaar(spel.speler.pos + spel.speler.vooruit() * 1.2, spel.speler.hoogte):

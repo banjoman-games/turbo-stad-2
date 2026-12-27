@@ -21,7 +21,7 @@ func _process(_dt: float) -> void:
 
 
 func _draw() -> void:
-	var lijst := Vliegveld.vlakken()
+	var lijst := Vliegveld.vlakken() + Vliegveld.heli_vlakken(Haven.HELI)
 	for land in VerreLanden.LANDEN:
 		lijst.append_array(VerreLanden.vlakken(land))
 	lijst.sort_custom(func(a, b): return a[2] < b[2])

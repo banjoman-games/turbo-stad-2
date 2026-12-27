@@ -5,6 +5,7 @@ extends RefCounted
 ## De missie staat niet in Missies.lijst, dus hij telt niet mee bij "alle missies gedaan".
 
 const MISSERS := 3
+const BOETE := 500
 const FOOI := 60                     ## per seconde die je over hebt
 
 var missie: Missies.Missie
@@ -12,6 +13,7 @@ var ritten := 0
 var missers := 0
 var verdiend := 0
 var record := 0                      ## meeste ritten in één dienst (bewaard)
+var _boete_tijd := -INF
 var _rij: Array = []                 ## wie er nog komt
 var _laatste := Vector2.ZERO
 var _spel: Spel
@@ -29,6 +31,7 @@ func bezig() -> bool:
 func _start(id: String, naam: String, van: String, uitleg: String, eerste: Dictionary) -> void:
 	_rng.seed = hash(_spel.speeltijd)              # elke dienst anders
 	_rij.clear()
+	_boete_tijd = -INF
 	_laatste = Vector2.ZERO
 	ritten = 0
 	missers = 0
@@ -46,6 +49,22 @@ func _start(id: String, naam: String, van: String, uitleg: String, eerste: Dicti
 
 func _nieuwe_rit() -> void:
 	pass
+
+
+## Iemand aangereden of iets anders stouts gedaan tijdens je werk (Politie.misdaad): geen ster, maar het kost je geld.
+func boete() -> void:
+	if _spel.speeltijd - _boete_tijd < 4.0:
+		return
+	_boete_tijd = _spel.speeltijd
+	var bedrag := mini(BOETE, _spel.geld)
+	_spel.geld -= bedrag
+	verdiend -= bedrag
+	_spel.melding.emit("%s: \"Voorzichtig, jij! Dat kost je %s.\"" % [missie.van, Winkels.euro(bedrag)])
+
+
+## Missies: een eigen plek voor de lichtzuil. INF = gewoon wat er in de stap staat.
+func wijs(_s: Dictionary) -> Vector2:
+	return Vector2.INF
 
 
 ## Missies: mag deze stap verder, of is er nog iets te doen?

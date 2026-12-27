@@ -3,6 +3,7 @@ extends Control
 ## De kaart van het hele eiland (toets M). Het spel staat zolang stil.
 
 const FRED := Color(0.85, 0.4, 0.05)
+const HAVEN := Color(0.1, 0.3, 0.65)
 const TAXI := Color(0.72, 0.55, 0.0)
 
 var spel: Spel
@@ -110,6 +111,9 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(200, 110), "X", TAXI)
 	_tekst(Vector2(224, 116), "Taxi Toon (taxidienst)", 17)
 	Minikaart.teken_letter(self, hoek + spel.taxidienst.baas.plek[0] * schaal, "X", TAXI)
+	Minikaart.teken_letter(self, Vector2(200, 285), "M", HAVEN)
+	_tekst(Vector2(224, 291), "Hijs (havendienst)", 17)
+	Minikaart.teken_letter(self, hoek + Haven.HELI * schaal, "M", HAVEN)
 	Minikaart.teken_letter(self, Vector2(200, 215), "C", Color(0.3, 0.3, 0.33))
 	_tekst(Vector2(224, 221), "Gevangenis (cel)", 17)
 	_tekst(Vector2(24, size.y - 30), Instellingen.tekst("M = sluiten"), 17)

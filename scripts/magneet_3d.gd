@@ -9,6 +9,7 @@ var _stil := MultiMeshInstance3D.new()
 var _los := MultiMeshInstance3D.new()
 var _magneet := Node3D.new()
 var _kabel := MeshInstance3D.new()
+var _vak := Node3D.new()              ## het gele vak van de havendienst
 var _stand := -1
 var _midden := Vector2.INF
 
@@ -50,6 +51,20 @@ func start(s: Spel, materiaal: Material) -> void:
 	draad.material = staal
 	_kabel.mesh = draad
 	add_child(_kabel)
+	var geel := StandardMaterial3D.new()
+	geel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	geel.albedo_color = Color(1.0, 0.8, 0.1)
+	for r: Array in [[Vector2(0, -h.y - 0.4), Vector2(c.x + 1.2, 0.35)], [Vector2(0, h.y + 0.4), Vector2(c.x + 1.2, 0.35)],
+			[Vector2(-h.x - 0.4, 0), Vector2(0.35, c.y + 1.2)], [Vector2(h.x + 0.4, 0), Vector2(0.35, c.y + 1.2)]]:
+		var rand := BoxMesh.new()
+		rand.size = Vector3(r[1].x, 0.12, r[1].y)
+		rand.material = geel
+		var mi := MeshInstance3D.new()
+		mi.mesh = rand
+		mi.position = Vector3(r[0].x, 0.08, r[0].y)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vak.add_child(mi)
+	add_child(_vak)
 	Instellingen.veranderd.connect(func(): _stand = -1)
 
 
@@ -58,6 +73,11 @@ func _process(_dt: float) -> void:
 		return
 	var g := spel.magneet
 	var p := spel.speler_pos()
+	var vlak := spel.havendienst.vlak
+	_vak.visible = not vlak.is_empty()
+	if _vak.visible:
+		_vak.position = Vector3(vlak.pos.x, vlak.hoogte, vlak.pos.y)
+		_vak.rotation.y = -vlak.hoek
 	if g.stand != _stand or p.distance_to(_midden) > 40.0:
 		_stand = g.stand
 		_midden = p

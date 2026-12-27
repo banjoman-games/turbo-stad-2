@@ -68,6 +68,7 @@ var ambulancedienst: Ambulancedienst
 var politiedienst: Politiedienst
 var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
+var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
 var magneet: Magneet                ## onder de helikopter, voor containers
@@ -132,6 +133,7 @@ func _init() -> void:
 	politiedienst = Politiedienst.new(self)
 	vuilnisdienst = Vuilnisdienst.new(self)
 	taxidienst = Taxidienst.new(self)
+	havendienst = Havendienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 
 
@@ -274,6 +276,7 @@ func _physics_process(dt: float) -> void:
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
 	taxidienst.baas.tik(dt, taxidienst.bezig())
+	havendienst.baas.tik(dt, havendienst.bezig())
 	voetgangers.tik(dt)
 	dieren.tik(dt)
 	boeren.tik(dt)
@@ -565,6 +568,7 @@ func bewaar() -> Dictionary:
 		"politie_record": politiedienst.record,
 		"vuilnis_record": vuilnisdienst.record,
 		"taxi_record": taxidienst.record,
+		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
 		"uiterlijk": speler.uiterlijk(),
@@ -640,6 +644,9 @@ func begin(d: Dictionary) -> void:
 	politiedienst.record = int(d.get("politie_record", 0))
 	vuilnisdienst.record = int(d.get("vuilnis_record", 0))
 	taxidienst.record = int(d.get("taxi_record", 0))
+	havendienst.record = int(d.get("haven_record", 0))
+	havendienst.geleverd.clear()
+	havendienst.vlak = {}
 	hulp.dienst.record = int(d.get("brandweer_record", 0))
 	var punten: Dictionary = d.get("missiepunt", {})
 	for id: String in punten:
@@ -821,11 +828,13 @@ func wissel_in_uit() -> void:
 			if politiedienst.bezig():
 				missies.stop()
 			binnen.ga_bureau()
-	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast():
+	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast():
 		if politie.sterren() > 0:
 			melding.emit("\"Raak eerst die agenten maar kwijt!\"")
 		elif taxidienst.baas.naast():
 			taxidienst.begin()
+		elif havendienst.baas.naast():
+			havendienst.begin()
 		else:
 			vuilnisdienst.begin()
 	elif te_voet:

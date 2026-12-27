@@ -15,11 +15,15 @@ var _spel: Spel
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(spel: Spel, bij: Vector2, shirt: Color, praat: Array) -> void:
+func _init(spel: Spel, bij: Vector2, shirt: Color, praat: Array, vast := []) -> void:
 	_spel = spel
 	_shirt = shirt
 	_praat = praat
 	_rng.seed = hash(bij)
+	if not vast.is_empty():                        # een vaste plek, met de baas ernaast
+		plek = vast
+		sta = plek[0] + Vector2.from_angle(plek[1]).orthogonal() * 5.0
+		return
 	plek = spel.stoepplek(bij)
 	sta = plek[0] + Vector2.from_angle(plek[1]).orthogonal() * 3.0
 	var beste := INF

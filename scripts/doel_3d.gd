@@ -40,7 +40,7 @@ func start(s: Spel) -> void:
 
 func _process(_dt: float) -> void:
 	var s := spel.missies.stap() if spel else {}
-	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai") or s.has("wijs") or s.has("rit") or spel.missies.boef or spel.missies.nood.totaal > 0:
+	if s.has("ram") or s.has("volg") or s.has("schaduw") or s.has("doelen") or s.has("aai") or s.has("wijs") or s.has("rit") or s.has("bak") or spel.missies.boef or spel.missies.nood.totaal > 0:
 		_werk_bij()                    # dit doel verandert steeds
 
 

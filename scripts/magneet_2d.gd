@@ -17,9 +17,8 @@ func _process(_dt: float) -> void:
 		return
 	var g := spel.magneet
 	if beweegt:
-		visible = true
-		if g.kabel > 0.0 or not g.beweegt.is_empty() or _stand != 0:
-			_stand = 1 if g.kabel > 0.0 or not g.beweegt.is_empty() else 0      # nog een keer leeg tekenen
+		if g.kabel > 0.0 or not spel.havendienst.vlak.is_empty() or not g.beweegt.is_empty() or _stand != 0:
+			_stand = 1 if g.kabel > 0.0 or not spel.havendienst.vlak.is_empty() or not g.beweegt.is_empty() else 0      # nog een keer leeg tekenen
 			queue_redraw()
 	elif g.stand != _stand or spel.speler_pos().distance_to(_midden) > 40.0:
 		_stand = g.stand
@@ -37,6 +36,12 @@ func _draw() -> void:
 		for b: Magneet.Bak in lijst:
 			_bak(b.laag, 0.8)
 		return
+	var vlak := spel.havendienst.vlak
+	if not vlak.is_empty():
+		var maat := (Vector2(Gebouwen.CONTAINER.x, Gebouwen.CONTAINER.y) + Vector2(1.0, 1.0)) * PX
+		draw_set_transform(vlak.pos * PX, vlak.hoek)
+		draw_rect(Rect2(-maat * 0.5, maat), Color(1.0, 0.8, 0.1), false, 4.0)
+		draw_set_transform(Vector2.ZERO)
 	for b in g.beweegt:
 		var hoog := b.laag.bodem - maxf(Terrein.WATER, spel.terrein.hoogte(b.laag.pos))
 		_bak(b.laag, 0.8 + clampf(hoog * 0.3, 0.0, 8.0), clampf(b.zinkt / 3.0, 0.0, 1.0) if b.zinkt > 0.0 else 1.0)

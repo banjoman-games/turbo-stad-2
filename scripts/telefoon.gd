@@ -267,9 +267,9 @@ func _blad_scores() -> void:
 		var m := medaille(n)
 		goud += 1 if m == 3 else 0
 		hoogste += m
-		_tekst("%s%s" % [r[0], ["", ":  brons", ":  zilver", ":  GOUD!"][m]], 19, MEDAILLES[m])
-		_tekst("%d %s" % [n, r[2] if n == 1 else r[3]] if n > 0 else "Begin bij %s" % r[4], 16)
-	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == 5 else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
+		_tekst("%s%s" % [r[0], ["", ":  brons", ":  zilver", ":  GOUD!"][m]], 17, MEDAILLES[m])
+		_tekst("%d %s" % [n, r[2] if n == 1 else r[3]] if n > 0 else "Begin bij %s" % r[4], 13)
+	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == scores().size() else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
 	_tekst(titel, 18, Color(0.78, 0.6, 1.0))
 	_tekst("Brons vanaf %d, zilver vanaf %d, goud vanaf %d" % BRONS_ZILVER_GOUD, 14, Color(0.65, 0.72, 0.85))
 	_knop("Terug", _blad_begin, true)
@@ -281,6 +281,7 @@ func scores() -> Array:
 		["Politie", spel.politiedienst.record, "boef in één dienst", "boeven in één dienst", "Inspecteur Snor (bureau)"],
 		["Vuilniswagen", spel.vuilnisdienst.record, "ronde in één dienst", "rondes in één dienst", "Fred Stank (F op de kaart)"],
 		["Taxi", spel.taxidienst.record, "passagier in één dienst", "passagiers in één dienst", "Taxi Toon (X op de kaart)"],
+		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 
 

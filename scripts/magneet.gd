@@ -274,6 +274,13 @@ func _zet_vast(b: Bak) -> void:
 	stand += 1
 
 
+## Wat ergens anders staat, weer naar zijn plek in de haven.
+func naar_huis(b: Bak) -> void:
+	if b.laag != b.thuis and not _staat_iets_op(b):
+		_maak_los(b)
+		_terug_naar_haven(b)
+
+
 ## Uit zee gevist: boven op wat er nu op zijn oude plek staat.
 func _terug_naar_haven(b: Bak) -> void:
 	b.laag.pos = b.thuis.pos
