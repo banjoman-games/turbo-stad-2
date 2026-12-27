@@ -35,7 +35,7 @@ func _draw() -> void:
 	var gadget := _gadget()
 	if gadget:
 		var font := ThemeDB.fallback_font
-		var p := hoek - Vector2(font.get_string_size(gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 28)
+		var p := hoek - Vector2(font.get_string_size(gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 28 if spel.te_voet else 56)
 		draw_string_outline(font, p, gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color.BLACK)
 		draw_string(font, p, gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.85, 0.75, 1.0))
 	if not spel.te_voet:
@@ -44,8 +44,10 @@ func _draw() -> void:
 		_balk(hoek - Vector2(0, 28), heel, kleur, "Kapot!" if heel <= 0.0 else spel.auto.naam().capitalize())
 
 
-## Te voet: welk gadget heb je in je hand?
+## Te voet: welk gadget heb je in je hand? In de helikopter: wat doet de magneet?
 func _gadget() -> String:
+	if spel.magneet.kan() and spel.auto.in_lucht:
+		return "%s = %s" % [Instellingen.toets("gadget"), spel.magneet.wat()]
 	var g := spel.gadgets
 	if not spel.te_voet or g.aantal(g.gekozen) <= 0:
 		return ""

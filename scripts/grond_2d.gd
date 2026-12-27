@@ -383,7 +383,7 @@ func _gebouw_arrays(c: Vector2i) -> Array:
 	for g: Gebouwen.Gebouw in gebouwen.in_chunk(c):
 		var getrapt := g.vorm == Gebouwen.Vorm.TRAP
 		for l in g.lagen:
-			if l.bodem > g.basis + 0.01:
+			if l.bak or l.bodem > g.basis + 0.01:
 				continue                        # staat op een ander dak
 			var hoog := (g.lagen[-1].top if getrapt else l.top) - g.basis
 			_veelhoek(s_punten, s_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * minf(hoog * 0.3, 14.0))), schaduw)
@@ -400,6 +400,8 @@ func _gebouw_arrays(c: Vector2i) -> Array:
 			continue
 		for k in g.lagen.size():
 			var l := g.lagen[k]
+			if l.bak:                       # die tekent Magneet2D
+				continue
 			if l.bodem > g.basis + 0.01:   # een hogere laag werpt schaduw op het dak eronder
 				var verschil := l.top - l.bodem
 				_veelhoek(d_punten, d_kleuren, Geometry2D.convex_hull(_omtrek(l, 0.0) + _omtrek(l, 0.0, ZON * verschil * 0.3)), schaduw)

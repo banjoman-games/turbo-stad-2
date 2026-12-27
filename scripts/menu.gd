@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const TOETSEN := [["gas", "Gas geven"], ["rem", "Remmen / achteruit"], ["links", "Links"], ["rechts", "Rechts"],
 	["loop_vooruit", "Lopen: vooruit"], ["loop_achteruit", "Lopen: achteruit"], ["turbo", "Turbo / rennen / stijgen"], ["dalen", "Dalen (vliegen)"],
-	["in_uitstappen", "In- en uitstappen"], ["spring", "Springen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["gadget", "Gadget (te voet) / sirene"], ["wissel_weergave", "2D / 3D"]]
+	["in_uitstappen", "In- en uitstappen"], ["spring", "Springen"], ["kaart", "Kaart"], ["radio", "Radio: andere zender"], ["telefoon", "Telefoon"], ["gadget", "Gadget / sirene / magneet"], ["wissel_weergave", "2D / 3D"]]
 const AUTOMATISCH := 60.0           ## zo vaak wordt je spel vanzelf bewaard (s)
 
 var main: Node
@@ -264,7 +264,7 @@ func _blad_toetsen() -> void:
 		if t == TOETSEN[0]:
 			_focus.call_deferred(b)
 	var uitleg := Label.new()
-	uitleg.text = "Controller:  A = springen / boost,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / boost,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene,  Back = 2D/3D,  Start = pauze"
+	uitleg.text = "Controller:  A = springen / boost,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / boost,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene / magneet,  Back = 2D/3D,  Start = pauze"
 	uitleg.add_theme_font_size_override("font_size", 15)
 	uitleg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lijst.add_child(uitleg)

@@ -240,13 +240,17 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 	var midden := b.plek(0.0)
 	var voor := (b.plek(1.3) - b.paden[0].op(b.s - 1.3)).normalized()
 	var links := voor.orthogonal()
-	if b.haast > 0.0 and b.wacht > 0.8 and b.uitwijken <= 0.0 and b.wacht_op is Auto and (b.wacht_op != _spel.auto or _spel.te_voet):
-		b.uitwijken = 14.0                     # een missie-auto wringt zich overal langs, ook bij rood licht
+	if b.haast > 0.0 and b.wacht > 0.8 and b.uitwijken <= 0.0 and (b.wacht_op is Auto and (b.wacht_op != _spel.auto or _spel.te_voet) or b.wacht_op is Gebouwen.Laag):
+		b.uitwijken = 14.0 if b.wacht_op is Auto else 26.0                     # een missie-auto wringt zich overal langs, ook bij rood licht
 		b.ruimte = 14.0
 	if b.wacht > 3.0 and b.uitwijken <= 0.0 and b.wacht_op is Auto and not b.paden[0].is_kruising \
 			and b.paden[0].lengte - b.s > 22.0 and van(b.wacht_op) == null and _vrij_ernaast(b, 3.4):
 		b.uitwijken = 15.0
 		b.ruimte = 15.0
+	if b.wacht > 3.0 and b.uitwijken <= 0.0 and b.wacht_op is Gebouwen.Laag and not b.paden[0].is_kruising \
+			and b.paden[0].lengte - b.s > 30.0 and _vrij_ernaast(b, 3.4):
+		b.uitwijken = 26.0                     # een container is lang
+		b.ruimte = 26.0
 	var wens := links * 3.4 if b.uitwijken > 0.0 else links * -1.1 if b.opzij > 0.0 else Vector2.ZERO
 	b.afwijking = b.afwijking.move_toward(wens, a.snelheid * 0.6 * dt)
 	var oud := a.pos
@@ -286,7 +290,8 @@ func _kijk(b: Bestuurder) -> void:
 			mensen.append(v)
 	if _spel.te_voet and not _spel.reist() and _spel.speler.pos.distance_squared_to(midden) < straal * straal:
 		mensen.append(_spel.speler)
-	if not (autos.is_empty() and mensen.is_empty()):
+	var bakken := _spel.gebouwen.los.filter(func(l): return l.pos.distance_to(midden) < straal + 7.0)
+	if not (autos.is_empty() and mensen.is_empty() and bakken.is_empty()):
 		var d := 0.4
 		while d < ver and b.ruimte > 98.0:
 			var q := b.plek(neus + d) + opzij
@@ -294,6 +299,10 @@ func _kijk(b: Bestuurder) -> void:
 				if Spel._van_auto_af(x, q).length() < a.breedte * 0.5 + 0.1 and absf(x.hoogte - a.hoogte) < 3.0:
 					b.ruimte = maxf(d - 11.0, 0.0) if _spel.hulp.ploeg.steekt_in(x) else d      # die moet zo achteruit
 					b.wacht_op = x
+			for l: Gebouwen.Laag in bakken:                  # een container op de weg
+				if Gebouwen._binnen(l, q, a.breedte * 0.5 + 0.1) and l.bodem < a.hoogte + 2.0 and l.top > a.hoogte + 0.5:
+					b.ruimte = minf(b.ruimte, d)
+					b.wacht_op = l
 			for m in mensen:
 				if m.pos.distance_squared_to(q) < 2.2 and absf(m.hoogte - a.hoogte) < 2.5:
 					b.ruimte = minf(b.ruimte, d)
@@ -363,6 +372,9 @@ func _vrij_ernaast(b: Bestuurder, opzij: float) -> bool:
 		q += links * opzij
 		for x in _spel.wagenpark.rond(q, 5.0):
 			if x != b.auto and Spel._van_auto_af(x, q).length() < 1.1:
+				return false
+		for l in _spel.gebouwen.los:
+			if l.pos.distance_squared_to(q) < 90.0 and Gebouwen._binnen(l, q, 1.0):
 				return false
 	return true
 

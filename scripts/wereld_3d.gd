@@ -47,6 +47,10 @@ func start(s: Spel) -> void:
 	add_child(gebouwen_3d)
 	gebouwen_3d.start(spel.gebouwen)
 	_gebouwen = gebouwen_3d
+	var magneet := Magneet3D.new()
+	magneet.name = "Magneet"
+	add_child(magneet)
+	magneet.start(spel, gebouwen_3d._materiaal)
 	var vliegveld := Vliegveld3D.new()
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)

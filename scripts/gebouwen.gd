@@ -28,6 +28,8 @@ class Laag:
 	var bodem: float        ## onderkant (hoogte in meters)
 	var top: float          ## bovenkant: hier botst de auto tegen, of landt hij op
 	var kleur := Color(0, 0, 0, 0)   ## doorzichtig = de kleur van het gebouw
+	var bak := false        ## een container: Magneet kan hem optillen, en de weergaven van Magneet tekenen hem
+	var weg := false        ## die container staat nu ergens anders: hier is niets
 	var klim := false       ## een hek: te voet klim je eroverheen
 
 ## De voordeur: aan de kant van de straat. Getekend door de shader van Gebouwen3D.
@@ -62,6 +64,8 @@ var erven: Erven                  ## schuren, weilanden en akkers bij de boerder
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
 var bord_richting := Vector2.DOWN ## naar buiten, van die gevel af
+
+var los: Array[Laag] = []         ## containers die met de magneet ergens anders zijn neergezet
 
 var _terrein: Terrein
 var _wegen: Wegen
@@ -201,10 +205,13 @@ func botsing(p: Vector2, straal: float, h: float) -> Vector2:
 	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
 	var duw := Vector2.ZERO
 	for l: Laag in lijst:
-		if l.top <= h + 0.3 or l.bodem > h + 1.5:
+		if l.top <= h + 0.3 or l.bodem > h + 1.5 or l.weg:
 			continue
 		var d := _duw_uit(l, p + duw, straal)
 		duw += d
+	for l in los:
+		if l.pos.distance_squared_to(p) < 120.0 and l.top > h + 0.3 and l.bodem <= h + 1.5:
+			duw += _duw_uit(l, p + duw, straal)
 	for t in spoor.dichtbij:                   # rijdende treinen
 		if absf(t.lagen[1].pos.x - p.x) < 45.0 and absf(t.lagen[1].pos.y - p.y) < 45.0:
 			for l in t.lagen:
@@ -226,7 +233,10 @@ func dak(p: Vector2, max_h: float) -> float:
 	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
 	var beste := -INF
 	for l: Laag in lijst:
-		if l.top <= max_h and l.top > beste and _binnen(l, p, 0.0):
+		if l.top <= max_h and l.top > beste and not l.weg and _binnen(l, p, 0.0):
+			beste = l.top
+	for l in los:
+		if l.top <= max_h and l.top > beste and l.pos.distance_squared_to(p) < 60.0 and _binnen(l, p, 0.0):
 			beste = l.top
 	return beste
 
@@ -235,7 +245,7 @@ func dak(p: Vector2, max_h: float) -> float:
 func plafond(p: Vector2, h: float) -> float:
 	var laagst := INF
 	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
-		if l.bodem > h + 0.8 and l.bodem < laagst and _binnen(l, p, Poppetje.STRAAL):
+		if l.bodem > h + 0.8 and l.bodem < laagst and not l.weg and _binnen(l, p, Poppetje.STRAAL):
 			laagst = l.bodem
 	return laagst
 
@@ -284,7 +294,7 @@ static func _duw_uit(l: Laag, p: Vector2, straal: float) -> Vector2:
 		# Midden in het blok: naar de dichtstbijzijnde kant eruit.
 		var dx := half.x - absf(q.x)
 		var dy := half.y - absf(q.y)
-		duw = Vector2(signf(q.x) * (dx + straal), 0.0) if dx < dy else Vector2(0.0, signf(q.y) * (dy + straal))
+		duw = Vector2((1.0 if q.x >= 0.0 else -1.0) * (dx + straal), 0.0) if dx < dy else Vector2(0.0, (1.0 if q.y >= 0.0 else -1.0) * (dy + straal))
 	return duw.rotated(l.hoek)
 
 
@@ -562,6 +572,7 @@ func _ontwerp_haven(g: Gebouw, r: float) -> void:
 						0.0 if k == 0 else k * CONTAINER.z + 0.3, (k + 1) * CONTAINER.z + 0.3)
 				bak.kleur = _kies([Color(0.75, 0.22, 0.18), Color(0.18, 0.38, 0.66), Color(0.2, 0.52, 0.34),
 						Color(0.88, 0.55, 0.14), Color(0.85, 0.85, 0.82), Color(0.5, 0.26, 0.5)])
+				bak.bak = true
 				g.lagen.append(bak)
 
 
@@ -867,6 +878,7 @@ func _stapel(g: Gebouw, p: Vector2, bodem: float, aantal: int, rng: RandomNumber
 	for k in aantal:
 		var bak := _laag(p, 0.0, Vector2(CONTAINER.x, CONTAINER.y), false, bodem + k * CONTAINER.z, bodem + (k + 1) * CONTAINER.z)
 		bak.kleur = BAK_KLEUREN[rng.randi() % BAK_KLEUREN.size()]
+		bak.bak = true
 		g.lagen.append(bak)
 
 

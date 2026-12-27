@@ -60,6 +60,7 @@ func start(s: Spel) -> void:
 	add_child(haltes)
 	haltes.start(spel)
 
+	_maak_magneet(false)
 	_schaduw_node = Node2D.new()
 	_schaduw_node.name = "AutoSchaduw"
 	_schaduw_node.draw.connect(func():
@@ -112,6 +113,7 @@ func start(s: Spel) -> void:
 	add_child(kraak)
 	kraak.start(spel)
 
+	_maak_magneet(true)
 	_speler_node = Node2D.new()
 	_speler_node.name = "Speler"
 	_speler_node.draw.connect(func(): _teken_speler())
@@ -226,3 +228,12 @@ func _naam_op_dak(tekst: String, plek: Vector2, grootte: int, kleur: Color) -> v
 	naam.add_theme_constant_override("outline_size", 14)
 	add_child(naam)
 	naam.position = plek * PX - naam.get_combined_minimum_size() * 0.5
+
+
+## De containers: wat stilstaat onder de auto's, wat aan de magneet hangt erboven.
+func _maak_magneet(beweegt: bool) -> void:
+	var m := Magneet2D.new()
+	m.name = "Magneet" if beweegt else "Containers"
+	m.spel = spel
+	m.beweegt = beweegt
+	add_child(m)

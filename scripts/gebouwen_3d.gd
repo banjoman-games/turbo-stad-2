@@ -151,6 +151,8 @@ func start(gebouwen: Gebouwen) -> void:
 			var m := _Bouwer.new()
 			for g: Gebouwen.Gebouw in lijst:
 				_bouw(m, g)
+			if m.punten.is_empty():
+				continue
 			var mi := MeshInstance3D.new()
 			mi.name = "Gebouwen_%d_%d" % [cx, cy]
 			mi.mesh = m.mesh(_materiaal)
@@ -171,6 +173,8 @@ func _pas_instellingen_toe() -> void:
 func _bouw(m: _Bouwer, g: Gebouwen.Gebouw) -> void:
 	for k in g.lagen.size():
 		var l := g.lagen[k]
+		if l.bak:                                 # die tekent Magneet3D
+			continue
 		var top := l.top - (g.nok if g.vorm == Gebouwen.Vorm.HUIS else 0.0)
 		if l.rond:
 			_cilinder(m, l, top, g)

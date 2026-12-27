@@ -70,6 +70,7 @@ var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
+var magneet: Magneet                ## onder de helikopter, voor containers
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
 var geld := START_GELD
@@ -116,6 +117,7 @@ func _init() -> void:
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
 	gadgets = Gadgets.new(self)
+	magneet = Magneet.new(self)
 	knal = Ontploffing.new(self)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
@@ -250,11 +252,14 @@ func _physics_process(dt: float) -> void:
 	if mag_sturen() and Input.is_action_just_pressed("gadget"):
 		if not te_voet and auto.heeft_sirene():
 			auto.zwaailicht = not auto.zwaailicht
+		elif not te_voet and auto.soort == Auto.Soort.HELI:
+			magneet.knop()
 		else:
 			gadgets.gebruik()
 	gadgets.tik(dt)
 	team.tik(dt)
 	_tik_auto(dt)
+	magneet.tik(dt)
 	wagenpark.verplaatst(auto)
 	_tik_glijders(dt)
 	_zoek_teller += 1
@@ -553,6 +558,7 @@ func bewaar() -> Dictionary:
 		"leven": gezond.leven,
 		"gevangenis": gevangenis.bewaar(),
 		"gadgets": gadgets.bewaar(),
+		"containers": magneet.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"ambulance_record": ambulancedienst.record,
@@ -653,6 +659,7 @@ func begin(d: Dictionary) -> void:
 	kraak.uit_de_grot()
 	gevangenis.begin(d.get("gevangenis", {}))
 	gadgets.begin(d.get("gadgets", {}))
+	magneet.begin(d.get("containers", []))
 	klimaat.land = VerreLanden.van(speler_pos())
 	klimaat.zet_weer(klimaat.weer)              # nu pas weten we in welk land
 	zoek_zichtbare()
@@ -759,7 +766,7 @@ func _stap_in(a: Auto) -> void:
 	elif a.heeft_sirene():
 		melding.emit("G = sirene")
 	elif a.vliegt:
-		melding.emit("Spatie = omhoog, Shift = omlaag")
+		melding.emit("Spatie = omhoog, Shift = omlaag, G = magneet")
 
 
 func wissel_in_uit() -> void:
