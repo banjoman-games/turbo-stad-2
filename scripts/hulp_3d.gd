@@ -6,13 +6,14 @@ const DUUR := 0.8                    ## zo lang is een druppel onderweg (s)
 const VAL := 9.0
 const MAX_ZAKKEN := 20
 const MAX_VUREN := 5
+const MAX_AUTOS := 3                 ## zoveel brandende auto's tegelijk
 
 var spel: Spel
 var _zakken := MultiMeshInstance3D.new()
 var _water: CPUParticles3D
 var _straal: CPUParticles3D          ## uit de slang van de speler (Dienst)
 var _helmen := MultiMeshInstance3D.new()
-var _vlam: CPUParticles3D            ## uit de motorkap van jouw auto
+var _vlammen: Array[CPUParticles3D] = []   ## uit de motorkap van brandende auto's
 var _vuren: Array[CPUParticles3D] = []   ## van een missie, elk op een hoopje rommel
 var _hopen: Array[MeshInstance3D] = []
 
@@ -52,7 +53,8 @@ func start(s: Spel) -> void:
 
 	_water = _maak_water()
 	_straal = _maak_water()
-	_vlam = _maak_vlam()
+	for i in MAX_AUTOS:
+		_vlammen.append(_maak_vlam())
 	var rommel := CylinderMesh.new()
 	rommel.top_radius = 0.35
 	rommel.bottom_radius = 0.75
@@ -180,12 +182,14 @@ func _process(_dt: float) -> void:
 			_vuren[i].position = Vector3(v.pos.x, v.hoogte + 0.5, v.pos.y)
 			_vuren[i].initial_velocity_max = 0.9 + 2.2 * v.kracht     # het vuur wordt lager terwijl je spuit
 
-	var a := spel.knal.brandt()
-	_vlam.emitting = a != null and a.pos.distance_to(spel.speler_pos()) < 90.0
-	if _vlam.emitting:
-		var p := a.pos + a.vooruit() * a.lengte * 0.33
-		_vlam.position = Vector3(p.x, a.hoogte + 0.95, p.y)
-		_vlam.initial_velocity_max = 2.0 + 3.0 * spel.knal.heet(a)     # steeds hogere vlammen
+	var branden := spel.knal.branden().filter(func(a): return a.pos.distance_to(spel.speler_pos()) < 90.0)
+	for i in MAX_AUTOS:
+		_vlammen[i].emitting = i < branden.size()
+		if _vlammen[i].emitting:
+			var a: Auto = branden[i]
+			var p := a.pos + a.vooruit() * a.lengte * 0.33
+			_vlammen[i].position = Vector3(p.x, a.hoogte + 0.95, p.y)
+			_vlammen[i].initial_velocity_max = 2.0 + 3.0 * spel.knal.heet(a)     # steeds hogere vlammen
 
 
 func _spuit(w: CPUParticles3D, lijn: Array) -> void:

@@ -5,6 +5,7 @@ extends Node3D
 var spel: Spel
 var _rook := CPUParticles3D.new()
 var _vlek := MeshInstance3D.new()
+var _vuur := CPUParticles3D.new()    ## na een hete peper
 
 
 func start(s: Spel) -> void:
@@ -28,6 +29,30 @@ func start(s: Spel) -> void:
 	verloop.colors = [Color(0.8, 0.8, 0.84, 0.0), Color(0.8, 0.8, 0.84, 0.95), Color(0.72, 0.72, 0.76, 0.85), Color(0.7, 0.7, 0.72, 0.0)]
 	_rook.color_ramp = verloop
 	add_child(_rook)
+	var vlam := BoxMesh.new()
+	vlam.size = Vector3.ONE * 0.3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	vlam.material = mat
+	_vuur.mesh = vlam
+	_vuur.emitting = false
+	_vuur.amount = 60
+	_vuur.lifetime = 0.55
+	_vuur.local_coords = false
+	_vuur.spread = 13.0
+	_vuur.gravity = Vector3(0, 2.5, 0)
+	_vuur.initial_velocity_min = 8.0
+	_vuur.initial_velocity_max = 11.5
+	_vuur.color_ramp = Hulp3D.vuur_verloop()
+	var groei := Curve.new()                         # klein bij je mond, dan een grote wolk vuur
+	groei.max_value = 2.0
+	groei.add_point(Vector2(0, 0.2))
+	groei.add_point(Vector2(0.6, 1.7))
+	groei.add_point(Vector2(1, 0.4))
+	_vuur.scale_amount_curve = groei
+	_vuur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_vuur)
 	var plat := _vlak(BaseMaterial3D.BILLBOARD_DISABLED)
 	plat.orientation = PlaneMesh.FACE_Y
 	(plat.material as StandardMaterial3D).albedo_color = Color(0, 0, 0, 0.75)
@@ -57,6 +82,11 @@ func _process(_dt: float) -> void:
 	if _rook.visible:
 		_rook.position = Vector3(g.rook_pos.x, g.rook_hoogte + 1.5, g.rook_pos.y)
 	var s := spel.speler
+	_vuur.emitting = g.vuur > 0.0
+	if _vuur.emitting:
+		var mond := s.pos + s.vooruit() * 0.3 * s.vorm.x
+		_vuur.position = Vector3(mond.x, s.hoogte + 1.55 * s.vorm.y, mond.y)
+		_vuur.direction = Vector3(s.vooruit().x, -0.08, s.vooruit().y)
 	var hoog := g.ruimte() if spel.te_voet and s.in_lucht else 0.0
 	_vlek.visible = hoog > 1.0
 	if _vlek.visible:

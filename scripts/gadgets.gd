@@ -7,6 +7,7 @@ extends RefCounted
 const LIJST := {
 	"parachute": {"naam": "Parachute", "prijs": 450, "max": 9, "op": true, "uitleg": "Val je? Druk op E en je zweeft veilig naar beneden. Eén keer te gebruiken."},
 	"pleisters": {"naam": "Pleisterdoos", "prijs": 15, "max": 9, "op": true, "uitleg": "Plakt alles: 60 leven erbij. Eén keer te gebruiken."},
+	"peper": {"naam": "Superhete peper", "prijs": 3, "max": 9, "op": true, "uitleg": "HEET! Eet hem op en er komt vuur uit je mond. Niet op auto's blazen... die vliegen in brand!"},
 	"rookbom": {"naam": "Rookbom", "prijs": 35, "max": 9, "op": true, "uitleg": "PFFF! In de rook ziet de politie je niet. Eén keer te gebruiken."},
 	"veren": {"naam": "Springschoenen", "prijs": 329, "max": 1, "op": false, "uitleg": "BOING! Spring meters hoog, en je valt ook zachter."},
 	"schaatsen": {"naam": "Rolschaatsen", "prijs": 139, "max": 1, "op": false, "uitleg": "Op straat ren je veel harder. In het gras heb je er niks aan."},
@@ -20,12 +21,18 @@ const VEREN_HULP := 5.0             ## zoveel m/s harder mag je ermee neerkomen
 const ROOK_TIJD := 25.0
 const ROOK_STRAAL := 7.0
 const PLEISTER := 60.0
+const VUUR_TIJD := 5.0              ## zo lang spuw je vuur na een peper (s)
+const VUUR_VER := 6.0               ## zo ver komen de vlammen (m)
+const VUUR_BREED := 0.4             ## en zo breed (rad naar elke kant)
+const AANSTEKEN := 1.0              ## zo lang moet je op een auto blazen (s)
 
 var heb := {}                       ## id -> aantal
 var gekozen := ""                   ## deze zit onder G
 var rook := 0.0                     ## zo lang hangt de rook er nog (s)
 var rook_pos := Vector2.ZERO
 var rook_hoogte := 0.0
+var vuur := 0.0                     ## zo lang spuw je nog vuur (s)
+var _heet := {}                     ## Auto -> zo lang blaas je er al op
 var _spel: Spel
 
 
@@ -106,6 +113,16 @@ func gebruik() -> void:
 			_spel.gezond.leven = minf(Gezondheid.MAX, _spel.gezond.leven + PLEISTER)
 			_spel.geluid.emit("klik", s.pos, 0.9)
 			_spel.melding.emit("Plak, plak, plak. Dat voelt al beter!")
+		"peper":
+			if vuur > 0.0:
+				return
+			if s.zwemt:
+				_spel.melding.emit("Niet in het water, dan sist hij uit!")
+				return
+			_maak_op("peper")
+			vuur = VUUR_TIJD
+			_heet.clear()
+			_spel.melding.emit("HEET! HEET! HEET!")
 		"rookbom":
 			_maak_op("rookbom")
 			rook = ROOK_TIJD
@@ -128,6 +145,52 @@ func tik(dt: float) -> void:
 	var s := _spel.speler
 	s.schaatsen = _spel.te_voet and draagt("schaatsen") and not _spel.gevangenis.zit
 	s.wiel_factor = 1.45 if s.schaatsen and _spel.wegen.afstand_tot_weg(s.pos) < 4.0 else 1.0
+	if vuur > 0.0:
+		_spuw(dt)
+
+
+## Vuur uit je mond: mensen en dieren rennen weg, en een auto waar je op blaast vliegt in brand.
+func _spuw(dt: float) -> void:
+	var s := _spel.speler
+	if not _spel.te_voet or _spel.reist() or s.zwemt or _spel.zit_vast():
+		vuur = 0.0
+		if s.zwemt:
+			_spel.melding.emit("Pssssst! Uit")
+		return
+	var oud := vuur
+	vuur = maxf(0.0, vuur - dt)
+	s.wiel_factor *= 1.25                          # van zo'n peper ga je vanzelf rennen
+	if oud == VUUR_TIJD or ceili(oud) != ceili(vuur) and vuur > 0.0:
+		_spel.geluid.emit("vlam", s.pos, 0.8)
+	if vuur <= 0.0:
+		_spel.geluid.emit("landing", s.pos, 0.3)
+		_spel.melding.emit("Boer! Sorry. Water, iemand?")
+	for v in _spel.voetgangers.mensen:
+		if v.staat == Voetganger.Staat.LOOPT and _raakt(v.pos, v.hoogte):
+			v.staat = Voetganger.Staat.VLUCHT
+			v.tijd = 2.0
+			v.vlucht = (v.pos - s.pos).normalized()
+			v.hoek = v.vlucht.angle()
+			v.zeg(["Mijn snor!", "Heet! Heet!", "Help, een draak!"][randi() % 3])
+	for d in _spel.dieren.lijst:
+		if _raakt(d.pos, d.hoogte):
+			_spel.dieren._schrik(d, (d.pos - s.pos).angle())
+	for a in _spel.wagenpark.rond(s.pos, VUUR_VER + 5.0):
+		if is_nan(a.hoogte) or not _raakt(s.pos + Spel._van_auto_af(a, s.pos) * -1.0, a.hoogte) or not _spel.knal.mag_branden(a):
+			continue
+		_heet[a] = _heet.get(a, 0.0) + dt
+		if _heet[a] > AANSTEKEN:
+			_spel.knal.steek_aan(a)
+			_spel.melding.emit("Oeps! De %s staat in brand. Wegwezen!" % a.naam())
+			if not a.van_speler:
+				_spel.politie.misdaad(0.6)
+
+
+## Zit dit in de vlammen?
+func _raakt(p: Vector2, h: float) -> bool:
+	var s := _spel.speler
+	var weg := p - s.pos
+	return weg.length() < VUUR_VER and absf(h - s.hoogte) < 1.8 and (weg.length() < 0.6 or absf(angle_difference(s.hoek, weg.angle())) < VUUR_BREED)
 
 
 ## Vallen of zweven: hoe snel ga je omlaag, en hoe snel vooruit? (Spel verplaatst de speler.)
@@ -169,3 +232,4 @@ func begin(d: Dictionary) -> void:
 	if not heb.has(gekozen) or gekozen == "parachute":
 		gekozen = ""
 	rook = 0.0
+	vuur = 0.0

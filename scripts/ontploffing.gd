@@ -31,6 +31,28 @@ func brandt() -> Auto:
 	return null if lonten.is_empty() else lonten.keys()[0]
 
 
+## Alles wat nu in brand staat, voor de weergaven.
+func branden() -> Array:
+	var uit := lonten.keys()
+	if brandt() and not uit.has(brandt()):
+		uit.append(brandt())
+	return uit
+
+
+## Mag de speler deze auto aansteken? Niet als er iemand in rijdt, en niet als een missie of dienst hem nodig heeft.
+func mag_branden(a: Auto) -> bool:
+	if not kan(a) or a.is_kapot() or a.in_lucht or a.heeft_sirene() or a.soort in [Auto.Soort.VUILNIS, Auto.Soort.TRACTOR] or _spel.verkeer.van(a):
+		return false
+	if _spel.missies.wagen and _spel.missies.wagen.auto == a:
+		return false
+	return a.pos.distance_to(_spel.taxidienst.baas.plek[0]) > 3.0
+
+
+func steek_aan(a: Auto) -> void:
+	a.schade = Auto.KAPOT
+	lonten[a] = LONT
+
+
 ## 0 = brandt net, 1 = bijna boem.
 func heet(a: Auto) -> float:
 	return 1.0 - lonten[a] / LONT if lonten.has(a) else 0.0

@@ -31,8 +31,7 @@ func _draw() -> void:
 		draw_circle(p, 3.2, Color(0.13, 0.14, 0.17))
 		draw_circle(p, 1.0, Color(0.4, 0.42, 0.48))
 	var t := Time.get_ticks_msec() * 0.001
-	var a := spel.knal.brandt()
-	if a:
+	for a: Auto in spel.knal.branden():
 		_vlammen((a.pos + a.vooruit() * a.lengte * 0.33) * PX, 1.0 + 0.8 * spel.knal.heet(a), t)
 	for v in spel.missies.nood.vuren + spel.hulp.vuren:
 		draw_circle(v.pos * PX, 7.5, Color(0.13, 0.14, 0.17))

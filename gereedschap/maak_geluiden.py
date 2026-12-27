@@ -246,6 +246,14 @@ def knal():
     bewaar("ontploffing", np.tanh(x * 1.8) * np.minimum(1, (2.4 - t) * 4), 0.95)
 
 
+def peper():
+    """Een vlam uit je mond: fwoesj."""
+    t = tijd(1.1)
+    flakker = 0.75 + 0.25 * np.sin(2 * np.pi * 13 * t + 2 * np.sin(2 * np.pi * 5 * t))
+    x = (ruis(1.1, 90, 900) + 0.45 * ruis(1.1, 900, 5000)) * flakker * np.minimum(1, t * 18) * np.minimum(1, (1.1 - t) * 5)
+    bewaar("vlam", np.tanh(x * 1.6), 0.7)
+
+
 def radio_platzak():
     """Vrolijke pop: C - G - Am - F."""
     maten = 24
@@ -425,7 +433,7 @@ def aftiteling():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal]
+    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:
