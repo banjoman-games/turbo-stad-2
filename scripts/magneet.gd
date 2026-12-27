@@ -16,6 +16,8 @@ const KABEL := 8.0                    ## zo lang is de kabel (m)
 const LIER := 6.0                     ## zo snel gaat hij uit en in (m/s)
 const ZWAAR := 24.0                   ## harder vlieg je niet met een container eraan (m/s)
 const VAL := 14.0
+const STAP := 0.35                    ## zoveel mag iets boven zijn onderkant uitsteken: dan tilt de container eroverheen
+const PLAT := 6.0                     ## zo lang ben je een pannenkoek (s)
 const Z := Gebouwen.CONTAINER.z
 
 var aan := false
@@ -98,17 +100,7 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 	slinger = (slinger + _slinger_v * dt).limit_length(kabel * 0.4)
 	if vast:
 		a.snelheid = move_toward(a.snelheid, clampf(a.snelheid, -ZWAAR, ZWAAR), 20.0 * dt)
-		_naast = _naast.move_toward(Vector2.ZERO, 3.0 * dt)
-		vast.laag.pos = plek() + _naast
-		vast.laag.hoek = a.hoek + _scheef
-		var vloer := _vloer(vast.laag, a.hoogte)
-		var ruimte := a.hoogte - vloer - Z
-		if ruimte < 0.3:                              # de container staat op de grond: lager kan de heli niet
-			a.hoogte = move_toward(a.hoogte, vloer + Z + 0.3, 12.0 * dt)
-			a.vz = maxf(a.vz, 0.0)
-		kabel = clampf(move_toward(kabel, KABEL, LIER * dt), 0.0, maxf(0.3, ruimte))
-		vast.laag.top = hoogte()
-		vast.laag.bodem = vast.laag.top - Z
+		_hang(a, dt)
 		return
 	var p := plek()
 	var vloer := maxf(maxf(_spel.terrein.hoogte(p), Terrein.WATER), _spel.gebouwen.dak(p, a.hoogte))
@@ -125,6 +117,57 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 				_spel.melding.emit("Er staat nog een container bovenop. Pak die eerst")
 		else:
 			_pak(onder)
+
+
+## De container aan de kabel: hij botst tegen muren (dan kan de heli ook niet verder) en rust op daken en de grond.
+func _hang(a: Auto, dt: float) -> void:
+	var l := vast.laag
+	l.hoek = a.hoek + _scheef
+	l.pos = plek() + _naast.move_toward(Vector2.ZERO, 3.0 * dt)       # recht onder de magneet, als daar plaats is
+	if _tegen(l) == Vector2.ZERO:
+		_naast = l.pos - plek()
+	l.pos = plek() + _naast
+	var duw := Vector2.ZERO
+	for i in 4:                                       # soms zit hij in een hoek tussen twee muren
+		var d := _tegen(l)
+		if d == Vector2.ZERO:
+			break
+		l.pos += d * 1.02
+		duw += d * 1.02
+	if duw != Vector2.ZERO:
+		a.pos += duw
+		var n := duw.normalized()
+		var v := a.vooruit() * a.snelheid + a.rechts() * a.zijslip
+		var vn := v.dot(n)
+		if vn < 0.0:
+			v -= n * vn * 1.2
+			a.snelheid = v.dot(a.vooruit())
+			a.zijslip = v.dot(a.rechts())
+			_heli_v = v
+			if vn < -3.0:
+				_spel.geluid.emit("klap", l.pos, clampf(-vn / 16.0, 0.2, 1.0))
+				_spel.melding.emit("BOENK! De container past niet door de muur")
+	var vloer := _vloer(l, l.bodem + STAP)
+	var ruimte := a.hoogte - vloer - Z
+	if ruimte < 0.3:                                  # de container staat op de grond: lager kan de heli niet
+		a.hoogte = move_toward(a.hoogte, vloer + Z + 0.3, 12.0 * dt)
+		a.vz = maxf(a.vz, 0.0)
+	kabel = clampf(move_toward(kabel, KABEL, LIER * dt), 0.0, maxf(0.3, ruimte))
+	l.top = hoogte()
+	l.bodem = l.top - Z
+	if l.bodem < vloer + 1.3:
+		_plet(l)
+
+
+## Zoveel moet deze container opzij om niet in een muur te zitten. Wat lager is dan zijn onderkant, telt niet.
+func _tegen(l: Gebouwen.Laag) -> Vector2:
+	var uit := Vector2.ZERO
+	for x in _spel.gebouwen.rondom(l.pos, 6.5):
+		if x.top > l.bodem + STAP and x.bodem < l.top - 0.05:
+			var d := Gebouwen.duw_blok(l, x)
+			if d.length_squared() > maxf(uit.length_squared(), 0.0004):
+				uit = d
+	return uit
 
 
 ## De container waar de magneet op ligt, of null.
@@ -149,6 +192,8 @@ func _pak(b: Bak) -> void:
 	_maak_los(b)
 	b.laag.pos = oud.pos
 	b.laag.hoek = oud.hoek
+	b.laag.top = oud.top
+	b.laag.bodem = oud.top - Z
 	vast = b
 	_naast = oud.pos - plek()
 	_scheef = angle_difference(_spel.auto.hoek, oud.hoek)
@@ -178,8 +223,10 @@ func laat_los() -> void:
 	b.vz = minf(_spel.auto.vz, 0.0)
 	b.v = _heli_v * 0.6
 	_spel.geluid.emit("klik", b.laag.pos, 0.7)
-	for m in _spel.voetgangers.mensen:                # wie eronder loopt, maakt dat hij wegkomt
-		if m.staat == Voetganger.Staat.LOOPT and m.pos.distance_to(b.laag.pos) < 11.0:
+	for m in _spel.voetgangers.mensen:                # wie goed oplet, maakt dat hij wegkomt. De rest kijkt omhoog...
+		if m.pos.distance_to(b.laag.pos) < 9.0 and m.oplettend <= 0.8 and m.staat == Voetganger.Staat.LOOPT:
+			m.zeg("Huh?")
+		elif m.staat == Voetganger.Staat.LOOPT and m.pos.distance_to(b.laag.pos) < 11.0:
 			m.staat = Voetganger.Staat.VLUCHT
 			m.tijd = 2.5
 			m.vlucht = (m.pos - b.laag.pos).normalized()
@@ -200,7 +247,11 @@ func _tik_val(b: Bak, dt: float) -> void:
 	b.vz -= VAL * dt
 	b.v = b.v.move_toward(Vector2.ZERO, 4.0 * dt)
 	l.pos += b.v * dt
-	var vloer := _vloer(l, l.bodem + 1.0)
+	var duw := _tegen(l)
+	if duw != Vector2.ZERO:                           # langs de muur naar beneden
+		l.pos += duw
+		b.v = Vector2.ZERO
+	var vloer := _vloer(l, l.bodem + STAP)
 	l.bodem += b.vz * dt
 	if l.bodem <= vloer:
 		if vloer <= Terrein.WATER + 0.05 and _spel.terrein.hoogte(l.pos) < -0.8:
@@ -232,8 +283,33 @@ func _terug_naar_haven(b: Bak) -> void:
 	_zet_vast(b)
 
 
+## Mensen onder een neerkomende container schieten er als een pannenkoek onderuit.
+func _plet_mensen(l: Gebouwen.Laag) -> void:
+	var eerste := true
+	for v in _spel.voetgangers.mensen:
+		if v.plat or v.hoogte > l.top or v.hoogte < l.bodem - 1.4 or not Gebouwen._binnen(l, v.pos, 0.2):
+			continue
+		var naar := Gebouwen._duw_uit(l, v.pos, 0.35)
+		v.pos += naar
+		v.hoek = (-naar).angle()                       # zijn voeten naar de container, dan ligt hij er helemaal naast
+		v.staat = Voetganger.Staat.LIGT
+		v.plat = true
+		v.tijd = PLAT
+		v.worp = Vector2.ZERO
+		v.in_lucht = false
+		v.vz = 0.0
+		_spel.hulp.omver(v, 10.0)                      # de ambulance komt je weer oppompen
+		v.zeg(["Pfffft...", "Ik ben een pannenkoek!", "Wie zet dat nou hier neer?"][randi() % 3])
+		if eerste:
+			eerste = false
+			_spel.geluid.emit("oef", v.pos, 0.9)
+			_spel.melding.emit("SPLET! Zo plat als een pannenkoek")
+			_spel.politie.misdaad(1.0)
+
+
 ## Auto's onder een neerkomende container: een flinke deuk, en hij schuift opzij. De bestuurder stapt boos uit.
 func _plet(l: Gebouwen.Laag) -> void:
+	_plet_mensen(l)
 	for a in _spel.wagenpark.rond(l.pos, 11.0):
 		if a == _spel.auto or is_nan(a.hoogte) or a.hoogte < l.bodem - 1.5 or a.hoogte > l.top:
 			continue
@@ -258,7 +334,10 @@ func _plet(l: Gebouwen.Laag) -> void:
 func _vloer(l: Gebouwen.Laag, max_h: float) -> float:
 	var h := Terrein.WATER
 	for p in _punten(l, 0.9):
-		h = maxf(h, maxf(_spel.terrein.hoogte(p), _spel.gebouwen.dak(p, max_h)))
+		h = maxf(h, _spel.terrein.hoogte(p))
+	for x in _spel.gebouwen.rondom(l.pos, 6.5):
+		if x.top > h and x.top <= max_h and Gebouwen.duw_blok(l, x).length_squared() > 0.01:
+			h = x.top
 	return h
 
 

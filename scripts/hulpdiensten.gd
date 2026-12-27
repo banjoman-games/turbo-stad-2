@@ -363,6 +363,7 @@ func _gedaan(k: Klus, wat: String) -> void:
 			for i in inzetten:
 				if i.klus == k and i.patient and i.patient.staat == Voetganger.Staat.LIGT:
 					i.patient.staat = Voetganger.Staat.LOOPT
+					i.patient.plat = false
 					i.patient.zeg(["Dank je wel, dokter!", "Oh, het was alleen mijn teen.", "Mag ik een dinopleister?"][_rng.randi() % 3])
 		"blus":
 			var vuur := _vuur_van(k)

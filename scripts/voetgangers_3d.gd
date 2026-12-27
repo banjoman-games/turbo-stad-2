@@ -123,7 +123,11 @@ func _process(_dt: float) -> void:
 		var y := v.hoogte
 		if v.staat == Voetganger.Staat.LIGT:
 			b = b * Basis(Vector3.BACK, PI * 0.5)        # op zijn rug
-			y += 0.2
+			if v.plat:                                    # heel dun, en een stuk breder
+				b = b * Basis.from_scale(Vector3(0.08, 1.15, 1.7))
+				y += 0.05
+			else:
+				y += 0.2
 		var kleur := v.shirt
 		var snel := absf(v.snelheid)
 		var uitslag := 0.0 if snel < 0.2 else 0.35 + minf(snel / 5.5, 1.0) * 0.6

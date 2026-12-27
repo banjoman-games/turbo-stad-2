@@ -39,6 +39,7 @@ var prikken := 0
 var steek := 0.0                ## > 0: de hooivork schiet naar voren (voor de weergaven)
 var licht := -1                 ## wacht bij het stoplicht van dit kruispunt (-1 = nee)
 var helm := false               ## brandweerman
+var plat := false               ## onder een container geweest: zo plat als een pannenkoek, tot hij weer opstaat
 var weg_ermee := false          ## ingestapt: mag verdwijnen
 var vast := 0.0                 ## hoe lang hij al niet vooruitkomt
 var huid_nr: int

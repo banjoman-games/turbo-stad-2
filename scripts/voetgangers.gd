@@ -237,6 +237,9 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 			controle = controle or v.worp != Vector2.ZERO
 			if v.tijd <= 0.0 and not v.in_lucht:
 				v.staat = Voetganger.Staat.BOOS
+				if v.plat:
+					v.plat = false
+					_spel.geluid.emit("klik", v.pos, 0.7)      # plop
 				v.tijd = 2.0
 				v.hoek = (_spel.speler_pos() - v.pos).angle()
 				v.zeg(BOOS[_rng.randi() % BOOS.size()])

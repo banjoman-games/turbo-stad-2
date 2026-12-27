@@ -26,7 +26,7 @@ func _draw() -> void:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			var ligt := v.staat == Voetganger.Staat.LIGT
 			var plek := v.pos - Vector2.from_angle(v.hoek) * 0.95 if ligt and v.helm else v.pos      # precies in bed
-			teken(self, v, plek * PX, v.hoek, ligt)
+			teken(self, v, plek * PX, v.hoek, ligt, Vector2(1.15, 1.7) if v.plat else Vector2.ONE)
 			if v.erf and v.staat != Voetganger.Staat.LIGT:          # strohoed en hooivork
 				var d := Vector2.from_angle(v.hoek)
 				var hand := v.pos * PX + d.orthogonal() * -3.4 + d * (v.steek * 18.0)
@@ -53,7 +53,7 @@ func _draw() -> void:
 
 
 ## Een poppetje met de neus naar rechts (+x): schoenen, schouders, handen, hoofd. Ook voor de speler.
-static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt := false) -> void:
+static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt := false, plat := Vector2.ONE) -> void:
 	if s.zwemt:                                  # alleen hoofd, schouders en armen steken boven water uit
 		op.draw_set_transform(plek, hoek)
 		var golf := fposmod(Time.get_ticks_msec() * 0.001, 1.0)
@@ -71,6 +71,7 @@ static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt 
 	op.draw_circle(Vector2.ZERO, 4.5, Color(0, 0, 0, 0.25))
 	op.draw_set_transform(plek, hoek)
 	if ligt:
+		op.draw_set_transform(plek, hoek, plat)
 		for y: float in [-1.6, 1.6]:
 			op.draw_line(Vector2(1, y), Vector2(9, y * 1.3), s.broek, 2.2)
 			op.draw_line(Vector2(-4, y * 2.0), Vector2(0, y * 3.6), s.huid, 1.6)

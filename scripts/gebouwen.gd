@@ -220,6 +220,42 @@ func botsing(p: Vector2, straal: float, h: float) -> Vector2:
 	return duw
 
 
+## Alle blokken in de buurt van p (sommige dubbel), voor de botsingen van containers.
+func rondom(p: Vector2, r: float) -> Array[Laag]:
+	var uit: Array[Laag] = []
+	for cy in range(floori((p.y - r) / CEL), floori((p.y + r) / CEL) + 1):
+		for cx in range(floori((p.x - r) / CEL), floori((p.x + r) / CEL) + 1):
+			for l: Laag in _rooster.get(Vector2i(cx, cy), []):
+				if not l.weg:
+					uit.append(l)
+	for l in los:
+		if l.pos.distance_to(p) < r + 7.0:
+			uit.append(l)
+	return uit
+
+
+## Zoveel moet blok a opzij om van b af te zijn (van boven gezien). ZERO = ze raken elkaar niet.
+static func duw_blok(a: Laag, b: Laag) -> Vector2:
+	if b.rond:
+		return -_duw_uit(a, b.pos, b.maat.x * 0.5)
+	var kleinst := INF
+	var uit := Vector2.ZERO
+	var weg := a.pos - b.pos
+	for as_hoek: float in [a.hoek, a.hoek + PI * 0.5, b.hoek, b.hoek + PI * 0.5]:
+		var n := Vector2.from_angle(as_hoek)
+		var ruim := 0.0                           # halve breedte van allebei langs deze as
+		for l: Laag in [a, b]:
+			var x := Vector2.from_angle(l.hoek)
+			ruim += absf(n.dot(x)) * l.maat.x * 0.5 + absf(n.dot(x.orthogonal())) * l.maat.y * 0.5
+		var diep := ruim - absf(weg.dot(n))
+		if diep <= 0.0:
+			return Vector2.ZERO
+		if diep < kleinst:
+			kleinst = diep
+			uit = n * diep * (1.0 if weg.dot(n) >= 0.0 else -1.0)
+	return uit
+
+
 ## Het hek op plek p waar iemand die op hoogte h staat tegenop kan klimmen, of null.
 func klimbaar(p: Vector2, h: float) -> Laag:
 	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
