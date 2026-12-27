@@ -222,6 +222,8 @@ func _process(dt: float) -> void:
 			tekst = "E = trein naar %s (%s)" % [spel.spoor.stations[klaar.doel].naam, Winkels.euro(Spoor.PRIJS)]
 		elif perron >= 0:
 			tekst = "%s:  trein over %d s" % [spel.spoor.stations[perron].naam, maxi(0, ceili(spel.spoor.wachttijd(perron) - Spoor.STOP_TIJD))]
+		elif w and w.soort == Winkels.Soort.INBRAAK:
+			tekst = spel.inbraak.hint(w)
 		elif w:
 			tekst = "E = %s in" % w.naam if w.soort != Winkels.Soort.HUIS or spel.bezit.van_mij(w) else "E = op bezoek bij %s" % spel.team.naam(spel.bezit.huizen[w.id]) if spel.bezit.verkocht(w) else "E = te koop, binnen kijken: %s (%s)" % [w.naam, Winkels.euro(w.prijs)]
 		elif spel.bij_ziekenhuis():

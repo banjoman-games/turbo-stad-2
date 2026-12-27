@@ -47,6 +47,7 @@ class Bord:
 
 class Kamer:
 	var naam: String
+	var donker := false             ## 's nachts bij iemand thuis
 	var maat: Vector2
 	var vloer: Color
 	var muur: Color
@@ -113,8 +114,11 @@ func thuis(huis: Winkels.Winkel) -> void:
 func uit() -> void:
 	if kamer == null:
 		return
+	var inbraak := _spel.inbraak.binnen()
 	kamer = null
 	winkel = null
+	if inbraak:
+		_spel.inbraak.buiten()
 	bureau = false
 	loper = null
 	var s := _spel.speler
@@ -179,6 +183,11 @@ func tik(dt: float) -> void:
 		if kamer == null:                          # vrijgelaten
 			return
 		s = loper
+	if _spel.inbraak.binnen():
+		_spel.inbraak.tik_binnen(dt)
+		if kamer == null:                          # gepakt
+			return
+		s = loper
 	# Door de deur lopen = naar buiten.
 	if mag and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
 		uit()
@@ -202,7 +211,7 @@ func _tik_mens(m: Mens, dt: float) -> void:
 
 
 ## Hoeveel moet een poppetje op p verschuiven om vrij te staan van muren, meubels en mensen?
-func duw(p: Vector2) -> Vector2:
+func duw(p: Vector2, zelf: Mens = null) -> Vector2:
 	var r := Poppetje.STRAAL
 	var half := kamer.maat * 0.5 - Vector2.ONE * r
 	var uit_muur := p.clamp(-half, half) - p
@@ -213,7 +222,7 @@ func duw(p: Vector2) -> Vector2:
 	for a in kamer.autos:
 		q += _uit_ding(q, r, a.pos, Vector2(a.lengte, a.breedte) * 0.5, a.hoek, false)
 	for m in kamer.mensen:
-		if not m.ligt:
+		if not m.ligt and m != zelf:
 			q += _uit_ding(q, r, m.pop.pos, Vector2.ONE * 0.3, 0.0, true)
 	return q - p
 
@@ -260,6 +269,8 @@ func hint() -> String:
 	if in_cel():
 		return "E = borg betalen (%s)" % Winkels.euro(_spel.gevangenis.borg())
 	var p := punt()
+	if p == null and _spel.inbraak.binnen():
+		return "E = wegwezen met %s" % Winkels.euro(_spel.inbraak.zak) if bij_deur() else _spel.inbraak.hint_binnen()
 	return "E = " + p.tekst if p else "E = naar buiten" if bij_deur() else kamer.naam
 
 
@@ -271,6 +282,9 @@ func doe() -> void:
 	if p == null:
 		if bij_deur():
 			uit()
+		return
+	if p.actie.begins_with("buit"):
+		_spel.inbraak.pak(int(p.actie.trim_prefix("buit")))
 		return
 	match p.actie:
 		"winkel":
@@ -413,6 +427,7 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.BOTENZAAK: _maak_botenzaak()
 		Winkels.Soort.TICKETS: _maak_vertrekhal(VerreLanden.van(w.pos))
 		Winkels.Soort.GADGETS: _maak_gadgets()
+		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
 	_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
 	return kamer
 

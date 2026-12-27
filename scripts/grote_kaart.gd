@@ -57,15 +57,16 @@ func _draw() -> void:
 	var y := 285.0
 	var gehad := {}
 	for w in spel.winkels.winkels:
-		if w.soort >= Winkels.Soort.VLIEGZAAK and w.soort != Winkels.Soort.GADGETS:            # die staan bij de V en de H
+		if w.soort >= Winkels.Soort.VLIEGZAAK and not w.soort in [Winkels.Soort.GADGETS, Winkels.Soort.INBRAAK]:            # die staan bij de V en de H
 			continue
 		if w.soort >= Winkels.Soort.SPORTSCHOOL:
 			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
-		if w.soort == Winkels.Soort.HUIS or gehad.has(w.naam):
+		var naam := "Huis om in te breken" if w.soort == Winkels.Soort.INBRAAK else w.naam
+		if w.soort == Winkels.Soort.HUIS or gehad.has(naam):
 			continue
-		gehad[w.naam] = true
+		gehad[naam] = true
 		Minikaart.teken_letter(self, Vector2(36, y), w.letter, w.kleur)
-		_tekst(Vector2(60, y + 6), w.naam + ("" if w.soort >= Winkels.Soort.SPORTSCHOOL else " (in City Platzak)"), 17)
+		_tekst(Vector2(60, y + 6), naam, 17)
 		y += 35.0
 	Minikaart.teken_letter(self, hoek + Vliegveld.TERMINAL * schaal, "V", Color(0.1, 0.45, 0.55))
 	Minikaart.teken_letter(self, Vector2(36, y), "V", Color(0.1, 0.45, 0.55))

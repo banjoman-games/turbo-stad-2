@@ -69,6 +69,9 @@ func _bouw() -> void:
 	if not visible or spel.binnen.kamer == null:
 		return
 	var k := spel.binnen.kamer
+	_zon.light_energy = 0.16 if k.donker else 0.55
+	_camera.environment.ambient_light_color = Color(0.5, 0.58, 0.9) if k.donker else Color(1.0, 0.97, 0.92)
+	_camera.environment.ambient_light_energy = 0.4 if k.donker else 0.55
 	_spullen = Node3D.new()
 	add_child(_spullen)
 	var st := SurfaceTool.new()
@@ -143,6 +146,9 @@ func _process(dt: float) -> void:
 	for i in _roepen.size():
 		if _roepen[i].text != k.mensen[i].roep:
 			_roepen[i].text = k.mensen[i].roep
+		if k.mensen[i] == spel.inbraak.bewoner:           # die kan achter je aan lopen
+			var m := k.mensen[i]
+			_roepen[i].position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
 	var s := spel.binnen.loper
 	_cam_hoek = lerp_angle(_cam_hoek, s.hoek, minf(1.0, dt * 4.0))
 	var weg := Vector2.from_angle(_cam_hoek) * -ACHTER

@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS, GADGETS}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS, GADGETS, INBRAAK}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer
@@ -65,6 +65,7 @@ func _init(spel: Spel) -> void:
 	# Gekke Gerrit zit in de stad en op het vliegveld (handig, vlak voor je gaat springen).
 	for deur_g: Vector2 in [spel.voordeur(_gebouw_bij(Vector2(700, 700), [Gebouwen.Soort.FLAT])), Vliegveld.TERMINAL + Vector2(10.6, 0)]:
 		_nieuw(Soort.GADGETS, "Gekke Gerrits Gadgets", "X", Color(0.45, 0.2, 0.75), deur_g)
+	_maak_inbraakhuizen()
 
 
 func _maak_balies() -> void:
@@ -108,6 +109,24 @@ func _maak_huizen() -> void:
 		w.prijs = h[2]
 		w.garage = h[3]
 		w.parkeer = _zoek_parkeer(w.pos, maxi(1, w.garage))
+
+
+## Tien gewone huizen, verspreid over de stad, waar je kunt inbreken.
+func _maak_inbraakhuizen() -> void:
+	var kan := _spel.gebouwen.gebouwen.filter(func(g): return g.soort == Gebouwen.Soort.HUIS and g.deur != null and g != _spel.politie.bureau and Terrein.in_stad(g.pos))
+	kan.sort_custom(func(a, b): return hash(a.pos) < hash(b.pos))
+	var nr := 0
+	for ruim: float in [110.0, 60.0]:                  # het liefst ver uit elkaar
+		for g: Gebouwen.Gebouw in kan:
+			if nr >= Inbraak.AANTAL:
+				return
+			var p := g.deur.pos + g.deur.naar * 1.1
+			var ver := winkels.all(func(w): return w.pos.distance_to(p) > (ruim if w.soort == Soort.INBRAAK else 14.0))
+			if not ver or _spel.natuur.botsing(p, 0.6, g.deur.hoogte) != Vector2.ZERO or not _spel.gebouwen.vrij(p, 0.5):
+				continue
+			_nieuw(Soort.INBRAAK, "familie " + Inbraak.NAMEN[nr], "I", Inbraak.KLEUR, p)
+			winkels[-1].id = "inbraak%d" % nr
+			nr += 1
 
 
 ## Vrije plekken langs de weg, zo dicht mogelijk bij de deur.

@@ -23,7 +23,7 @@ const VAL := 14.0
 const STAP := 0.35                    ## zoveel mag iets boven zijn onderkant uitsteken: dan tilt de container eroverheen
 const PLAT := 6.0                     ## zo lang ben je een pannenkoek (s)
 const Z := Gebouwen.CONTAINER.z
-const TE_ZWAAR := 6.0                 ## auto's vanaf zoveel ton (bus, brandweer, vuilniswagen) gaan niet mee
+const TE_ZWAAR := 8.2                 ## auto's zwaarder dan zoveel ton (bus, vuilniswagen) gaan niet mee
 const AUTO_VAL := 5.0                 ## harder neerkomen geeft een auto schade (m/s)...
 const AUTO_DEUK := 3.8                ## ...en zo snel gaat dat: van een meter of 35 hoog is hij kapot
 
@@ -116,7 +116,7 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 	_heli_v = v
 	slinger = (slinger + _slinger_v * dt).limit_length(kabel * 0.4)
 	if vast:
-		var top := ZWAAR + (8.0 if vast.auto else 0.0)
+		var top := ZWAAR + (8.0 if vast.auto and vast.auto.massa < 6.0 else 0.0)      # een brandweerauto is net zo zwaar als een container
 		a.snelheid = move_toward(a.snelheid, clampf(a.snelheid, -top, top), 20.0 * dt)
 		_hang(a, dt)
 		return
@@ -247,7 +247,7 @@ func _mag_mee(a: Auto) -> bool:
 	var waarom := ""
 	if a.massa > TE_ZWAAR or a.vaart or b and b.lijn:
 		waarom = "De %s is te zwaar voor de magneet!" % a.naam()
-	elif b and (b.haast > 0.0 or b.blijft) or _spel.missies.wagen and _spel.missies.wagen.auto == a:
+	elif b and (b.haast > 0.0 or b.blijft) and a.soort != Auto.Soort.BRANDWEER or _spel.missies.wagen and _spel.missies.wagen.auto == a:
 		waarom = "Die heeft te veel haast: de magneet glijdt eraf!"
 	if waarom != "" and _gezegd_auto != a:
 		_gezegd_auto = a

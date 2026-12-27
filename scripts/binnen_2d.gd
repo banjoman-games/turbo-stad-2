@@ -42,6 +42,7 @@ func _bouw() -> void:
 	_autos.clear()
 	if not visible or spel.binnen.kamer == null:
 		return
+	modulate = Color(0.6, 0.64, 0.88) if spel.binnen.kamer.donker else Color.WHITE
 	for a in spel.binnen.kamer.autos:
 		var n := Node2D.new()
 		n.draw.connect(_tekenaar._teken.bind(n, a))

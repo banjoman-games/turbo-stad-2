@@ -74,6 +74,7 @@ var taxidienst: Taxidienst
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
+var inbraak: Inbraak                ## inbreken in huizen (I op de kaart)
 var magneet: Magneet                ## onder de helikopter, voor containers
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -123,6 +124,7 @@ func _init() -> void:
 	gezond.knock_out.connect(_knock_out)
 	gadgets = Gadgets.new(self)
 	magneet = Magneet.new(self)
+	inbraak = Inbraak.new(self)
 	knal = Ontploffing.new(self)
 	bezit = Bezit.new(self)
 	team = Team.new(self)
@@ -169,7 +171,7 @@ func _zoek_fietsplekken() -> void:
 	for h in buslijn.haltes:
 		bij.append(h.pos)
 	for w in winkels.winkels:
-		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS]:
+		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS, Winkels.Soort.INBRAAK]:
 			bij.append(w.pos)
 	for st in spoor.stations:
 		bij.append(spoor.pos(st.s, 14.0))
@@ -313,6 +315,7 @@ func _physics_process(dt: float) -> void:
 	gebouwen.hekken.tik(dt, self)
 	missies.tik(dt)
 	kraak.tik(dt)
+	inbraak.tik(dt)
 	var p := speler.pos if te_voet else auto.pos
 	in_bosje = not reist() and not (speler.in_lucht if te_voet else auto.in_lucht) and natuur.in_bosje(p)
 	in_bosje = in_bosje or (not reist() and (team.onzichtbaar() or gadgets.in_rook(p)))
@@ -568,6 +571,7 @@ func bewaar() -> Dictionary:
 		"gevangenis": gevangenis.bewaar(),
 		"gadgets": gadgets.bewaar(),
 		"containers": magneet.bewaar(),
+		"inbraak": inbraak.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"ambulance_record": ambulancedienst.record,
@@ -592,7 +596,9 @@ func bewaar() -> Dictionary:
 
 ## Begin een spel: met de gegevens uit bewaar(), of met {} helemaal opnieuw.
 func begin(d: Dictionary) -> void:
+	inbraak.wis()
 	binnen.uit()
+	inbraak.begin(d.get("inbraak", {}))
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	trein = null
@@ -818,7 +824,12 @@ func wissel_in_uit() -> void:
 		_neem_bus(lijn1)
 		return
 	var winkel := winkels.bij(speler.pos) if te_voet else null
-	if winkel:
+	if winkel and winkel.soort == Winkels.Soort.INBRAAK:
+		if politie.sterren() > 0:
+			melding.emit("Eerst de politie afschudden!")
+		else:
+			inbraak.probeer(winkel)
+	elif winkel:
 		var omkleden := winkel.soort in [Winkels.Soort.KLEDING, Winkels.Soort.KAPPER] or (winkel.soort == Winkels.Soort.HUIS and bezit.van_mij(winkel))
 		if politie.sterren() > 0 and not omkleden:
 			melding.emit("Eerst de politie afschudden!")

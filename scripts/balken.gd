@@ -18,7 +18,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	# Alleen opnieuw tekenen als er iets verandert.
-	var nu := [roundi(spel.gezond.leven), roundi(spel.auto.schade), spel.te_voet, ceili(spel.gezond.schrik * 10.0), size, _gadget()]
+	var nu := [roundi(spel.gezond.leven), roundi(spel.auto.schade), spel.te_voet, ceili(spel.gezond.schrik * 10.0), size, _gadget(), _extra()]
 	if nu != _was:
 		_was = nu
 		queue_redraw()
@@ -32,7 +32,10 @@ func _draw() -> void:
 	var hoek := size - Vector2(24, 112)
 	var leven := spel.gezond.leven / Gezondheid.MAX
 	_balk(hoek, leven, Color(0.9, 0.2, 0.25), "Leven")
-	var gadget := _gadget()
+	var extra := spel.inbraak.balk()
+	if not extra.is_empty():
+		_balk(hoek - Vector2(0, 28), extra[0], extra[1], extra[2])
+	var gadget := "" if extra else _gadget()
 	if gadget:
 		var font := ThemeDB.fallback_font
 		var p := hoek - Vector2(font.get_string_size(gadget, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 28 if spel.te_voet else 56)
@@ -42,6 +45,11 @@ func _draw() -> void:
 		var heel := 1.0 - spel.auto.schade / Auto.KAPOT
 		var kleur := Color(0.35, 0.75, 0.95) if heel > 0.5 else Color(0.95, 0.65, 0.15) if heel > 0.2 else Color(0.95, 0.35, 0.1)
 		_balk(hoek - Vector2(0, 28), heel, kleur, "Kapot!" if heel <= 0.0 else spel.auto.naam().capitalize())
+
+
+func _extra() -> Array:
+	var b := spel.inbraak.balk()
+	return [] if b.is_empty() else [roundi(b[0] * 100.0), b[2]]
 
 
 ## Te voet: welk gadget heb je in je hand? In de helikopter: wat doet de magneet?
