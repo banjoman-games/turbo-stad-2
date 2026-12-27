@@ -5,6 +5,7 @@ extends Node3D
 var spel: Spel
 var _rook := CPUParticles3D.new()
 var _vlek := MeshInstance3D.new()
+var _stof := CPUParticles3D.new()    ## als je over de grond rolt
 var _vuur := CPUParticles3D.new()    ## na een hete peper
 
 
@@ -53,6 +54,21 @@ func start(s: Spel) -> void:
 	_vuur.scale_amount_curve = groei
 	_vuur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_vuur)
+	_stof.mesh = vlam                                # hetzelfde blokje, maar dan zandkleurig
+	_stof.emitting = false
+	_stof.amount = 26
+	_stof.lifetime = 0.7
+	_stof.local_coords = false
+	_stof.direction = Vector3.UP
+	_stof.spread = 70.0
+	_stof.gravity = Vector3(0, -2.0, 0)
+	_stof.initial_velocity_min = 0.8
+	_stof.initial_velocity_max = 2.4
+	_stof.scale_amount_min = 0.3
+	_stof.scale_amount_max = 0.9
+	_stof.color = Color(0.7, 0.66, 0.58)
+	_stof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_stof)
 	var plat := _vlak(BaseMaterial3D.BILLBOARD_DISABLED)
 	plat.orientation = PlaneMesh.FACE_Y
 	(plat.material as StandardMaterial3D).albedo_color = Color(0, 0, 0, 0.75)
@@ -83,6 +99,9 @@ func _process(_dt: float) -> void:
 		_rook.position = Vector3(g.rook_pos.x, g.rook_hoogte + 1.5, g.rook_pos.y)
 	var s := spel.speler
 	_vuur.emitting = g.vuur > 0.0
+	_stof.emitting = s.rolt and not s.in_lucht and s.rol_v.length() > 2.0
+	if _stof.emitting:
+		_stof.position = Vector3(s.pos.x, s.hoogte + 0.1, s.pos.y)
 	if _vuur.emitting:
 		var mond := s.pos + s.vooruit() * 0.3 * s.vorm.x
 		_vuur.position = Vector3(mond.x, s.hoogte + 1.55 * s.vorm.y, mond.y)

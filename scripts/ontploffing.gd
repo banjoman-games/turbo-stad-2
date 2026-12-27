@@ -133,6 +133,7 @@ func _vlieg(s: Poppetje, omhoog: float) -> void:
 	s.vz = omhoog
 	s.in_lucht = true
 	s.springt = false
+	s.rolt = false
 	s.glijdt = false
 	s.zwemt = false
 	s.parachute = false

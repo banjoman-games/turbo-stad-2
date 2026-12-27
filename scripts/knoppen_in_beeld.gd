@@ -41,7 +41,7 @@ static func _bij_b(spel: Spel, hint: String) -> String:
 	if not spel.te_voet:
 		if spel.auto.vliegt and spel.auto.in_lucht:
 			return "eruit springen"
-		return "uitstappen" if absf(spel.auto.snelheid) <= Spel.UITSTAP_SNELHEID and not spel.auto.in_lucht else ""
+		return "uitstappen" if absf(spel.auto.snelheid) <= Spel.UITSTAP_SNELHEID and not spel.auto.in_lucht else "eruit rollen"
 	var i := hint.find("E = ")
 	if i < 0:
 		return ""

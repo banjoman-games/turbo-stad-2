@@ -12,6 +12,7 @@ const SCHERM := [Color(0.95, 0.3, 0.2), Color(1.0, 0.9, 0.75)]     ## de banen v
 var _scherm: MeshInstance3D
 var _wielen: Array[Node3D] = []
 var _plat := 0.0              ## 0 = rechtop .. 1 = plat op het water (zwemmen)
+var _rol := 0.0               ## 1 = opgerold voor een koprol
 var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
@@ -123,12 +124,28 @@ func _process(dt: float) -> void:
 			_knieen[i].rotation.z = -1.2 if i == 0 else -0.7
 			_armen[i].rotation.z = -0.7 if i == 0 else 1.0
 			_ellebogen[i].rotation.z = 0.9
+	_rol = 1.0 if pop.rolt else move_toward(_rol, 0.0, dt * 4.0)
+	if _rol > 0.0:
+		_rol_op()
 	if pop.slaapt:
 		rotation.z = PI * 0.5
 	elif _plat > 0.0:
 		_zwem()
 	elif pop.klimt:
 		_klim()
+
+
+## Kin op de borst, knieen opgetrokken, en dan over de kop om het midden van je lijf.
+func _rol_op() -> void:
+	rotation.z = -pop.rol_hoek
+	var midden := 0.95 * scale.y
+	var opgerold := Vector3(0, 0.5, 0) - Basis.from_euler(rotation) * Vector3(0, midden, 0)
+	position += opgerold * _rol if pop.rolt else Vector3(0, (0.5 - midden) * _rol, 0)
+	for i in 2:
+		_benen[i].rotation.z = lerpf(_benen[i].rotation.z, 2.0, _rol)
+		_knieen[i].rotation.z = lerpf(_knieen[i].rotation.z, -2.2, _rol)
+		_armen[i].rotation.z = lerpf(_armen[i].rotation.z, 1.3, _rol)
+		_ellebogen[i].rotation.z = lerpf(_ellebogen[i].rotation.z, 1.5, _rol)
 
 
 ## Hand over hand het hek op.

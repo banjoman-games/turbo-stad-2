@@ -61,6 +61,7 @@ var max_achteruit := 9.0
 var stuurkracht := 2.3       ## draaisnelheid in rad/s
 var draai_vanaf := 6.0       ## vanaf deze snelheid (m/s) stuurt hij volledig
 var grip := 7.0              ## hoe snel het driften weer stopt
+var onbemand := false           ## de speler is eruit gesprongen: hij rolt nog een stuk door
 var schade := 0.0:           ## 0 = heel, KAPOT = hij doet het niet meer
 	set(nieuw):
 		schade = nieuw

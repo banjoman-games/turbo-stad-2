@@ -30,6 +30,9 @@ const BOTS_STRAAL := 1.1           ## de auto botst als twee cirkels (voor en ac
 const VAL_KLAP := 8.0              ## harder botsen met een fiets of scooter = eraf vallen (m/s)
 const BOSJE_SNELHEID := 7.0        ## door een bosje ploeg je langzaam (m/s)
 const INSTAP_AFSTAND := 2.0        ## zo dicht moet je bij de auto staan (m vanaf de carrosserie)
+const ROL_REM := 9.0               ## zo snel rol je uit (m/s per s)
+const ROL_SNELST := 26.0           ## harder rol je nooit
+const ROL_PIJN := 1.3              ## leven per m/s die de auto harder reed dan UITSTAP_SNELHEID
 const UITSTAP_SNELHEID := 3.0      ## alleen uitstappen als de auto (bijna) stilstaat (m/s)
 const GLIJ_REM := 9.0              ## zo snel stopt een weggeduwde auto (m/s per seconde)
 const STUITER := 0.35              ## hoeveel van de botssnelheid terugkaatst (0 = plof, 1 = superbal)
@@ -87,6 +90,7 @@ var gepakt_tijd := 0.0             ## > 0: je bent net gepakt (het beeld is zwar
 var gepakt_tekst := "GEPAKT!"      ## dat staat er dan in beeld
 var _moet_naar_bureau := false
 var _moet_naar_ziekenhuis := false
+var _rol_pijn := 0.0                ## de klap als je uit een rijdende auto op straat komt
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
@@ -387,6 +391,7 @@ func zet_neer(p: Vector2, hoek: float) -> void:
 	speler.zwemt = false
 	speler.klimt = null
 	speler.parachute = false
+	speler.rolt = false
 	zoek_zichtbare()
 	verplaatst.emit()
 
@@ -433,6 +438,7 @@ func reis(land: int) -> void:
 	speler.vz = 0.0
 	speler.in_lucht = false
 	speler.parachute = false
+	speler.rolt = false
 	klimaat.uur += REISTIJD
 	if klimaat.uur >= 24.0:
 		klimaat.uur -= 24.0
@@ -655,6 +661,8 @@ func begin(d: Dictionary) -> void:
 	for id: String in d.get("missies", []):
 		missies.gedaan[id] = true
 	_lucht_tijd = 0.0
+	speler.rolt = false
+	_rol_pijn = 0.0
 	var s: Array = d.get("speler", [])
 	te_voet = d.get("te_voet", false) and s.size() == 4
 	if te_voet:
@@ -744,6 +752,8 @@ func instap_auto() -> Auto:
 
 func _stap_in(a: Auto) -> void:
 	auto.snelheid = 0.0                    # de vorige auto blijft staan waar hij staat
+	auto.onbemand = false
+	a.onbemand = false
 	auto.zijslip = 0.0
 	auto.turbo_actief = false
 	_glijders.erase(a)
@@ -791,6 +801,8 @@ func wissel_in_uit() -> void:
 		return
 	if hulp.dienst.doe():
 		return
+	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
+		return                                     # eerst uitrollen
 	if te_voet and speler.in_lucht:
 		gadgets.open_parachute()
 		return
@@ -847,7 +859,7 @@ func wissel_in_uit() -> void:
 		elif speler.zwemt:
 			_roep_reddingsboot()
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:
-		melding.emit("Eerst stoppen!")
+		_rol_eruit()
 	else:
 		_stap_uit()
 
@@ -1014,7 +1026,7 @@ func wil_boost() -> bool:
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
 	var s := binnen.loper if binnen.kamer else speler
-	if s.in_lucht or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+	if s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return
 	s.vz = SPRING
 	s.in_lucht = true
@@ -1042,6 +1054,71 @@ func _spring() -> void:
 	melding.emit("Hier kun je er niet uit")
 
 
+## Uit een rijdende auto: je rolt over de straat en de auto rijdt zonder jou door.
+func _rol_eruit() -> void:
+	var opzij := auto.rechts() * (auto.breedte * 0.5 + 0.8)
+	for kant: Vector2 in [-opzij, opzij]:              # het liefst aan de kant van het stuur
+		var p := auto.pos + kant
+		if _duw_speler(p, auto.hoogte).length() > 0.05:
+			continue
+		var v := auto.vooruit() * auto.snelheid + auto.rechts() * auto.zijslip
+		speler.pos = p
+		speler.hoogte = auto.hoogte + 0.3
+		speler.rol_v = (v * 0.85).limit_length(ROL_SNELST) + kant.normalized() * 2.5
+		speler.hoek = speler.rol_v.angle()
+		speler.rol_hoek = 0.0
+		speler.rolt = true
+		speler.snelheid = 0.0
+		speler.vz = 2.0 + maxf(auto.vz, 0.0) * (1.0 if auto.in_lucht else 0.0)
+		speler.in_lucht = true
+		speler.springt = false
+		speler.parachute = false
+		_rol_pijn = (v.length() - UITSTAP_SNELHEID) * ROL_PIJN
+		te_voet = true
+		auto.onbemand = true
+		if auto.heeft_sirene():
+			auto.zwaailicht = false
+		gezond._veilig = 2.0                           # je eigen auto rijdt je niet meteen omver
+		geluid.emit("deur", p, 0.8)
+		melding.emit(["Ik stap hier uit!", "Geen tijd om te stoppen!", "Koprooool!"][randi() % 3])
+		zoek_zichtbare()
+		return
+	melding.emit("Hier kun je er niet uit")
+
+
+## Koprollend over de grond. Botsen, vallen en water regelt _tik_speler, net als bij het lopen.
+func _tik_rol(s: Poppetje, dt: float) -> void:
+	if s.parachute:
+		s.rolt = false
+		return
+	if s.in_lucht:
+		s.vz -= LUCHT_ZWAARTEKRACHT * dt
+	else:
+		if _rol_pijn > 0.0:                            # de eerste klap op de straat
+			geluid.emit("landing", s.pos, 0.7)
+			gezond.pijn(_rol_pijn)
+			_rol_pijn = 0.0
+		s.rol_v = s.rol_v.move_toward(Vector2.ZERO, ROL_REM * dt)
+	var duw := _duw_speler(s.pos + s.rol_v * dt, s.hoogte)
+	if duw.length() > 0.01:                            # tegen een muur, boom of auto
+		var n := duw.normalized()
+		var vn := s.rol_v.dot(n)
+		if vn < 0.0:
+			s.rol_v -= n * vn * 1.3
+			if vn < -5.0:
+				geluid.emit("klap", s.pos, 0.5)
+				gezond.pijn((-vn - 5.0) * ROL_PIJN)
+	s.pos += s.rol_v * dt
+	if s.rol_v.length() > 1.0:
+		s.hoek = s.rol_v.angle()
+	var draai := clampf(s.rol_v.length() * 1.6, 7.0, 15.0) * dt
+	if s.rol_v.length() < 1.5 and not s.in_lucht and s.rol_hoek + draai >= TAU:
+		s.rolt = false                                 # weer op je voeten
+		s.rol_hoek = 0.0
+		return
+	s.rol_hoek = fposmod(s.rol_hoek + draai, TAU)
+
+
 ## In zee gevallen: je spoelt aan op het dichtstbijzijnde strand.
 func _spoel_aan() -> void:
 	var grens := VerreLanden.GEBIED[VerreLanden.van(speler.pos)].grow(-10.0)
@@ -1066,6 +1143,8 @@ func _speler_landt(g: float, v: float) -> void:
 	var van_knal := knal.gelanceerd
 	knal.gelanceerd = false
 	if Terrein.is_water(g):
+		speler.rolt = false
+		_rol_pijn = 0.0
 		geluid.emit("plons", speler.pos, 0.8)
 		speler.zwemt = g < DRIJF
 		if v > 5.0:
@@ -1088,12 +1167,14 @@ func _speler_landt(g: float, v: float) -> void:
 func _tik_speler(dt: float) -> void:
 	var s := speler
 	var oud := s.pos
-	if _tik_klim(s, dt):
+	if not s.rolt and _tik_klim(s, dt):
 		return
 	s.springt = s.springt and s.in_lucht and not s.parachute and s.vz > -8.0
 	var gleed := s.glijdt
-	s.glijdt = s.in_lucht and gebouwen.kazerne.glijd(s, dt)
-	if s.glijdt:
+	s.glijdt = s.in_lucht and not s.rolt and gebouwen.kazerne.glijd(s, dt)
+	if s.rolt:
+		_tik_rol(s, dt)
+	elif s.glijdt:
 		s.springt = false
 		if not gleed and gebouwen.kazerne.bij_paal(s.pos):
 			melding.emit("Wieeee!")
@@ -1127,10 +1208,13 @@ func _tik_speler(dt: float) -> void:
 	if not s.in_lucht and Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
+		s.rol_v = Vector2.ZERO
 		g = maxf(grond_onder(oud, s.hoogte), DRIJF)
 	if not s.in_lucht and g >= s.hoogte - 0.6:
 		s.hoogte = g
 		s.vz = 0.0
+		if s.rolt and g < Terrein.WATER - 0.4:     # het water in gerold
+			_speler_landt(g, 0.0)
 		return
 	s.in_lucht = true                          # van een dak gestapt, gesprongen of omver
 	if s.vz > 0.0 and s.hoogte + s.vz * dt + 1.55 > gebouwen.plafond(s.pos, s.hoogte):
@@ -1365,11 +1449,12 @@ func _tik_auto(dt: float) -> void:
 	var sturen := 0.0
 	var stijgen := 0.0
 	if te_voet:
-		auto.snelheid = move_toward(auto.snelheid, 0.0, 10.0 * dt)   # handrem
+		auto.snelheid = move_toward(auto.snelheid, 0.0, (1.5 if auto.onbemand else 10.0) * dt)   # handrem
 		if absf(auto.snelheid) < 0.1 and not auto.in_lucht:
 			auto.snelheid = 0.0
 			auto.zijslip = 0.0
 			auto.turbo_actief = false
+			auto.onbemand = false
 			return                             # geparkeerd: niets te doen
 	if te_voet and auto.vliegt and auto.in_lucht:
 		stijgen = -0.7                         # je bent eruit gesprongen: hij landt vanzelf

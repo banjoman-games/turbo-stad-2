@@ -212,6 +212,12 @@ func _process(dt: float) -> void:
 
 func _teken_speler() -> void:
 	var slaapt := spel.speler.slaapt
+	if spel.speler.rolt:                       # van boven: lang, kort, lang, kort...
+		var lang := cos(spel.speler.rol_hoek)
+		for i in 5:
+			_speler_node.draw_circle(Vector2(-6.0 - i * 5.0, sin(i * 2.4 + spel.speler.rol_hoek) * 4.0), 2.0 + i, Color(0.75, 0.7, 0.6, 0.35 - i * 0.06))
+		Voetgangers2D.teken(_speler_node, spel.speler, Vector2.ZERO, 0.0 if lang < 0.0 else PI, true, Vector2(0.45 + 0.4 * absf(lang), 1.1))
+		return
 	Voetgangers2D.teken(_speler_node, spel.speler, Vector2(-9.5, 0.0) if slaapt else Vector2.ZERO, 0.0, slaapt)
 	if spel.hulp.dienst.helm():
 		_speler_node.draw_circle(Vector2.ZERO, 2.9, Color(0.85, 0.14, 0.08))
