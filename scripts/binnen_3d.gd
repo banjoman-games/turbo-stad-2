@@ -14,6 +14,8 @@ var _roepen: Array[Label3D] = []
 var _materiaal := StandardMaterial3D.new()
 var _bouwer := Autos3D.new()        ## maakt de modellen in de showroom
 var _cam_hoek := 0.0
+var kijken: Kijken
+var _gedraaid := 0.0                ## tot hier is kijken.totaal al verwerkt
 
 
 func start(s: Spel) -> void:
@@ -50,7 +52,8 @@ func zet_actief(aan: bool) -> void:
 	if aan:
 		_bouw()
 		_camera.current = true
-		_cam_hoek = spel.binnen.loper.hoek
+		_cam_hoek = spel.binnen.loper.hoek + spel.kijk
+		_gedraaid = kijken.totaal
 		_process(1.0)
 	else:
 		_camera.current = false
@@ -150,10 +153,12 @@ func _process(dt: float) -> void:
 			var m := k.mensen[i]
 			_roepen[i].position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
 	var s := spel.binnen.loper
-	_cam_hoek = lerp_angle(_cam_hoek, s.hoek, minf(1.0, dt * 4.0))
-	var weg := Vector2.from_angle(_cam_hoek) * -ACHTER
-	_camera.position = Vector3(s.pos.x + weg.x, BOVEN, s.pos.y + weg.y)
-	_camera.look_at(Vector3(s.pos.x, 1.3, s.pos.y))
+	_cam_hoek = lerp_angle(_cam_hoek + kijken.totaal - _gedraaid, s.hoek + spel.kijk, minf(1.0, dt * 4.0))
+	_gedraaid = kijken.totaal
+	var plek := kijken.plaats(ACHTER, BOVEN - 1.3)
+	var weg := Vector2.from_angle(_cam_hoek) * -plek.x
+	_camera.position = Vector3(s.pos.x + weg.x, 1.3 + plek.y, s.pos.y + weg.y)
+	_camera.look_at(Vector3(s.pos.x, 1.3 + plek.z, s.pos.y))
 
 
 # ---------------------------------------------------------------- de mesh

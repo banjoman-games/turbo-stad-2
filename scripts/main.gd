@@ -16,6 +16,7 @@ var winkelscherm := Winkelscherm.new()
 var reisscherm := Reisscherm.new()
 var einde := Einde.new()
 var trilling := Trilling.new()
+var kijken := Kijken.new()
 var binnen_3d := Binnen3D.new()
 var binnen_2d := Binnen2D.new()
 
@@ -25,6 +26,11 @@ func _ready() -> void:
 	_pas_instellingen_toe()
 	wereld_2d.trilling = trilling
 	wereld_3d.trilling = trilling
+	wereld_3d.kijken = kijken
+	binnen_3d.kijken = kijken
+	kijken.name = "Kijken"
+	add_child(kijken)
+	kijken.start(spel)
 	wereld_2d.start(spel)
 	wereld_3d.start(spel)
 	binnen_3d.name = "Binnen3D"
@@ -118,6 +124,8 @@ func begin(gegevens: Dictionary) -> void:
 
 func _toon_weergave() -> void:
 	spel.van_boven = not in_3d
+	kijken.in_3d = in_3d
+	kijken.recht()
 	var binnen := spel.binnen.kamer != null        # binnen tekenen we de straat niet
 	if binnen:
 		wereld_3d.zet_actief(false)

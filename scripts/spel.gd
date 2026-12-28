@@ -95,6 +95,7 @@ var _rol_pijn := 0.0                ## de klap als je uit een rijdende auto op s
 var te_voet := false               ## false = de speler zit in de auto
 var van_boven := false             ## Main zet dit in 2D aan: dan loop je de kant op die je indrukt
 var in_bosje := false              ## de speler (of zijn auto) staat in een bosje: daar kun je je verstoppen
+var kijk := 0.0                    ## zoveel is de camera opzij gedraaid (Kijken; radialen, 0 = recht achter je)
 var bediening := true              ## false in het startmenu: de stad leeft, maar jij doet even niet mee
 var speeltijd := 0.0
 var botsen := true                 ## de meetstand zet dit uit, zodat de testauto overal door kan
@@ -1175,6 +1176,14 @@ func _speler_landt(g: float, v: float) -> void:
 		gezond.val(v - (Gadgets.VEREN_HULP if gadgets.draagt("veren") else 0.0))
 
 
+## Loop je terwijl de camera opzij kijkt, dan draait het poppetje snel die kant op (de camera blijft staan).
+func draai_bij(s: Poppetje, dt: float, voor: float) -> void:
+	if absf(voor) > 0.1:
+		var d := clampf(kijk, -12.0 * dt, 12.0 * dt)
+		s.hoek = wrapf(s.hoek + d, -PI, PI)
+		kijk -= d
+
+
 func _tik_speler(dt: float) -> void:
 	var s := speler
 	var oud := s.pos
@@ -1203,6 +1212,7 @@ func _tik_speler(dt: float) -> void:
 		if van_boven:
 			s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 		else:
+			draai_bij(s, dt, voor)
 			s.tik_draaien(dt, voor, opzij, rennen)
 	if team.is_sterk() and s.snelheid > 3.0:
 		_duw_auto_weg(s)

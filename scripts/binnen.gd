@@ -166,6 +166,7 @@ func tik(dt: float) -> void:
 	if _spel.van_boven:
 		s.tik_richting(dt, Vector2(opzij, -voor), rennen)
 	else:
+		_spel.draai_bij(s, dt, voor)
 		s.tik_draaien(dt, voor, opzij, rennen)
 	if s.in_lucht:                                 # een sprongetje
 		s.vz -= Spel.LUCHT_ZWAARTEKRACHT * dt

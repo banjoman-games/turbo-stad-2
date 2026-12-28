@@ -219,6 +219,7 @@ func _blad_instellingen() -> void:
 		s.text = "Beeld schudt: " + _aan(Instellingen.schudden))
 	_schuif("Geluid", Instellingen.volume, Instellingen.zet_volume)
 	_schuif("Radio", Instellingen.radio_volume, Instellingen.zet_radio_volume)
+	_schuif("Kijken", Instellingen.kijk_snelheid, Instellingen.zet_kijk_snelheid)
 	_knop("Toetsen", _blad_toetsen)
 	_knop("Terug", terug)
 
@@ -264,7 +265,7 @@ func _blad_toetsen() -> void:
 		if t == TOETSEN[0]:
 			_focus.call_deferred(b)
 	var uitleg := Label.new()
-	uitleg.text = "Controller:  A = springen / boost,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / boost,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene / magneet,  Back = 2D/3D,  Start = pauze"
+	uitleg.text = "Controller:  A = springen / boost,  B = doen (E),  X = kaart,  Y = telefoon\nRT = gas,  LT = rem,  LB = rennen / boost,  linkerstick indrukken = dalen\nRB = radio / gadget / sirene / magneet,  Back = 2D/3D,  Start = pauze\nRechterknuppel = rondkijken.  Met de muis: klik in het spel en beweeg (Esc = muis los)"
 	uitleg.add_theme_font_size_override("font_size", 15)
 	uitleg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lijst.add_child(uitleg)
