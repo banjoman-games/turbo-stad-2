@@ -235,7 +235,7 @@ static func _hoog(a: Auto) -> float:
 	match a.soort:
 		Auto.Soort.BUS, Auto.Soort.BRANDWEER, Auto.Soort.VUILNIS:
 			return 3.0
-		Auto.Soort.BESTEL, Auto.Soort.AMBULANCE, Auto.Soort.TRACTOR:
+		Auto.Soort.BESTEL, Auto.Soort.AMBULANCE, Auto.Soort.BOEVENBUS, Auto.Soort.TRACTOR:
 			return 2.3
 		Auto.Soort.FIETS, Auto.Soort.SCOOTER, Auto.Soort.BUGGY, Auto.Soort.SNEEUWSCOOTER, Auto.Soort.BOOT:
 			return 1.2

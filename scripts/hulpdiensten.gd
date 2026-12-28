@@ -96,6 +96,8 @@ func sirenes() -> Array[Auto]:
 			uit.append(i.auto)
 	if _passant:
 		uit.append(_passant.auto)
+	if _spel.arrest.bus:
+		uit.append(_spel.arrest.bus)
 	if not _spel.te_voet and _spel.auto.heeft_sirene() and _spel.auto.zwaailicht and not uit.has(_spel.auto):
 		uit.append(_spel.auto)
 	return uit

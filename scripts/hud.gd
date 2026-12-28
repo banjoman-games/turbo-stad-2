@@ -158,7 +158,7 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.hulp.dienst.tekst()
+	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.hulp.dienst.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
@@ -174,16 +174,18 @@ func _process(dt: float) -> void:
 				melding("Bericht van %s: %s?  (T = telefoon)" % [m.van, m.naam])
 				spel.geluid.emit("klik", spel.speler_pos(), 0.8)
 	_klok.text = "%s  %s" % [spel.klimaat.klok(), spel.klimaat.weer_naam()]
-	_zwart.visible = spel.gepakt_tijd > 0.0
-	_gepakt.text = spel.gepakt_tekst
-	_zwart.modulate.a = clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
+	var boeien := spel.arrest.houdt_vast()           # dan alleen de grote letters, zonder zwart
+	_zwart.visible = spel.gepakt_tijd > 0.0 or boeien
+	_zwart.self_modulate.a = 0.0 if boeien else 1.0
+	_gepakt.text = "GEPAKT!" if boeien else spel.gepakt_tekst
+	_zwart.modulate.a = 1.0 if boeien else clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	if spel.bediening:                 # in het startmenu nog niet aftellen
 		_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
 	_meter_tijd -= dt
 	if _meter_tijd <= 0.0:
 		_werk_meter_bij(false)
-	if _zwart.visible:
+	if _zwart.visible and not boeien:
 		pass                           # achter het zwarte beeld kun je niets lezen: wacht even
 	elif not _rij.is_empty() and (_melding_tijd <= 0.0 or _melding_sinds > 1.3 + _melding.text.length() * 0.02):
 		_toon_melding(_rij.pop_front())
@@ -200,6 +202,8 @@ func _process(dt: float) -> void:
 		var halte := spel.buslijn.halte_bij(spel.speler.pos)
 		if spel.binnen.kamer:
 			tekst = spel.binnen.hint()
+		elif spel.arrest.bezig():
+			tekst = spel.arrest.hint()
 		elif spel.speler.parachute:
 			tekst = "Parachute   nog %d m" % roundi(spel.gadgets.ruimte())
 		elif spel.gadgets.kan_openen():

@@ -2,7 +2,7 @@ class_name Voetganger
 extends Poppetje
 ## Iemand die over de stoep loopt. Het gedrag zit in Voetgangers; hier staan de gegevens en het uiterlijk.
 
-enum Staat {LOOPT, VLUCHT, LIGT, BOOS, WACHT, INSTAP, AGENT, WERK, BOER, HULP, BOEF}
+enum Staat {LOOPT, VLUCHT, LIGT, BOOS, WACHT, INSTAP, AGENT, WERK, BOER, HULP, BOEF, BRAND}
 
 const HUIDEN: Array[Color] = [Color(0.96, 0.8, 0.68), Color(0.9, 0.7, 0.55), Color(0.78, 0.57, 0.4), Color(0.58, 0.39, 0.26), Color(0.4, 0.26, 0.18)]
 const HAREN: Array[Color] = [Color(0.12, 0.09, 0.07), Color(0.35, 0.2, 0.1), Color(0.85, 0.68, 0.32), Color(0.65, 0.28, 0.12),
@@ -40,6 +40,8 @@ var steek := 0.0                ## > 0: de hooivork schiet naar voren (voor de w
 var licht := -1                 ## wacht bij het stoplicht van dit kruispunt (-1 = nee)
 var helm := false               ## brandweerman
 var plat := false               ## onder een container geweest: zo plat als een pannenkoek, tot hij weer opstaat
+var vonk := 0                   ## zoveel keer is het vuur al overgesprongen
+var geblakerd := false          ## zijn kleren zijn zwart van het roet
 var weg_ermee := false          ## ingestapt: mag verdwijnen
 var vast := 0.0                 ## hoe lang hij al niet vooruitkomt
 var huid_nr: int
@@ -62,6 +64,14 @@ func _init(rng: RandomNumberGenerator) -> void:
 	oplettend = rng.randf_range(0.45, 1.2)
 	heeft_paraplu = rng.randf() < 0.65
 	paraplu_kleur = SHIRTS[rng.randi() % SHIRTS.size()]
+
+
+## Van de brand in zijn broek worden zijn kleren zwart.
+func blaker() -> void:
+	geblakerd = true
+	shirt = shirt.darkened(0.82)
+	broek_nr = 1
+	broek = BROEKEN[1]
 
 
 func zeg(tekst: String) -> void:

@@ -39,6 +39,11 @@ func _draw() -> void:
 			if v.helm and v.staat != Voetganger.Staat.LIGT:
 				draw_circle(v.pos * PX, 2.9, Color(0.85, 0.14, 0.08))
 				draw_line(v.pos * PX - Vector2.from_angle(v.hoek) * 2.6, v.pos * PX + Vector2.from_angle(v.hoek) * 2.6, Color(0.98, 0.85, 0.3), 1.0)
+			if v.staat == Voetganger.Staat.BRAND:
+				var t := Time.get_ticks_msec() * 0.01
+				for i in 5:
+					var w := Vector2.from_angle(v.hoek + PI + sin(t + i * 2.1) * 0.7) * (2.0 + i * 1.5)
+					draw_circle(v.pos * PX + w, 2.6 - i * 0.4, Color(1.0, 0.85 - i * 0.15, 0.2, 0.9))
 			if v.paraplu_op:
 				draw_circle(v.pos * PX, 6.2, v.paraplu_kleur)
 				for i in 4:
@@ -81,7 +86,9 @@ static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt 
 	else:
 		for kant: float in [-1.0, 1.0]:
 			op.draw_circle(Vector2(zwaai * kant * 4.0, kant * 1.4), 1.5, Color(0.12, 0.12, 0.14))
-			op.draw_circle(Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
+			op.draw_circle(Vector2(-3.2, kant * 1.0) if s.geboeid else Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
+		if s.geboeid:
+			op.draw_rect(Rect2(-4.0, -1.6, 0.9, 3.2), Color(0.8, 0.83, 0.9))
 		op.draw_set_transform(plek, hoek, Vector2(0.55, 1.0))
 		op.draw_circle(Vector2.ZERO, 3.8, s.shirt)
 		op.draw_set_transform(plek, hoek)

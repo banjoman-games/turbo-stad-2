@@ -235,6 +235,17 @@ func _zwaai(n: Node3D, a: Auto) -> void:
 			mi.mesh = st.commit()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			houder.add_child(mi)
+		if a.soort == Auto.Soort.BOEVENBUS:
+			for zij: float in [-1.0, 1.0]:
+				var l := Label3D.new()
+				l.text = "POLITIE"
+				l.font_size = 64
+				l.pixel_size = 0.0075
+				l.outline_size = 0
+				l.double_sided = false
+				l.position = Vector3(-0.75, 1.6, zij * (a.breedte * 0.5 + 0.02))
+				l.rotation.y = 0.0 if zij > 0.0 else PI
+				houder.add_child(l)
 	var links := Time.get_ticks_msec() % 360 < 180
 	for i in 2:
 		var mat: StandardMaterial3D = (n.get_node("Zwaai").get_child(i) as MeshInstance3D).mesh.surface_get_material(0)

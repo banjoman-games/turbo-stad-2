@@ -345,7 +345,7 @@ func volgende() -> Missie:
 
 ## Waarom kan deze missie nu nog niet? "" = hij kan.
 func slot(m: Missie) -> String:
-	if _spel.gevangenis.zit:
+	if _spel.zit_vast():
 		return "Eerst de gevangenis uit"
 	if m.na and not gedaan.has(m.na):
 		for v in lijst:

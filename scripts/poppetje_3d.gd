@@ -13,6 +13,7 @@ var _scherm: MeshInstance3D
 var _wielen: Array[Node3D] = []
 var _plat := 0.0              ## 0 = rechtop .. 1 = plat op het water (zwemmen)
 var _rol := 0.0               ## 1 = opgerold voor een koprol
+var _boei: Node3D             ## de handboeien, pas gemaakt als je ze omkrijgt
 var _trap := 0.0              ## stand van de trappers
 var _benen: Array[Node3D] = []
 var _armen: Array[Node3D] = []
@@ -124,6 +125,7 @@ func _process(dt: float) -> void:
 			_knieen[i].rotation.z = -1.2 if i == 0 else -0.7
 			_armen[i].rotation.z = -0.7 if i == 0 else 1.0
 			_ellebogen[i].rotation.z = 0.9
+	_boeien()
 	_rol = 1.0 if pop.rolt else move_toward(_rol, 0.0, dt * 4.0)
 	if _rol > 0.0:
 		_rol_op()
@@ -133,6 +135,25 @@ func _process(dt: float) -> void:
 		_zwem()
 	elif pop.klimt:
 		_klim()
+
+
+## Handen op de rug, met twee ringen en een ketting ertussen.
+func _boeien() -> void:
+	if pop.geboeid and _boei == null:
+		_boei = Node3D.new()
+		add_child(_boei)
+		for kant: float in [-1.0, 1.0]:
+			_blok(_boei, Vector3(0.12, 0.05, 0.11), Vector3(-0.24, 0.93, kant * 0.1), Color(0.75, 0.78, 0.84))
+		_blok(_boei, Vector3(0.04, 0.03, 0.14), Vector3(-0.25, 0.93, 0), Color(0.5, 0.52, 0.58))
+		_klaar()
+	if _boei:
+		_boei.visible = pop.geboeid
+	for i in 2:
+		var kant := -1.0 if i == 0 else 1.0
+		_armen[i].rotation.x = kant * 0.3 if pop.geboeid else 0.0
+		if pop.geboeid:
+			_armen[i].rotation.z = -0.5
+			_ellebogen[i].rotation.z = 0.1
 
 
 ## Kin op de borst, knieen opgetrokken, en dan over de kop om het midden van je lijf.

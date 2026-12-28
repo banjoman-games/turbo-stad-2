@@ -75,6 +75,7 @@ var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
 var inbraak: Inbraak                ## inbreken in huizen (I op de kaart)
+var arrest: Arrestatie              ## handboeien om en met het busje mee
 var meubels: Meubels                ## Shitea en je eigen meubels
 var magneet: Magneet                ## onder de helikopter, voor containers
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
@@ -128,6 +129,7 @@ func _init() -> void:
 	magneet = Magneet.new(self)
 	inbraak = Inbraak.new(self)
 	knal = Ontploffing.new(self)
+	arrest = Arrestatie.new(self)
 	bezit = Bezit.new(self)
 	meubels = Meubels.new(self)
 	team = Team.new(self)
@@ -304,7 +306,7 @@ func _physics_process(dt: float) -> void:
 		speler.pos = meerit.pos
 		speler.hoogte = meerit.hoogte
 		speler.hoek = meerit.hoek
-	if gepakt_tijd <= 0.0:
+	if gepakt_tijd <= 0.0 and not arrest.bezig():
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
 		gepakt_tijd -= dt
@@ -312,6 +314,9 @@ func _physics_process(dt: float) -> void:
 			_naar_bureau()
 		if gepakt_tijd <= 1.0 and _moet_naar_ziekenhuis:
 			_naar_ziekenhuis()
+	arrest.tik(dt)
+	if binnen.kamer:                           # net in de cel op het bureau gezet
+		return
 	gezond.tik(dt)
 	gevangenis.tik(dt)
 	gebouwen.kazerne.tik(self, dt)
@@ -341,14 +346,16 @@ func _kijk_geheim() -> void:
 
 ## Doet jouw toetsenbord mee? Niet in het startmenu en niet als je net gepakt bent.
 func mag_sturen() -> bool:
-	return bediening and gepakt_tijd <= 0.0
+	return bediening and gepakt_tijd <= 0.0 and not arrest.houdt_vast()
 
 
 ## Gepakt: even zwart beeld, en dan zit je in de gevangenis.
 func _gepakt() -> void:
+	geluid.emit("gepakt", speler_pos(), 0.7)
+	if arrest.begin():
+		return
 	gepakt_tekst = "GEPAKT!"
 	gepakt_tijd = 3.0
-	geluid.emit("gepakt", speler_pos(), 0.7)
 	_moet_naar_bureau = true
 
 
@@ -362,6 +369,7 @@ func _knock_out() -> void:
 
 func _naar_ziekenhuis() -> void:
 	gevangenis.weg()
+	arrest.stop()
 	_moet_naar_ziekenhuis = false
 	politie.wis()
 	var rekening := mini(geld, EIGEN_RISICO)
@@ -490,7 +498,7 @@ func wissel_poppetje(id: String) -> void:
 
 ## Zit je in de cel op het bureau of in de gevangenis?
 func zit_vast() -> bool:
-	return gevangenis.zit
+	return gevangenis.zit or arrest.bezig()
 
 
 ## Een vrij plekje op een stoep in de stad.
@@ -601,6 +609,7 @@ func bewaar() -> Dictionary:
 ## Begin een spel: met de gegevens uit bewaar(), of met {} helemaal opnieuw.
 func begin(d: Dictionary) -> void:
 	inbraak.wis()
+	arrest.stop()
 	binnen.uit()
 	inbraak.begin(d.get("inbraak", {}))
 	meubels.begin(d.get("meubels", {}))
@@ -800,6 +809,8 @@ func _stap_in(a: Auto) -> void:
 func wissel_in_uit() -> void:
 	if binnen.kamer:
 		binnen.doe()
+		return
+	if arrest.doe():
 		return
 	if gevangenis.zit and not gevangenis.vlucht:
 		gevangenis.betaal_borg()

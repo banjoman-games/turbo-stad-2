@@ -257,6 +257,8 @@ func tekst() -> String:
 
 
 func bewaar() -> Dictionary:
+	if _spel.arrest.bezig():                       # nog in het busje: straks begin je in de cel
+		return {"straf": 60.0, "sterren": _spel.arrest.sterren}
 	return {"straf": straf, "sterren": sterren, "cel": cel, "bureau": op_bureau} if zit else {}
 
 
@@ -268,7 +270,7 @@ func begin(d: Dictionary) -> void:
 		return
 	# In een oud vak zat je met elk aantal sterren in de gevangenis; dat wordt nu gewoon het bureau.
 	opsluiten(int(d.get("sterren", 1)))
-	straf = clampf(d.get("straf", 15.0), 1.0, 60.0)
+	straf = clampf(d.get("straf", 15.0), 1.0, straf)
 
 
 ## De muren, torens en bedden; Gebouwen maakt er een gebouw van.

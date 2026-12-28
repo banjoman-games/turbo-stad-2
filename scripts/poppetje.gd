@@ -16,6 +16,7 @@ var slaapt := false             ## ligt op zijn rug in bed (Dienst)
 var rolt := false               ## uit een rijdende auto gesprongen: koprollen over de straat (Spel._tik_rol)
 var rol_v := Vector2.ZERO       ## zo hard en die kant op (m/s)
 var rol_hoek := 0.0             ## 0 .. TAU = een hele koprol
+var geboeid := false            ## handboeien om: armen op zijn rug (Arrestatie)
 var glijdt := false             ## langs de paal van de kazerne
 var hoek := 0.0
 var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)

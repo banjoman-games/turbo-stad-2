@@ -9,6 +9,11 @@ const HOEK_PUNTEN := 5              ## zoveel weg-punten voor het kruispunt gaan
 const CONTROLE := 6                 ## botsen en grondhoogte: elke 6e tik (om de beurt), dat scheelt veel rekenwerk
 const SCHRIK := ["Hé, kijk uit je doppen!", "Aaah!", "Wegpiraat!", "Ben je helemaal...", "Dit is een stoep!", "Mamaaa!", "Oeps, opzij!"]
 const BOOS := ["Au! Mijn nieuwe broek!", "Ik bel de politie!", "Rijbewijs gewonnen zeker?", "Dat kan ik ook, hoor!", "Mijn boodschappen!", "Volgende keer neem ik de bus."]
+const VLAM_TIJD := 3.6              ## zo lang rent iemand rond met een brandende broek (s)
+const AGENT_BLAUW := Color(0.12, 0.2, 0.5)
+const HEET := ["MIJN BROEK! MIJN BROEK!", "Heet heet heet heet!", "Water! Of limonade!", "Dit is nog van mijn oma!", "Stop, drop en... wat was de derde?"]
+const UIT := ["Pfff. Was toch al een lelijke broek.", "Ik ruik naar barbecue.", "Medium gebakken, dank je wel.", "Mijn moeder gaat hier iets van vinden."]
+const AGENT_UIT := ["Mijn uniform! Dat was net gestreken!", "Dat komt in het rapport. Als het niet verbrand is.", "Ik wil overgeplaatst worden."]
 const PARDON := ["Pardon!", "Ho ho!", "Rustig aan, joh.", "Loop eens door.", "Hallo daar!"]
 
 var mensen: Array[Voetganger] = []
@@ -132,7 +137,7 @@ func agent(a: Auto) -> Voetganger:
 	v.pos += _spel._duw_speler(v.pos, a.hoogte)
 	v.hoogte = a.hoogte
 	v.grond = a.hoogte
-	v.shirt = Color(0.12, 0.2, 0.5)
+	v.shirt = AGENT_BLAUW
 	v.broek_nr = 1
 	v.broek = Voetganger.BROEKEN[1]
 	v.haar_nr = 0
@@ -143,6 +148,38 @@ func agent(a: Auto) -> Voetganger:
 	v.zeg(["Halt! Politie!", "Staan blijven!", "Hier komen jij!"][_rng.randi() % 3])
 	mensen.push_front(v)
 	return v
+
+
+## Zijn broek vliegt in brand (hete peper). Hij rent een rondje, rolt zich uit en staat zwart van het roet weer op.
+## Niet bij mensen die iets belangrijks doen (hulpdiensten, boeven van een missie, iemand die op je wacht).
+func steek_aan(v: Voetganger, vonk := 0) -> bool:
+	if not v.staat in [Voetganger.Staat.LOOPT, Voetganger.Staat.VLUCHT, Voetganger.Staat.BOOS, Voetganger.Staat.AGENT, Voetganger.Staat.WERK, Voetganger.Staat.BOER] or v.geblakerd or v.in_lucht:
+		return false
+	v.staat = Voetganger.Staat.BRAND
+	v.tijd = VLAM_TIJD
+	v.vonk = vonk
+	v.vlucht = Vector2.from_angle((v.pos - _spel.speler_pos()).angle() + _rng.randf_range(-0.8, 0.8))
+	v.zeg(HEET.pick_random())
+	_spel.geluid.emit("vlam", v.pos, 0.6)
+	return true
+
+
+func _ren_brandend(v: Voetganger, dt: float) -> void:
+	v.vlucht = v.vlucht.rotated((2.6 + sin(v.tijd * 7.0) * 3.0) * dt)      # slingerend, steeds een beetje linksom
+	v.tik_richting(dt, v.vlucht, true)
+	if v.vonk < 2 and _teller % 8 == 0:              # wie te dichtbij komt, doet mee
+		for ander in mensen:
+			if ander != v and ander.pos.distance_squared_to(v.pos) < 1.3 and steek_aan(ander, v.vonk + 1):
+				v.vonk = 2
+				break
+	if v.tijd > 0.0 and not Terrein.is_water(v.grond):
+		return
+	v.blaker()
+	v.staat = Voetganger.Staat.LIGT
+	v.tijd = 2.2
+	v.worp = v.vlucht * 2.0
+	_spel.geluid.emit("plons" if Terrein.is_water(v.grond) else "landing", v.pos, 0.4)
+	v.zeg("Pssssss...")
 
 
 ## Rennen naar `naar` (vanaf waar hij staat). Komt hij niet vooruit (auto of muur in de weg), dan loopt hij er omheen.
@@ -186,6 +223,7 @@ func _klim(v: Voetganger, kant: Vector2, dt: float) -> void:
 ## Zoek op welk punt en aan welke kant van deze weg v staat, zodat hij vanaf daar kan gaan lopen.
 func op_weg_bij(v: Voetganger, weg: int) -> void:
 	v.weg = weg
+	v.punt = 0
 	var punten := _spel.wegen.wegen[weg].punten
 	for i in punten.size():
 		if punten[i].distance_squared_to(v.pos) < punten[v.punt].distance_squared_to(v.pos):
@@ -242,7 +280,10 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 					_spel.geluid.emit("klik", v.pos, 0.7)      # plop
 				v.tijd = 2.0
 				v.hoek = (_spel.speler_pos() - v.pos).angle()
-				v.zeg(BOOS[_rng.randi() % BOOS.size()])
+				v.zeg((AGENT_UIT if v.ren_snelheid == 5.7 else UIT).pick_random() if v.geblakerd else BOOS[_rng.randi() % BOOS.size()])
+		Voetganger.Staat.BRAND:
+			_ren_brandend(v, dt)
+			controle = controle or _teller % 2 == 0
 		Voetganger.Staat.AGENT:
 			_ren_achter(v, _spel.speler_pos() - v.pos, dt)
 			controle = controle or _teller % 2 == 0
@@ -376,7 +417,7 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			continue
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())
-		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and not v.staat in [Voetganger.Staat.VLUCHT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
+		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and not v.staat in [Voetganger.Staat.VLUCHT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER, Voetganger.Staat.BRAND]:
 			v.staat = Voetganger.Staat.VLUCHT
 			v.tijd = 0.9
 			v.vlucht = voor.orthogonal() * (1.0 if opzij >= 0.0 else -1.0)

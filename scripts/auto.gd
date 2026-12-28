@@ -4,17 +4,18 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje"]
 ## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
 const UITVOERINGEN := {
 	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
 	Soort.SPORT: [["sedan-sports", "Coupé"], ["hatchback-sports", "Hatchback"]],
 	Soort.TAXI: [["taxi", "Taxi"]], Soort.POLITIE: [["police", "Politieauto"]], Soort.BESTEL: [["delivery", "Bestelbus"]], Soort.TRACTOR: [["tractor", "Tractor"]],
-	Soort.AMBULANCE: [["ambulance", "Ambulance"]], Soort.BRANDWEER: [["firetruck", "Brandweerauto"]], Soort.VUILNIS: [["garbage-truck", "Vuilniswagen"]]}
+	Soort.AMBULANCE: [["ambulance", "Ambulance"]], Soort.BRANDWEER: [["firetruck", "Brandweerauto"]], Soort.VUILNIS: [["garbage-truck", "Vuilniswagen"]], Soort.BOEVENBUS: [["delivery", "Politiebusje"]]}
 ## Waar de blauwe lampen zitten: x, hoogte en z van de rechter (de linker is gespiegeld), en de maat van één lamp.
 const ZWAAILAMPEN := {
 	Soort.POLITIE: [[Vector3(0.14, 1.63, 0.23), Vector3(0.28, 0.15, 0.42)]],
+	Soort.BOEVENBUS: [[Vector3(1.18, 2.03, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(-2.08, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)]],
 	Soort.AMBULANCE: [[Vector3(1.18, 2.03, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(0.28, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(-2.08, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)]],
 	Soort.BRANDWEER: [[Vector3(1.99, 2.72, 0.59), Vector3(0.42, 0.2, 0.55)], [Vector3(-2.73, 2.89, 0.59), Vector3(0.42, 0.2, 0.55)]]}
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
@@ -195,7 +196,7 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			remkracht = 22.0
 			stuurkracht = 2.5
 			grip = 5.5                 # lekker driften
-		Soort.AMBULANCE:   # flink vlot
+		Soort.AMBULANCE, Soort.BOEVENBUS:   # flink vlot
 			lengte = 5.3
 			massa = 2.6
 			max_snelheid = 34.0

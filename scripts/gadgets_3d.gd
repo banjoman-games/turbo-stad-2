@@ -6,6 +6,8 @@ var spel: Spel
 var _rook := CPUParticles3D.new()
 var _vlek := MeshInstance3D.new()
 var _stof := CPUParticles3D.new()    ## als je over de grond rolt
+const BROEKEN := 6                  ## zoveel brandende broeken tegelijk zie je
+var _broeken: Array[CPUParticles3D] = []
 var _vuur := CPUParticles3D.new()    ## na een hete peper
 
 
@@ -54,6 +56,27 @@ func start(s: Spel) -> void:
 	_vuur.scale_amount_curve = groei
 	_vuur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_vuur)
+	for i in BROEKEN:
+		var b := CPUParticles3D.new()
+		b.mesh = vlam
+		b.emitting = false
+		b.visible = false
+		b.amount = 16
+		b.lifetime = 0.5
+		b.local_coords = false
+		b.direction = Vector3.UP
+		b.spread = 25.0
+		b.gravity = Vector3(0, 2.0, 0)
+		b.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		b.emission_sphere_radius = 0.16
+		b.initial_velocity_min = 0.6
+		b.initial_velocity_max = 1.6
+		b.scale_amount_min = 0.4
+		b.scale_amount_max = 0.9
+		b.color_ramp = _vuur.color_ramp
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(b)
+		_broeken.append(b)
 	_stof.mesh = vlam                                # hetzelfde blokje, maar dan zandkleurig
 	_stof.emitting = false
 	_stof.amount = 26
@@ -106,6 +129,16 @@ func _process(_dt: float) -> void:
 		var mond := s.pos + s.vooruit() * 0.3 * s.vorm.x
 		_vuur.position = Vector3(mond.x, s.hoogte + 1.55 * s.vorm.y, mond.y)
 		_vuur.direction = Vector3(s.vooruit().x, -0.08, s.vooruit().y)
+	var nr := 0
+	for v in spel.voetgangers.mensen:
+		if v.staat == Voetganger.Staat.BRAND and nr < BROEKEN:
+			_broeken[nr].visible = true
+			_broeken[nr].emitting = true
+			_broeken[nr].position = Vector3(v.pos.x, v.hoogte + 0.85, v.pos.y) - Vector3(cos(v.hoek), 0, sin(v.hoek)) * 0.12
+			nr += 1
+	while nr < BROEKEN and _broeken[nr].visible:
+		_broeken[nr].visible = false
+		nr += 1
 	var hoog := g.ruimte() if spel.te_voet and s.in_lucht else 0.0
 	_vlek.visible = hoog > 1.0
 	if _vlek.visible:

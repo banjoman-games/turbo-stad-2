@@ -7,7 +7,7 @@ extends RefCounted
 const LIJST := {
 	"parachute": {"naam": "Parachute", "prijs": 450, "max": 9, "op": true, "uitleg": "Val je? Druk op E en je zweeft veilig naar beneden. Eén keer te gebruiken."},
 	"pleisters": {"naam": "Pleisterdoos", "prijs": 15, "max": 9, "op": true, "uitleg": "Plakt alles: 60 leven erbij. Eén keer te gebruiken."},
-	"peper": {"naam": "Superhete peper", "prijs": 3, "max": 9, "op": true, "uitleg": "HEET! Eet hem op en er komt vuur uit je mond. Niet op auto's blazen... die vliegen in brand!"},
+	"peper": {"naam": "Superhete peper", "prijs": 3, "max": 9, "op": true, "uitleg": "HEET! Eet hem op en er komt vuur uit je mond. Niet op auto's of broeken blazen... die vliegen in brand!"},
 	"rookbom": {"naam": "Rookbom", "prijs": 35, "max": 9, "op": true, "uitleg": "PFFF! In de rook ziet de politie je niet. Eén keer te gebruiken."},
 	"veren": {"naam": "Springschoenen", "prijs": 329, "max": 1, "op": false, "uitleg": "BOING! Spring meters hoog, en je valt ook zachter."},
 	"schaatsen": {"naam": "Rolschaatsen", "prijs": 139, "max": 1, "op": false, "uitleg": "Op straat ren je veel harder. In het gras heb je er niks aan."},
@@ -24,6 +24,7 @@ const PLEISTER := 60.0
 const VUUR_TIJD := 5.0              ## zo lang spuw je vuur na een peper (s)
 const VUUR_VER := 6.0               ## zo ver komen de vlammen (m)
 const VUUR_BREED := 0.4             ## en zo breed (rad naar elke kant)
+const BROEK_AAN := 0.3              ## en zo lang op iemands broek
 const AANSTEKEN := 1.0              ## zo lang moet je op een auto blazen (s)
 
 var heb := {}                       ## id -> aantal
@@ -32,7 +33,7 @@ var rook := 0.0                     ## zo lang hangt de rook er nog (s)
 var rook_pos := Vector2.ZERO
 var rook_hoogte := 0.0
 var vuur := 0.0                     ## zo lang spuw je nog vuur (s)
-var _heet := {}                     ## Auto -> zo lang blaas je er al op
+var _heet := {}                     ## Auto of Voetganger -> zo lang blaas je er al op
 var _spel: Spel
 
 
@@ -98,7 +99,7 @@ func gebruik() -> void:
 	if not _spel.te_voet or _spel.reist():
 		return
 	var s := _spel.speler
-	if _spel.gevangenis.zit:
+	if _spel.zit_vast():
 		_spel.melding.emit("Je rugzak ligt bij de bewaker")
 		return
 	if aantal(gekozen) <= 0:
@@ -166,7 +167,12 @@ func _spuw(dt: float) -> void:
 		_spel.geluid.emit("landing", s.pos, 0.3)
 		_spel.melding.emit("Boer! Sorry. Water, iemand?")
 	for v in _spel.voetgangers.mensen:
-		if v.staat == Voetganger.Staat.LOOPT and _raakt(v.pos, v.hoogte):
+		if not _raakt(v.pos, v.hoogte):
+			continue
+		_heet[v] = _heet.get(v, 0.0) + dt
+		if _heet[v] > BROEK_AAN and _spel.voetgangers.steek_aan(v):
+			_spel.politie.misdaad(1.0 if v.shirt == Voetgangers.AGENT_BLAUW else 0.7, v.shirt == Voetgangers.AGENT_BLAUW)
+		elif v.staat == Voetganger.Staat.LOOPT:
 			v.staat = Voetganger.Staat.VLUCHT
 			v.tijd = 2.0
 			v.vlucht = (v.pos - s.pos).normalized()

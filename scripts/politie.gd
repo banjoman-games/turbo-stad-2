@@ -281,7 +281,7 @@ func _rijd(w: Wagen, dt: float) -> void:
 		return
 	if w.agent:
 		a.snelheid = move_toward(a.snelheid, 0.0, 12.0 * dt)
-		var bezig: bool = w.agent.staat in [Voetganger.Staat.AGENT, Voetganger.Staat.LIGT, Voetganger.Staat.BOOS]
+		var bezig: bool = w.agent.staat in [Voetganger.Staat.AGENT, Voetganger.Staat.LIGT, Voetganger.Staat.BOOS, Voetganger.Staat.BRAND]
 		if w.agent.weg_ermee or not bezig or not _spel.voetgangers.mensen.has(w.agent):
 			w.agent = null
 		return
