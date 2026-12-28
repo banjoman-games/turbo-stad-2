@@ -49,6 +49,7 @@ func verkoop_huis(w: Winkels.Winkel) -> bool:
 	if not kan_weg(w):
 		return false
 	huizen.erase(w.id)
+	_spel.meubels.verhuis(w.id)
 	_spel.verdien(roundi(w.prijs * HUIS_TERUG), "huis verkocht")
 	kleur_huizen()
 	return true

@@ -75,6 +75,7 @@ var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
 var inbraak: Inbraak                ## inbreken in huizen (I op de kaart)
+var meubels: Meubels                ## Shitea en je eigen meubels
 var magneet: Magneet                ## onder de helikopter, voor containers
 var gadgets: Gadgets                ## de rugzak: parachutes, rookbommen, springschoenen...
 var kraak: Kraak                    ## de grot, de uitbarsting en het team van de eindmissie
@@ -128,6 +129,7 @@ func _init() -> void:
 	inbraak = Inbraak.new(self)
 	knal = Ontploffing.new(self)
 	bezit = Bezit.new(self)
+	meubels = Meubels.new(self)
 	team = Team.new(self)
 	team.gewisseld.connect(bezit.kleur_huizen)      # elk poppetje heeft zijn eigen huis
 	binnen = Binnen.new(self)
@@ -172,7 +174,7 @@ func _zoek_fietsplekken() -> void:
 	for h in buslijn.haltes:
 		bij.append(h.pos)
 	for w in winkels.winkels:
-		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS, Winkels.Soort.INBRAAK]:
+		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS, Winkels.Soort.INBRAAK, Winkels.Soort.MEUBELS]:
 			bij.append(w.pos)
 	for st in spoor.stations:
 		bij.append(spoor.pos(st.s, 14.0))
@@ -573,6 +575,7 @@ func bewaar() -> Dictionary:
 		"gadgets": gadgets.bewaar(),
 		"containers": magneet.bewaar(),
 		"inbraak": inbraak.bewaar(),
+		"meubels": meubels.bewaar(),
 		"geheim": geheim,
 		"missies": missies.gedaan.keys(),
 		"ambulance_record": ambulancedienst.record,
@@ -600,6 +603,7 @@ func begin(d: Dictionary) -> void:
 	inbraak.wis()
 	binnen.uit()
 	inbraak.begin(d.get("inbraak", {}))
+	meubels.begin(d.get("meubels", {}))
 	for b in verkeer.bestuurders.duplicate():
 		verkeer.weg_ermee(b)
 	trein = null

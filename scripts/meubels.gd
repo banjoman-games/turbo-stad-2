@@ -1,0 +1,367 @@
+class_name Meubels
+extends RefCounted
+## Shitea, de meubelwinkel, en de meubels die je zelf in je huis zet (Spel.meubels).
+## Kopen = een doos (`dozen`, van het hele team). Die staat thuis bij de deur: E = uitpakken, dan heb je het meubel
+## in je handen (`draagt`), E = neerzetten, G = draaien. Een nieuw meubel = een regel in LIJST en een in _delen().
+
+const LIJST := {
+	"krakk": {"naam": "KRAKK", "wat": "stoel", "prijs": 19, "maat": Vector2(0.7, 0.7), "zeg": ["KRAK. O, dáárom heet hij zo.", "Je zit. Nog wel."]},
+	"wiebel": {"naam": "WIEBEL", "wat": "tafel", "prijs": 49, "maat": Vector2(1.5, 0.9), "zeg": ["Hij wiebelt. Dat staat ook op de doos.", "Je legt er een bierviltje onder. Nu wiebelt hij andersom."]},
+	"plof": {"naam": "PLÖF", "wat": "bank", "prijs": 299, "maat": Vector2(0.95, 2.1), "zeg": ["PLÖF. Tussen de kussens vind je een afstandsbediening. Niet van jou.", "Lekker. Je komt hier nooit meer uit."]},
+	"flop": {"naam": "FLÅP", "wat": "boekenkast", "prijs": 79, "maat": Vector2(0.45, 1.5), "zeg": ["Je pakt een boek: 'Ontsnappen uit een meubelwinkel, deel 4'.", "Alle boeken zijn van karton. Net als de kast."]},
+	"glup": {"naam": "GLÜP", "wat": "lavalamp", "prijs": 29, "maat": Vector2(0.45, 0.45), "zeg": ["Glup... glup... Er zwemt iets in.", "Echte lava. De brandweer weet ervan."]},
+	"snor": {"naam": "SNÖR", "wat": "kleed", "prijs": 39, "maat": Vector2(2.4, 1.6), "zeg": ["Gemaakt van honderd procent snor. Inspecteur Snor mist er een.", "Zacht. En hij kriebelt terug."]},
+	"kwak": {"naam": "KWÅK", "wat": "badeend XXL", "prijs": 149, "maat": Vector2(1.3, 1.1), "zeg": ["KWAAAAK! De buren zijn ook weer wakker.", "Hij kijkt je aan. Hij knippert nooit."]},
+	"disko": {"naam": "DISKÖ", "wat": "dansvloer met bol", "prijs": 499, "maat": Vector2(2.4, 2.4), "zeg": ["Je danst. De plant kijkt weg.", "UNTS UNTS UNTS. De buurman klopt mee op de muur."]},
+	"stonk": {"naam": "STÖNK", "wat": "gouden wc", "prijs": 7500, "maat": Vector2(0.8, 0.7), "zeg": ["Doorspoelen kost ook € 7.500.", "Hij is nergens op aangesloten. Dat zeggen ze er in de winkel niet bij."]},
+	"brul": {"naam": "BRÜL", "wat": "tv zo groot als een muur", "prijs": 899, "maat": Vector2(0.4, 2.4), "zeg": ["Op tv: 'Wie van de drie heeft het gedaan?' Jij. Jij hebt het gedaan.", "Op tv: opsporing verzocht. Leuke foto van je!"]},
+	"plons": {"naam": "PLÖNS", "wat": "opblaasbad", "prijs": 199, "maat": Vector2(2.2, 2.2), "zeg": ["Het water is warm. Het was koud toen je erin ging.", "Pfffff... er zit een gaatje in. Nu ook in de vloer."]},
+	"frikandel": {"naam": "FRIKÅNDEL", "wat": "kunst", "prijs": 25000, "maat": Vector2(0.9, 0.9), "zeg": ["Niemand snapt het. Dan is het kunst.", "Een bordje: 'Niet likken'. Het is nat."]},
+	"prik": {"naam": "PRÏK", "wat": "cactus", "prijs": 15, "maat": Vector2(0.55, 0.55), "zeg": ["Au.", "Je geeft hem een knuffel. Waarom doe je dat?"]},
+	"botje": {"naam": "BÖTJE", "wat": "vorige klant", "prijs": 66, "maat": Vector2(0.7, 0.7), "zeg": ["Hij zocht de uitgang. Hij was er bijna.", "Hij heeft het bonnetje nog in zijn hand. Ruilen kan dus."]},
+	"blub": {"naam": "BLÜB", "wat": "aquarium", "prijs": 249, "maat": Vector2(0.6, 1.5), "zeg": ["Er zit één vis in. Gisteren waren het er vier.", "De vis kijkt tevreden. Iets te tevreden."]},
+	"snurk": {"naam": "SNÜRK", "wat": "doodskist met kussens", "prijs": 444, "maat": Vector2(2.2, 1.0), "zeg": ["Slaapt als een roos. Een heel stille roos.", "Van een vampier geweest. Hij wilde iets met meer licht."]},
+}
+const BALLEN := 7                   ## een bord balletjes (€)
+const KLEUR := Color(0.05, 0.3, 0.7)
+const GEEL := Color(1.0, 0.82, 0.05)
+
+var dozen: Array = []               ## id's die nog in de doos zitten
+var geplaatst := {}                 ## huis-id -> [[id, x, y, hoek], ...]
+var draagt := ""                    ## dit meubel heb je nu in je handen
+var _draai := 0.0
+var _spel: Spel
+
+
+func _init(spel: Spel) -> void:
+	_spel = spel
+
+
+func _thuis() -> bool:
+	var b := _spel.binnen
+	return b.kamer != null and b.winkel != null and b.winkel.soort == Winkels.Soort.HUIS and _spel.bezit.van_mij(b.winkel)
+
+
+func _hier() -> Array:
+	if not geplaatst.has(_spel.binnen.winkel.id):
+		geplaatst[_spel.binnen.winkel.id] = []
+	return geplaatst[_spel.binnen.winkel.id]
+
+
+# ---------------------------------------------------------------- dragen en neerzetten
+
+## Hier komt het meubel te staan als je het nu neerzet: (x, y, hoek).
+func plek() -> Vector3:
+	var s := _spel.binnen.loper
+	var maat: Vector2 = LIJST[draagt].maat
+	var hoek := snappedf(s.hoek + _draai, PI * 0.25)
+	var p := s.pos + s.vooruit() * (0.55 + maat.length() * 0.5)
+	return Vector3(p.x, p.y, hoek)
+
+
+func past(id: String, q: Vector3) -> bool:
+	var k := _spel.binnen.kamer
+	var maat: Vector2 = LIJST[id].maat
+	var muur := k.maat * 0.5
+	var nx := ceili(maat.x / 0.25)
+	var ny := ceili(maat.y / 0.25)
+	for i in nx + 1:
+		for j in ny + 1:
+			var p := Vector2(q.x, q.y) + (Vector2(float(i) / nx - 0.5, float(j) / ny - 0.5) * maat).rotated(q.z)
+			if absf(p.x) > muur.x - 0.04 or absf(p.y) > muur.y - 0.04 or p.distance_to(Vector2(0, muur.y)) < 1.4:
+				return false                       # door de muur of voor de deur
+			if id == "snor":
+				continue
+			for d in k.dingen:
+				if d.botst and Binnen._uit_ding(p, 0.03, d.pos, d.maat * 0.5, d.hoek, d.rond) != Vector2.ZERO:
+					return false
+			for m in k.punten:                     # bij het bed en de koelkast moet je kunnen blijven staan
+				if not m.actie.begins_with("meubel") and p.distance_to(m.pos) < 0.4:
+					return false
+	return true
+
+
+func zet_neer() -> void:
+	var q := plek()
+	if not past(draagt, q):
+		_spel.melding.emit("Hier past %s niet. Duwen helpt niet, dat heb je al geprobeerd." % LIJST[draagt].naam)
+		return
+	_hier().append([draagt, q.x, q.y, q.z])
+	draagt = ""
+	_spel.geluid.emit("landing", _spel.speler.pos, 0.4)
+	_spel.binnen.vernieuw()
+
+
+## Loop je met een meubel de deur uit, dan gaat het terug in de doos.
+func laat_los() -> void:
+	if draagt != "":
+		dozen.append(draagt)
+		draagt = ""
+
+
+## Het huis is verkocht: alles gaat weer in dozen mee.
+func verhuis(huis: String) -> void:
+	for m: Array in geplaatst.get(huis, []):
+		dozen.append(m[0])
+	geplaatst.erase(huis)
+
+
+# ---------------------------------------------------------------- E en G
+
+func hint(p: Binnen.Punt) -> String:
+	if draagt != "":
+		return "E = neerzetten   G = draaien"
+	if p and p.actie.begins_with("meubel"):
+		return "E = %s   G = gebruiken" % p.tekst
+	if p and p.actie == "doos" and dozen.size() > 1:
+		return "E = %s   G = andere doos" % p.tekst
+	return ""
+
+
+## E bij een punt van Shitea of bij je eigen meubels. Geeft terug of het iets voor hier was.
+func doe(actie: String) -> bool:
+	if draagt != "":
+		zet_neer()
+	elif actie.begins_with("meubel"):
+		draagt = _hier()[int(actie.trim_prefix("meubel"))][0]
+		_draai = 0.0
+		_hier().remove_at(int(actie.trim_prefix("meubel")))
+		_spel.binnen.vernieuw()
+	elif actie == "doos":
+		draagt = dozen.pop_back()
+		_draai = 0.0
+		_spel.melding.emit(["Na 84 stappen staat hij. Er is één schroef over. Niet aan denken.", "De handleiding was in het Zweeds. En van een andere kast.", "Klaar! Je hebt maar twee keer gehuild."].pick_random())
+		_spel.binnen.vernieuw()
+	elif actie.begins_with("koop_"):
+		_koop(actie.trim_prefix("koop_"))
+	elif actie == "ballen":
+		_eet()
+	else:
+		return false
+	return true
+
+
+func _koop(id: String) -> void:
+	if not _spel.betaal(LIJST[id].prijs):
+		return
+	dozen.append(id)
+	_spel.melding.emit("%s gekocht! De doos staat thuis bij de deur" % LIJST[id].naam if _spel.bezit.huis_van(_spel.team.wie) \
+			else "%s gekocht! Nu nog een huis om hem in te zetten (W op de kaart)" % LIJST[id].naam)
+
+
+func _eet() -> void:
+	if _spel.betaal(BALLEN):
+		_spel.gezond.leven = minf(Gezondheid.MAX, _spel.gezond.leven + 30.0)
+		_spel.melding.emit(["Heerlijk! Waar zijn ze van? \"Van gisteren.\"", "Twaalf balletjes. Eentje rolde weg. Hij leek te vluchten.", "Lekker! Vraag niet waar de kat van de baas is."].pick_random())
+
+
+func tik() -> void:
+	if not _spel.mag_sturen() or not Input.is_action_just_pressed("gadget"):
+		return
+	knop()
+
+
+func knop() -> void:
+	var p := _spel.binnen.punt()
+	if draagt != "":
+		_draai = wrapf(_draai + PI * 0.25, -PI, PI)
+	elif p and p.actie == "doos":
+		dozen.push_front(dozen.pop_back())
+		_spel.binnen.vernieuw()
+	elif p and p.actie.begins_with("meubel"):
+		var id: String = _hier()[int(p.actie.trim_prefix("meubel"))][0]
+		_spel.melding.emit(LIJST[id].zeg.pick_random())
+		_spel.geluid.emit("kwak" if id == "kwak" else "boing" if id in ["plof", "disko"] else "klik", _spel.speler.pos, 0.6)
+
+
+# ---------------------------------------------------------------- de kamers
+
+## Je eigen meubels en de dozen, in je eigen huis (vanuit Binnen._maak_huis).
+func richt_huis_in(b: Binnen, w: Winkels.Winkel) -> void:
+	var lijst: Array = geplaatst.get(w.id, [])
+	for i in lijst.size():
+		var m: Array = lijst[i]
+		b.kamer.dingen.append_array(delen(m[0], Vector2(m[1], m[2]), m[3]))
+		if _spel.bezit.van_mij(w):
+			b._punt(Vector2(m[1], m[2]), "%s optillen" % LIJST[m[0]].naam, "meubel%d" % i)
+	if dozen.is_empty() or not _spel.bezit.van_mij(w):
+		return
+	var p := Vector2(-1.6, b.kamer.maat.y * 0.5 - 0.5)
+	for i in mini(dozen.size(), 4):
+		b._blok(p, Vector2(0.9 - 0.08 * i, 0.55), 0.24 * (i + 1), Color(0.76, 0.58, 0.36).darkened(0.12 * (i % 2)), 0.24 * i, 0.06 * i)
+	b._punt(p - Vector2(0, 0.75), "%s (%s) uitpakken" % [LIJST[dozen[-1]].naam, LIJST[dozen[-1]].wat], "doos")
+
+
+## De winkel: een route langs alle meubels, zoals het hoort zonder zichtbare uitgang.
+func maak_winkel(b: Binnen) -> void:
+	b._ruimte(Vector2(26, 21), Color(0.72, 0.73, 0.75), KLEUR.lightened(0.25))
+	var ids := LIJST.keys()
+	for i in ids.size():
+		var id: String = ids[i]
+		var p := Vector2(-9.9 + (i % 4) * 6.6, -7.6 + (i / 4) * 4.3)
+		b._kleed(p, Vector2(4.2, 2.9), [Color(0.85, 0.8, 0.7), Color(0.6, 0.72, 0.68), Color(0.8, 0.62, 0.6), Color(0.62, 0.66, 0.8)][(i + i / 4) % 4])
+		b.kamer.dingen.append_array(delen(id, p, PI * 0.5 if LIJST[id].maat.y > LIJST[id].maat.x else 0.0))
+		b._punt(p + Vector2(0, 1.75), "%s kopen, %s (%s)" % [LIJST[id].naam, LIJST[id].wat, Winkels.euro(LIJST[id].prijs)], "koop_" + id)
+		b._bord("%s\n%s" % [LIJST[id].naam, Winkels.euro(LIJST[id].prijs)], p + Vector2(0, -1.4), 2.35, 0.3, GEEL)
+	for y: float in [-3.3, 1.0]:                   # pijlen op de vloer, allebei een andere kant op
+		for x: float in [-6.6, 0.0, 6.6]:
+			var kant := 1.0 if y < 0.0 else -1.0
+			b._kleed(Vector2(x, y), Vector2(1.0, 0.16), Color.WHITE)
+			for s: float in [-1.0, 1.0]:
+				var d := b._blok(Vector2(x + 0.38 * kant, y + 0.17 * s), Vector2(0.55, 0.15), 0.031, Color.WHITE, 0.0, -s * kant * 0.75)
+				d.botst = false
+	b._balie(8.6, 7.9, 3.0, GEEL, "balletjes eten (%s)" % Winkels.euro(BALLEN), ["Balletjes? Ze rollen vanzelf naar binnen.", "Ze zijn van dier. Welk dier, dat is een verrassing.", "Vandaag met saus. De saus is van maandag."], KLEUR, "ballen")
+	for i in 6:
+		b._ton(Vector2(7.6 + (i % 3) * 0.2, 7.8 + (i / 3) * 0.2), 0.17, 1.25, Color(0.45, 0.26, 0.14), 1.12).botst = false
+	b._mens(Vector2(0.0, -1.2), 0.0, ["De uitgang? Ja, die zoek ik ook. Sinds dinsdag.", "Ik kwam voor één kaars. Dat was in de zomer."])
+	b._mens(Vector2(6.6, 3.1), PI, ["Wij waren verliefd. Toen kochten we een kast.", "Mijn man zit in de handleiding. Stap 31, zie je hem?"])
+	b._mens(Vector2(-6.6, 3.1), 0.0, ["Hej hej! Verdwalen is gratis.", "Achter de kasten woont een opa. We voeren hem balletjes.", "Alle kinderen in de ballenbak zijn geteld. Het zijn er twee te veel."], GEEL)
+	b._bord("UITGANG →\n(grapje)", Vector2(-12.95, 2.0), 2.2, 0.4, Color.WHITE, 0.0)
+
+
+# ---------------------------------------------------------------- hoe ze eruitzien
+
+static func _deel(uit: Array[Binnen.Ding], p: Vector2, maat: Vector2, bodem: float, top: float, kleur: Color, rond := false, hoek := 0.0) -> Binnen.Ding:
+	var d := Binnen.Ding.new()
+	d.pos = p
+	d.maat = maat
+	d.bodem = bodem
+	d.top = top
+	d.kleur = kleur
+	d.rond = rond
+	d.hoek = hoek
+	uit.append(d)
+	return d
+
+
+## De blokken en tonnen van een meubel op plek p. De voorkant kijkt naar +x (hoek 0).
+static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
+	var u: Array[Binnen.Ding] = []
+	var hout := Color(0.82, 0.66, 0.44)
+	var goud := Color(1.0, 0.78, 0.2)
+	match id:
+		"krakk":
+			for x: float in [-0.24, 0.24]:
+				for y: float in [-0.24, 0.24]:
+					_deel(u, Vector2(x, y), Vector2(0.07, 0.07), 0.0, 0.45, hout.darkened(0.2))
+			_deel(u, Vector2(0, 0), Vector2(0.6, 0.6), 0.45, 0.52, hout)
+			_deel(u, Vector2(-0.27, 0), Vector2(0.07, 0.6), 0.52, 1.1, hout, false, 0.08)
+		"wiebel":
+			for x: float in [-0.62, 0.62]:
+				for y: float in [-0.34, 0.34]:
+					_deel(u, Vector2(x, y), Vector2(0.08, 0.08), 0.0, 0.72 if x + y < 0.9 else 0.6, hout.darkened(0.25))
+			_deel(u, Vector2(0, 0), Vector2(1.5, 0.9), 0.72, 0.79, hout)
+			_deel(u, Vector2(0.3, 0.1), Vector2(0.16, 0.16), 0.79, 1.0, Color(0.9, 0.3, 0.3), true)
+		"plof":
+			_deel(u, Vector2(0, 0), Vector2(0.9, 2.1), 0.0, 0.42, Color(0.85, 0.35, 0.45))
+			for y: float in [-0.45, 0.45]:
+				_deel(u, Vector2(0.08, y), Vector2(0.7, 0.8), 0.42, 0.54, Color(0.95, 0.5, 0.58))
+			_deel(u, Vector2(-0.38, 0), Vector2(0.2, 2.1), 0.42, 0.98, Color(0.72, 0.26, 0.36))
+			for y: float in [-0.97, 0.97]:
+				_deel(u, Vector2(0.05, y), Vector2(0.8, 0.18), 0.42, 0.68, Color(0.72, 0.26, 0.36))
+		"flop":
+			_deel(u, Vector2(-0.18, 0), Vector2(0.06, 1.5), 0.0, 2.0, hout.darkened(0.15))
+			for y: float in [-0.72, 0.72]:
+				_deel(u, Vector2(0, y), Vector2(0.4, 0.06), 0.0, 2.0, hout)
+			for i in 5:
+				_deel(u, Vector2(0, 0), Vector2(0.4, 1.5), i * 0.48, i * 0.48 + 0.06, hout)
+			for i in 28:
+				_deel(u, Vector2(0.02, -0.62 + (i % 7) * 0.2), Vector2(0.26, 0.13), (i / 7) * 0.48 + 0.06, (i / 7) * 0.48 + 0.3 + 0.03 * ((i * 5) % 4), Color.from_hsv(fmod(i * 0.23, 1.0), 0.55, 0.8))
+		"glup":
+			_deel(u, Vector2(0, 0), Vector2(0.4, 0.4), 0.0, 0.25, Color(0.5, 0.5, 0.56), true)
+			_deel(u, Vector2(0, 0), Vector2(0.3, 0.3), 0.25, 0.85, Color(0.95, 0.3, 0.7), true)
+			_deel(u, Vector2(0, 0), Vector2(0.34, 0.34), 0.42, 0.58, Color(1.0, 0.75, 0.15), true)
+			_deel(u, Vector2(0, 0), Vector2(0.22, 0.22), 0.85, 1.05, Color(0.5, 0.5, 0.56), true)
+		"snor":                                     # een kleed in de vorm van een snor
+			for s: float in [-1.0, 1.0]:
+				_deel(u, Vector2(0.05, 0.4) * Vector2(1, s), Vector2(0.9, 0.9), 0.0, 0.035, Color(0.3, 0.17, 0.09), true)
+				_deel(u, Vector2(-0.1, 0.85) * Vector2(1, s), Vector2(0.6, 0.6), 0.0, 0.036, Color(0.3, 0.17, 0.09), true)
+				_deel(u, Vector2(-0.3, 1.08) * Vector2(1, s), Vector2(0.3, 0.3), 0.0, 0.037, Color(0.3, 0.17, 0.09), true)
+			for d in u:                             # gemaakt met de snor langs y: een kwartslag draaien
+				d.pos = d.pos.rotated(PI * 0.5)
+				d.botst = false
+		"kwak":
+			_deel(u, Vector2(-0.05, 0), Vector2(1.1, 1.1), 0.0, 0.55, Color(1.0, 0.85, 0.1), true)
+			_deel(u, Vector2(-0.55, 0), Vector2(0.3, 0.4), 0.35, 0.75, Color(1.0, 0.85, 0.1))
+			_deel(u, Vector2(0.2, 0), Vector2(0.65, 0.65), 0.55, 1.15, Color(1.0, 0.88, 0.2), true)
+			_deel(u, Vector2(0.56, 0), Vector2(0.28, 0.36), 0.72, 0.84, Color(1.0, 0.45, 0.05))
+			for y: float in [-0.17, 0.17]:
+				_deel(u, Vector2(0.47, y), Vector2(0.1, 0.1), 0.92, 1.03, Color(0.05, 0.05, 0.08), true)
+		"disko":
+			for i in 16:
+				_deel(u, Vector2(-0.9 + (i % 4) * 0.6, -0.9 + (i / 4) * 0.6), Vector2(0.56, 0.56), 0.0, 0.05, Color.from_hsv(fmod(i * 0.37, 1.0), 0.75, 1.0)).botst = false
+			_deel(u, Vector2(-1.05, -1.05), Vector2(0.12, 0.12), 0.0, 2.6, Color(0.3, 0.3, 0.34))
+			_deel(u, Vector2(-0.55, -0.55), Vector2(1.5, 0.08), 2.52, 2.6, Color(0.3, 0.3, 0.34), false, PI * 0.25)
+			for i in 3:
+				_deel(u, Vector2(0, 0), Vector2([0.35, 0.55, 0.35][i], [0.35, 0.55, 0.35][i]), 1.95 + 0.17 * i, 2.12 + 0.17 * i, Color(0.82, 0.86, 0.95) if i == 1 else Color(0.65, 0.7, 0.85), true)
+		"stonk":
+			_deel(u, Vector2(0.1, 0), Vector2(0.36, 0.36), 0.0, 0.3, goud.darkened(0.15), true)
+			_deel(u, Vector2(0.12, 0), Vector2(0.56, 0.56), 0.3, 0.46, goud, true)
+			_deel(u, Vector2(0.12, 0), Vector2(0.36, 0.36), 0.46, 0.47, Color(0.5, 0.8, 0.95), true)
+			_deel(u, Vector2(-0.27, 0), Vector2(0.24, 0.6), 0.3, 0.95, goud)
+		"brul":
+			_deel(u, Vector2(0, 0), Vector2(0.4, 1.0), 0.0, 0.3, Color(0.15, 0.15, 0.18))
+			_deel(u, Vector2(0, 0), Vector2(0.1, 2.4), 0.3, 1.8, Color(0.08, 0.08, 0.1))
+			for i in 5:                             # testbeeld
+				_deel(u, Vector2(0.055, -0.92 + i * 0.46), Vector2(0.02, 0.46), 0.38, 1.72, Color.from_hsv(i * 0.19, 0.6, 0.95))
+		"plons":
+			_deel(u, Vector2(0, 0), Vector2(2.2, 2.2), 0.0, 0.16, Color(0.95, 0.35, 0.4), true)
+			_deel(u, Vector2(0, 0), Vector2(2.1, 2.1), 0.16, 0.32, Color(1.0, 0.95, 0.9), true)
+			_deel(u, Vector2(0, 0), Vector2(2.2, 2.2), 0.32, 0.46, Color(0.95, 0.35, 0.4), true)
+			_deel(u, Vector2(0, 0), Vector2(1.8, 1.8), 0.46, 0.47, Color(0.35, 0.75, 0.95), true)
+			_deel(u, Vector2(0.35, 0.3), Vector2(0.26, 0.26), 0.47, 0.62, Color(1.0, 0.85, 0.1), true)
+		"frikandel":
+			_deel(u, Vector2(0, 0), Vector2(0.8, 0.8), 0.0, 0.9, Color(0.93, 0.93, 0.9))
+			_deel(u, Vector2(0, 0), Vector2(0.34, 0.34), 0.9, 2.0, goud, true)
+			_deel(u, Vector2(0, 0), Vector2(0.24, 0.24), 2.0, 2.08, goud.lightened(0.2), true)
+			_deel(u, Vector2(0.41, 0), Vector2(0.02, 0.4), 0.5, 0.65, goud)
+		"prik":
+			_deel(u, Vector2(0, 0), Vector2(0.45, 0.45), 0.0, 0.35, Color(0.8, 0.42, 0.25), true)
+			_deel(u, Vector2(0, 0), Vector2(0.28, 0.28), 0.35, 1.35, Color(0.25, 0.6, 0.3), true)
+			_deel(u, Vector2(0, 0.2), Vector2(0.16, 0.26), 0.75, 0.9, Color(0.25, 0.6, 0.3))
+			_deel(u, Vector2(0, 0.27), Vector2(0.14, 0.14), 0.9, 1.15, Color(0.25, 0.6, 0.3), true)
+			_deel(u, Vector2(0, 0), Vector2(0.16, 0.16), 1.35, 1.43, Color(1.0, 0.4, 0.65), true)
+		"botje":                                    # een skelet op een krukje, met een blauwe tas
+			var bot := Color(0.94, 0.92, 0.84)
+			_deel(u, Vector2(-0.1, 0), Vector2(0.4, 0.4), 0.0, 0.45, hout, true)
+			for y: float in [-0.12, 0.12]:
+				_deel(u, Vector2(0.12, y), Vector2(0.4, 0.08), 0.45, 0.53, bot)
+				_deel(u, Vector2(0.29, y), Vector2(0.07, 0.07), 0.0, 0.45, bot)
+			_deel(u, Vector2(-0.1, 0), Vector2(0.08, 0.08), 0.5, 1.2, bot)
+			for i in 4:
+				_deel(u, Vector2(-0.06, 0), Vector2(0.2, 0.36), 0.72 + i * 0.12, 0.78 + i * 0.12, bot)
+			_deel(u, Vector2(-0.06, 0), Vector2(0.28, 0.28), 1.2, 1.5, bot, true)
+			for y: float in [-0.06, 0.06]:
+				_deel(u, Vector2(0.075, y), Vector2(0.03, 0.07), 1.34, 1.42, Color(0.08, 0.08, 0.1))
+			_deel(u, Vector2(0.05, 0.27), Vector2(0.34, 0.12), 0.35, 0.7, KLEUR)
+		"blub":
+			_deel(u, Vector2(0, 0), Vector2(0.6, 1.5), 0.0, 0.6, Color(0.2, 0.2, 0.24))
+			_deel(u, Vector2(0, 0), Vector2(0.52, 1.42), 0.6, 1.2, Color(0.35, 0.72, 0.92))
+			_deel(u, Vector2(0, 0), Vector2(0.6, 1.5), 1.2, 1.28, Color(0.2, 0.2, 0.24))
+			_deel(u, Vector2(0.27, 0.25), Vector2(0.02, 0.36), 0.8, 1.02, Color(1.0, 0.5, 0.1))
+			_deel(u, Vector2(0.27, 0.02), Vector2(0.02, 0.12), 0.84, 0.98, Color(1.0, 0.5, 0.1))
+			_deel(u, Vector2(0.285, 0.34), Vector2(0.02, 0.05), 0.93, 0.98, Color(0.05, 0.05, 0.08))
+		"snurk":
+			_deel(u, Vector2(0, 0), Vector2(2.2, 0.95), 0.0, 0.4, Color(0.28, 0.16, 0.12))
+			_deel(u, Vector2(0, 0), Vector2(2.05, 0.8), 0.4, 0.46, Color(0.75, 0.12, 0.2))
+			_deel(u, Vector2(-0.75, 0), Vector2(0.4, 0.6), 0.46, 0.58, Color(0.95, 0.9, 0.95))
+			_deel(u, Vector2(0, -0.44), Vector2(2.2, 0.08), 0.4, 1.2, Color(0.24, 0.13, 0.1))
+	for d in u:
+		d.pos = p + d.pos.rotated(hoek)
+		d.hoek += hoek
+	return u
+
+
+# ---------------------------------------------------------------- opslaan
+
+func bewaar() -> Dictionary:
+	return {"dozen": dozen + ([draagt] if draagt != "" else []), "geplaatst": geplaatst.duplicate(true)}
+
+
+func begin(d: Dictionary) -> void:
+	draagt = ""
+	dozen = (d.get("dozen", []) as Array).filter(func(id): return LIJST.has(id))
+	geplaatst = {}
+	var oud: Dictionary = d.get("geplaatst", {})
+	for huis: String in oud:
+		geplaatst[huis] = (oud[huis] as Array).filter(func(m): return m is Array and m.size() == 4 and LIJST.has(m[0]))

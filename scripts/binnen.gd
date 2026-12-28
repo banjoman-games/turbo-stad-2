@@ -115,6 +115,7 @@ func uit() -> void:
 	if kamer == null:
 		return
 	var inbraak := _spel.inbraak.binnen()
+	_spel.meubels.laat_los()
 	kamer = null
 	winkel = null
 	if inbraak:
@@ -189,6 +190,7 @@ func tik(dt: float) -> void:
 		if kamer == null:                          # gepakt
 			return
 		s = loper
+	_spel.meubels.tik()
 	# Door de deur lopen = naar buiten.
 	if mag and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
 		uit()
@@ -270,6 +272,8 @@ func hint() -> String:
 	if in_cel():
 		return "E = borg betalen (%s)" % Winkels.euro(_spel.gevangenis.borg())
 	var p := punt()
+	if _spel.meubels.hint(p) != "":
+		return _spel.meubels.hint(p)
 	if p == null and _spel.inbraak.binnen():
 		return "E = wegwezen met %s" % Winkels.euro(_spel.inbraak.zak) if bij_deur() else _spel.inbraak.hint_binnen()
 	return "E = " + p.tekst if p else "E = naar buiten" if bij_deur() else kamer.naam
@@ -280,6 +284,8 @@ func doe() -> void:
 		_spel.gevangenis.betaal_borg()
 		return
 	var p := punt()
+	if _spel.meubels.doe(p.actie if p else ""):
+		return
 	if p == null:
 		if bij_deur():
 			uit()
@@ -429,6 +435,7 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.TICKETS: _maak_vertrekhal(VerreLanden.van(w.pos))
 		Winkels.Soort.GADGETS: _maak_gadgets()
 		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
+		Winkels.Soort.MEUBELS: _spel.meubels.maak_winkel(self)
 	_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
 	return kamer
 
@@ -550,6 +557,7 @@ func _maak_huis(w: Winkels.Winkel) -> void:
 			_ton(Vector2(1.3, 0.4), 1.3, 0.75, Color(0.62, 0.42, 0.25))
 			_stoel(Vector2(2.4, 0.4), PI, Color(0.5, 0.33, 0.2))
 	_plant(Vector2(h.x - 0.6, h.y - 0.6))
+	_spel.meubels.richt_huis_in(self, w)
 	if mijn:
 		return
 	if b.verkocht(w):                                                    # een teamgenoot is thuis

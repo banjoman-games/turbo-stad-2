@@ -10,6 +10,7 @@ var spel: Spel
 var _camera := Camera3D.new()
 var _zon := DirectionalLight3D.new()
 var _spullen: Node3D                ## alles van deze kamer; bij een andere kamer gaat het weg
+var _hand: MeshInstance3D          ## het meubel dat je draagt (Meubels)
 var _roepen: Array[Label3D] = []
 var _materiaal := StandardMaterial3D.new()
 var _bouwer := Autos3D.new()        ## maakt de modellen in de showroom
@@ -65,6 +66,7 @@ func _ruim_op() -> void:
 		_spullen.queue_free()
 		_spullen = null
 	_roepen.clear()
+	_hand = null
 
 
 func _bouw() -> void:
@@ -83,6 +85,8 @@ func _bouw() -> void:
 	for d in k.dingen:
 		_ding(st, d)
 	for p in k.punten:
+		if p.actie.begins_with("meubel"):
+			continue
 		_ring(st, p.pos, Color(1.0, 0.82, 0.15) if p.actie in ["winkel", "zuster"] else k.vloer.lerp(Color(1.0, 0.82, 0.15), 0.45))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -142,6 +146,24 @@ func _mens(m: Binnen.Mens) -> void:
 	_roepen.append(l)
 
 
+## Het meubel in je handen zweeft op de plek waar het komt te staan.
+func _toon_hand() -> void:
+	if spel.meubels.draagt == "":
+		return
+	if _hand == null:                              # bij elke _bouw() weer weg
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for d in Meubels.delen(spel.meubels.draagt, Vector2.ZERO, 0.0):
+			_ding(st, d)
+		_hand = MeshInstance3D.new()
+		_hand.mesh = st.commit()
+		_hand.material_override = _materiaal
+		_spullen.add_child(_hand)
+	var q := spel.meubels.plek()
+	_hand.position = Vector3(q.x, 0.35, q.y)
+	_hand.rotation.y = -q.z
+
+
 func _process(dt: float) -> void:
 	if spel == null or spel.binnen.kamer == null:
 		return
@@ -153,6 +175,7 @@ func _process(dt: float) -> void:
 			var m := k.mensen[i]
 			_roepen[i].position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
 	var s := spel.binnen.loper
+	_toon_hand()
 	_cam_hoek = lerp_angle(_cam_hoek + kijken.totaal - _gedraaid, s.hoek + spel.kijk, minf(1.0, dt * 4.0))
 	_gedraaid = kijken.totaal
 	var plek := kijken.plaats(ACHTER, BOVEN - 1.3)

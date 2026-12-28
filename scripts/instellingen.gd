@@ -267,7 +267,7 @@ func tekst(t: String) -> String:
 func _maak_vervang() -> void:
 	var boost := toets("spring" if met_controller else "turbo")          # in een voertuig is A de boost
 	_vervang = [["E = ", toets("in_uitstappen") + " = "], ["Druk op E ", "Druk op %s " % toets("in_uitstappen")], ["T = telefoon", toets("telefoon") + " = telefoon"],
-			["M = sluiten", toets("kaart") + " = sluiten"], ["G = sirene", toets("gadget") + " = sirene"], ["G = magneet", toets("gadget") + " = magneet"], ["G = loslaten", toets("gadget") + " = loslaten"], ["Shift = omlaag", toets("dalen") + " = omlaag"],
+			["M = sluiten", toets("kaart") + " = sluiten"], ["G = sirene", toets("gadget") + " = sirene"], ["G = magneet", toets("gadget") + " = magneet"], ["G = loslaten", toets("gadget") + " = loslaten"], ["G = draaien", toets("gadget") + " = draaien"], ["G = gebruiken", toets("gadget") + " = gebruiken"], ["G = andere", toets("gadget") + " = andere"], ["Shift = omlaag", toets("dalen") + " = omlaag"],
 			["Spatie = omhoog", boost + " = omhoog"], ["spatie = omhoog", boost + " = omhoog"], ["spatie of Shift", boost if met_controller else "spatie of Shift"]]
 
 

@@ -98,9 +98,20 @@ func _teken_mensen() -> void:
 	var k := spel.binnen.kamer
 	for m in k.mensen:
 		Voetgangers2D.teken(_mensen, m.pop, m.pop.pos * PX, m.pop.hoek, m.ligt)
+	if spel.meubels.draagt != "":
+		var q := spel.meubels.plek()
+		for d in Meubels.delen(spel.meubels.draagt, Vector2(q.x, q.y), q.z):
+			_mensen.draw_set_transform(d.pos * PX, d.hoek)
+			if d.rond:
+				_mensen.draw_circle(Vector2.ZERO, d.maat.x * 0.5 * PX, d.kleur)
+			else:
+				_mensen.draw_rect(Rect2(-d.maat * 0.5 * PX, d.maat * PX), d.kleur)
+		_mensen.draw_set_transform(Vector2.ZERO)
 	var s := spel.binnen.loper
 	Voetgangers2D.teken(_mensen, s, s.pos * PX, s.hoek)
 	for p in k.punten:
+		if p.actie.begins_with("meubel"):
+			continue
 		_mensen.draw_arc(p.pos * PX, 4.0, 0.0, TAU, 20, Color(1.0, 0.85, 0.2, 0.8 if p.actie in ["winkel", "zuster"] else 0.35), 0.6)
 	var h := k.maat * 0.5 * PX
 	_tekst(k.naam, Vector2(0, -h.y - 6), 34, Color(1.0, 0.85, 0.2))
