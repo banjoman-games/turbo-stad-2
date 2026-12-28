@@ -53,8 +53,9 @@ static func _bellen(m: Missies, bureau: Vector2) -> void:
 	_nieuw(m, "boef_bel", "Tring Tring Boem", SNOR, 120, "", "Iemand steelt alle fietsbellen van de stad! Mijn snor trilt ervan. Ram zijn auto tot hij stopt, dan rammelen de bellen er vanzelf uit.", [
 		{"tekst": "Ga kijken bij de fietsen bij de bushalte", "doel": stalling, "straal": 9.0, "stop": true, "klaar": "\"Tring! Eh... ik ben gewoon een fiets!\""},
 		{"tekst": "Ram de auto van Klaas Kluns", "wagen": {"soort": Auto.Soort.GEWOON, "kleur": Color(0.95, 0.75, 0.1), "bij": _verderop(m, stalling, 35.0), "tempo": 1.3}, "ram": 3, "klaar": "Rinkeldekinkel! Overal fietsbellen!"},
-		{"tekst": "Raap de weggerolde fietsbellen op", "doelen": bellen, "straal": 8.0, "klaar": "Klaas is weg, maar de bellen zijn terug."},
-		{"tekst": "Breng de bellen naar het politiebureau", "doel": bureau, "straal": 9.0, "stop": true, "klaar": "\"Tring! Mooi werk!\""}])
+		{"tekst": "Klaas rent weg! Pak hem te voet", "boef": Vector2.INF, "klaar": "Je hebt hem! O nee. Je hebt zijn jas. Klaas staat al bij de bushalte. In zijn hemd."},
+		{"tekst": "Raap de weggerolde fietsbellen op", "doelen": bellen, "straal": 8.0, "klaar": "Alle bellen zijn terug. Eentje belde zelf: het was zijn moeder."},
+		{"tekst": "Breng de bellen naar het politiebureau", "doel": bureau, "straal": 9.0, "stop": true, "klaar": "\"Mooi werk! Mijn snor trilt niet meer. Alleen mijn linkeroog nog.\""}])
 
 
 static func _bestelbus(m: Missies, bureau: Vector2, schuur: Gebouwen.Gebouw) -> void:
@@ -113,11 +114,11 @@ static func _kluizen(m: Missies) -> void:
 	var bus: Vector2 = m._spel.buslijn.haltes[1].pos
 	_nieuw(m, "boef_sanne", "Sanne en de Sokkenkluis", SNOR, 220, "boef_bewijs", "De bende bewaart haar buit in een kluis. Klaas is de code vergeten, wij hebben hem nooit gehad. Kan Sanne hem kraken? Zachtjes, het is nacht!", [
 		{"tekst": "Rijd naar het kantoor van de bende (zonder politie!)", "doel": _verderop(m, een, 45.0), "straal": 9.0, "ontsnap": true, "stop": true, "klaar": "Elf uur. Iedereen snurkt."},
-		{"tekst": "Sluip naar de deur en kraak de kluis", "doel": een, "straal": 3.0, "te_voet": true, "wacht": 12.0, "uur": 23.0, "geen_sterren": true, "klaar": "Leeg! Een briefje: \"Haha, verkeerde kluis. Groetjes, Klaas.\""},
-		{"tekst": "Op het briefje staat ook het goede adres. Sluip erheen", "doel": twee, "straal": 3.0, "te_voet": true, "geen_sterren": true, "klaar": "Klaas toch..."},
-		{"tekst": "Blijf staan en kraak de echte kluis", "doel": twee, "straal": 3.0, "te_voet": true, "wacht": 20.0, "geen_sterren": true, "klaar": "Klik! 212 sokken. Allemaal linker."},
+		{"tekst": "Sluip naar de deur en kraak de kluis", "doel": een, "straal": 3.0, "te_voet": true, "wacht": 12.0, "uur": 23.0, "geen_sterren": true, "klaar": "Leeg! Alleen een briefje: \"Haha, verkeerde kluis. Groetjes, Klaas. PS: ik zit opgesloten in de andere.\""},
+		{"tekst": "Op het briefje staat ook het goede adres. Sluip erheen", "doel": twee, "straal": 3.0, "te_voet": true, "geen_sterren": true, "klaar": "Zacht geklop. \"Hallo? Ik zit hier sinds maandag. Ik heb twee sokken gegeten.\""},
+		{"tekst": "Blijf staan en kraak de echte kluis", "doel": twee, "straal": 3.0, "te_voet": true, "wacht": 20.0, "geen_sterren": true, "klaar": "Klik! 210 sokken en Klaas. Hij knuffelt je, pikt je horloge en rent weg."},
 		{"tekst": "Doe bij de bushalte alsof je op de bus wacht", "doel": bus, "straal": 4.0, "te_voet": true, "wacht": 10.0, "geen_sterren": true, "klaar": "\"Goedenavond agent. Sokken? Welke sokken?\""},
-		{"tekst": "Breng de sokken naar het politiebureau", "doel": m._spel.politie.bureau_pos, "straal": 4.0, "te_voet": true, "geen_sterren": true, "klaar": "\"Eindelijk warme voeten!\""}]).wie = "sanne"
+		{"tekst": "Breng de sokken naar het politiebureau", "doel": m._spel.politie.bureau_pos, "straal": 4.0, "te_voet": true, "geen_sterren": true, "klaar": "\"Eindelijk warme voeten! Waarom zitten er tanden in deze?\""}]).wie = "sanne"
 
 
 # ---------------------------------------------------------------- losse klussen
@@ -129,19 +130,20 @@ static func _schilderij(m: Missies) -> void:
 	_nieuw(m, "boef_nep", "Dame met Banaan", "Directeur Deftig", 200, "", "Graaf Graai heeft ons beroemdste schilderij! Ik heb zelf een kopie gemaakt. Ruil ze stiekem om, hij merkt er niets van. Denk ik.", [
 		{"tekst": "Haal het nepschilderij op bij het museum", "doel": museum, "straal": 9.0, "stop": true, "klaar": "De banaan lijkt op een worst. Prima."},
 		{"tekst": "Parkeer vlak bij de villa. Geen botsing (natte verf), geen politie!", "doel": oprit, "straal": 9.0, "ontsnap": true, "stop": true, "kapot": "Natte verf op de stoel! De dame heeft nu een baard.", "voorzichtig": 3, "klaar": "De graaf doet zijn dutje. Sst!"},
-		{"tekst": "Sluip naar de voordeur", "doel": villa, "straal": 3.5, "te_voet": true, "uur": 22.0, "geen_sterren": true, "klaar": "Gesnurk. Heel deftig gesnurk."},
+		{"tekst": "Sluip naar de voordeur", "doel": villa, "straal": 3.5, "te_voet": true, "uur": 22.0, "geen_sterren": true, "klaar": "Gesnurk. Heel deftig gesnurk. Naast de deur ligt een waakhond. Hij is opgezet. Of heel geduldig."},
 		{"tekst": "Blijf staan en ruil de schilderijen om", "doel": villa, "straal": 3.5, "te_voet": true, "wacht": 9.0, "geen_sterren": true, "klaar": "\"MIJN BANAAN!\" De graaf is wakker!"},
 		{"tekst": "Schud de politie af", "sterren": 2, "ontsnap": true, "klaar": "Hé... op de achterkant staat: OOK NEP."},
-		{"tekst": "Breng de Dame met Banaan naar het museum", "doel": museum, "straal": 9.0, "stop": true, "klaar": "\"Nep? Dan hangt de echte bij mij op de wc!\""}])
+		{"tekst": "Breng de Dame met Banaan naar het museum", "doel": museum, "straal": 9.0, "stop": true, "klaar": "\"Nep? Dan hangt de echte bij mij op de wc! Al jaren! Tante Bep heeft er een bril op getekend!\""}])
 
 
 static func _flitspaal(m: Missies) -> void:
 	var palen := [m._op_straat(Vector2(812, 836)), m._op_straat(Vector2(1035, 815)), m._op_straat(Vector2(1383, 800))]
-	_nieuw(m, "boef_flits", "Lachen naar de Flitspaal", "Stuntvrouw Sjaan", 150, "", "Ik spaar foto's van mezelf in een flitspaal, maar mijn auto is stuk. Rijd jij er drie keer keihard langs? Wel lachen, hè!", [
+	_nieuw(m, "boef_flits", "Lachen naar de Flitspaal", "Stuntvrouw Sjaan", 150, "", "Ik spaar flitsfoto's, maar ik mag niet meer rijden van de rechter. En van de dokter. En van mijn auto. Rijd jij er drie keer keihard langs? Wel lachen, hè!", [
 		{"tekst": "Rijd met 80 km/u langs de eerste flitspaal", "doel": palen[0], "straal": 11.0, "snelheid": 80.0, "klaar": "FLITS! Je had je ogen dicht."},
 		{"tekst": "Rijd met 95 km/u langs de tweede flitspaal", "doel": palen[1], "straal": 11.0, "snelheid": 95.0, "klaar": "FLITS! Er zat een vlieg op de lens."},
-		{"tekst": "Nu met 125 km/u langs de derde! Gebruik de turbo", "doel": palen[2], "straal": 11.0, "snelheid": 125.0, "klaar": "FLITS! Prachtig! Dat wordt een poster."},
-		{"tekst": "Haal te voet de foto's op bij het politiebureau", "doel": m._spel.politie.bureau_pos, "straal": 4.0, "te_voet": true, "klaar": "\"Eh... deze zijn van mijn oma.\""}])
+		{"tekst": "Nu met 125 km/u langs de derde! Gebruik de turbo", "doel": palen[2], "straal": 11.0, "snelheid": 125.0, "klaar": "FLITS! Prachtig! Je bent precies de duizendste. Er is een cadeau: politie!"},
+		{"tekst": "Schud de politie af", "sterren": 3, "ontsnap": true, "praat": ["Politieradio: \"Hij lacht op ALLE foto's. Het is doodeng.\"", "Sjaan: \"Als ze je pakken, vraag dan om een grote afdruk!\""], "klaar": "Ze zijn je kwijt. Je hebt nog steeds die lach op je gezicht."},
+		{"tekst": "Haal te voet de foto's op bij het politiebureau", "doel": m._spel.politie.bureau_pos, "straal": 4.0, "te_voet": true, "klaar": "\"Uw foto's, en uw boete. De boete is ingelijst.\" Sjaan hangt alles boven haar ziekenhuisbed."}])
 
 
 static func _vier_sterren(m: Missies) -> void:
@@ -150,9 +152,9 @@ static func _vier_sterren(m: Missies) -> void:
 	_nieuw(m, "boef_sterren", "Restaurant met Vier Sterren", "Kok Karel", 260, "", "Mijn restaurant heeft nul sterren. Nul! Jij schijnt heel goed te zijn in sterren krijgen. Haal er vier voor me, dan mag je gratis soep.", [
 		{"tekst": "Ga langs bij het restaurant van Kok Karel", "doel": keuken, "straal": 9.0, "stop": true, "klaar": "\"Vier sterren graag! Hier, neem de soep vast mee.\""},
 		{"tekst": "Je hebt er vier! Schud de politie af (bosjes helpen)", "sterren": 4, "ontsnap": true, "klaar": "\"O... ik bedoelde ándere sterren.\""},
-		{"tekst": "Breng de soep naar de proever. Niet morsen!", "doel": m._op_straat(recensent), "straal": 9.0, "stop": true, "kapot": "Alle soep ligt op de vloer. En in je schoen.", "voorzichtig": 3, "klaar": "Er zit nog bijna een half kopje in."},
+		{"tekst": "Breng de soep naar de proever. Niet morsen!", "doel": m._op_straat(recensent), "straal": 9.0, "stop": true, "kapot": "Alle soep ligt op de vloer. En in je schoen.", "voorzichtig": 3, "klaar": "Er zit nog bijna een half kopje in. En een pleister. Die zat er al in."},
 		{"tekst": "Zet de soep te voet voor de deur", "doel": recensent, "straal": 3.5, "te_voet": true, "klaar": "\"Smaakt naar bosjes. VIER STERREN!\""},
-		{"tekst": "Vertel het goede nieuws aan Kok Karel", "doel": keuken, "straal": 9.0, "stop": true, "klaar": "\"Hier, je gratis soep.\""}])
+		{"tekst": "Vertel het goede nieuws aan Kok Karel", "doel": keuken, "straal": 9.0, "stop": true, "klaar": "\"Hier, je gratis soep.\" De plant naast je krijgt hem. De plant is nu dood."}])
 
 
 static func _film(m: Missies, platzak: Vector2) -> void:
@@ -164,4 +166,4 @@ static func _film(m: Missies, platzak: Vector2) -> void:
 		{"tekst": "Schud de politie af", "sterren": 3, "ontsnap": true, "klaar": "Tatuu! Op naar de filmset."},
 		{"tekst": "Rijd de politieauto naar de filmset in Niksveld", "doel": opname, "straal": 9.0, "soort": politie, "stop": true, "klaar": "\"Camera loopt! Daar gaat de boef!\""},
 		{"tekst": "Ram de boef met de plaksnor", "soort": politie, "wagen": {"soort": Auto.Soort.TAXI, "kleur": Color(0.2, 0.75, 0.7), "bij": _verderop(m, opname, 40.0), "tempo": 1.3}, "ram": 3, "klaar": "\"CUT! Zijn snor viel eraf. Laatste scène!\""},
-		{"tekst": "Laatste scène: rijd 110 km/u in je pyjama", "soort": politie, "snelheid": 110.0, "klaar": "\"Geweldig! O, de camera stond uit.\""}])
+		{"tekst": "Laatste scène: rijd 110 km/u in je pyjama", "soort": politie, "snelheid": 110.0, "klaar": "\"Geweldig! O, de camera stond uit. En dat was een echte boef. En ik ben geen echte regisseur.\""}])

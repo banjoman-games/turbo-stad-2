@@ -281,3 +281,8 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - In 36 missies wordt er onderweg gepraat. Grote letters in beeld bij het begin, MISSIE GESLAAGD! en MISSIE MISLUKT.
     - De missies zijn getest met een script dat van plek naar plek springt, nog niet echt helemaal gereden.
     - Gemeten met de Godot-editor open (stap 69 en 70 samen): 69 / 56 / 28, 2D 66 FPS, 215-228 MB.
+71. (klaar) Ook de andere oude missies leuker: alle overige missies hebben nieuwe, grappigere teksten en er wordt onderweg meer gepraat.
+    - Extra actie in 15 missies: Snelle Jelle, de Baron, Rally Rita en een ringdief moet je rammen, je rent achter Kevin, Klaas, de "pinguïnprofessor", een mummie en een vuurtjesstoker aan, en je moet vaker de politie afschudden. "Pinguïns Tellen" is nu "De Zaak van de Tiende Pinguïn". De Vulkaankraak kreeg alleen nieuwe grapjes.
+    - Lange meldingen lopen niet meer uit beeld (over meer regels) en blijven langer staan. Een auto die je moet rammen, rijdt bij het begin van je weg in plaats van op je af.
+    - Getest met scripts die van plek naar plek springen: elke stap met een boef of een te rammen auto is nagespeeld. Nog niet echt gereden.
+    - FPS nog opnieuw meten: Firefox gebruikte meer dan een processorkern. Stap 70 en 71 direct na elkaar gemeten gaven allebei wisselende, lage waarden (Laag 23-37 FPS). Geheugen gelijk: 215-229 MB.

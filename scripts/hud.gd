@@ -65,6 +65,9 @@ func start(s: Spel) -> void:
 	_melding.anchor_left = 0.5
 	_melding.anchor_right = 0.5
 	_melding.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_melding.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART       # lange zinnen over meer regels
+	_melding.offset_left = -430.0
+	_melding.offset_right = 430.0
 
 	# Naam van het gebied, groot in beeld als je er binnenrijdt
 	_gebied = _label(46, Vector2(0, -190), HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,7 +150,7 @@ func _toon_melding(tekst: String) -> void:
 	_melding.text = tekst
 	_melding.modulate.a = 1.0
 	_melding_sinds = 0.0
-	_melding_tijd = 2.0 + tekst.length() * 0.03      # lange tekst blijft langer staan
+	_melding_tijd = 2.0 + tekst.length() * 0.045      # lange tekst blijft langer staan
 
 
 ## Een ander spel begint: oude meldingen weg, en de uitleg bovenaan weer laten zien.
@@ -201,7 +204,7 @@ func _process(dt: float) -> void:
 		_werk_meter_bij(false)
 	if _zwart.visible and not boeien:
 		pass                           # achter het zwarte beeld kun je niets lezen: wacht even
-	elif not _rij.is_empty() and (_melding_tijd <= 0.0 or _melding_sinds > 1.3 + _melding.text.length() * 0.02):
+	elif not _rij.is_empty() and (_melding_tijd <= 0.0 or _melding_sinds > 1.3 + _melding.text.length() * 0.035):
 		_toon_melding(_rij.pop_front())
 	elif _melding_tijd > 0.0:
 		_melding_tijd -= dt

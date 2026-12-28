@@ -155,7 +155,10 @@ func _schrijf_missies() -> void:
 		race.append({"tekst": "Poortje %d van %d" % [race.size() + 1, banen.size() / 2], "doel": banen[i].punten[banen[i].punten.size() / 2], "straal": 9.0})
 	race.push_front({"tekst": "Rijd naar de start", "doel": banen[0].punten[2], "stop": true, "klaar": "3, 2, 1... GAS!"})
 	race[1]["tijd"] = 190.0
-	_nieuw("race", "Rondje Stad", "Snelle Jelle", 120, "Lijn 1 doet er een kwartier over. Ik wed dat jij hetzelfde rondje in ruim twee minuten rijdt!", race)
+	race[-1]["klaar"] = "Gehaald! Jelle kijkt naar zijn portemonnee. Dan naar jou. Dan rent hij naar zijn auto."
+	race.append({"tekst": "Jelle wil niet betalen! Ram zijn auto", "tijd": 0.0, "wagen": {"soort": Auto.Soort.SPORT, "kleur": Color(0.2, 0.85, 0.3), "bij": MissiesBoef._verderop(self, race[-1].doel, 32.0), "tempo": 1.4}, "ram": 3,
+		"praat": ["Jelle: \"Ik betaal morgen! Morgen is ook een dag!\"", "Jelle: \"Deze auto is van mijn MOEDER!\""], "klaar": "\"Goed, goed! Hier! Zeg niks tegen mijn moeder.\""})
+	_nieuw("race", "Weddenschap met Jelle", "Snelle Jelle", 140, "Rijd de route van lijn 1 in ruim twee minuten en je krijgt mijn spaargeld. Het lukt toch niemand. De vorige zit nu in een bos. Als struik.", race)
 
 	var halte: Vector2 = _spel.buslijn.haltes[3].pos
 	_nieuw("taxi", "Vluchttaxi voor Tante Truus", "Tante Truus", 100, "Joehoe! Ik kom zo de bank uit, met een grote tas. Vraag maar niks, lieverd. Taxi graag, motor laten draaien. En heb je een pepermuntje?", [
@@ -164,14 +167,15 @@ func _schrijf_missies() -> void:
 		{"tekst": "Schud de politie af, met Truus achterin", "soort": Auto.Soort.TAXI, "sterren": 2, "ontsnap": true, "klaar": "\"Keurig. Je oom Gerard reed altijd tegen een boom.\""},
 		{"tekst": "Breng Truus naar Bas Biceps Gym (niet te vaak botsen!)", "doel": gym, "soort": Auto.Soort.TAXI, "stop": true, "voorzichtig": 4, "klaar": "\"Hier, je fooi. Niet strijken, de inkt is nog nat.\""}])
 
-	_nieuw("bus", "Buslading", "Een onbekend nummer", 160, "Psst. Ik heb een stadsbus nodig. Vraag niet waarom. Zet hem buiten de stad neer, en neem geen politie mee.", [
-		{"tekst": "Steel een stadsbus", "soort": Auto.Soort.BUS, "klaar": "Dat zag iedereen..."},
-		{"tekst": "Schud de politie af", "sterren": 2, "ontsnap": true, "klaar": "Ze zijn weg. Nu die bus nog."},
-		{"tekst": "Zet de bus op de afgesproken plek", "doel": _buiten_de_stad(), "soort": Auto.Soort.BUS, "stop": true, "straal": 9.0, "klaar": "\"Mooi. Jij hebt mij nooit gezien.\""}])
+	_nieuw("bus", "Buslading", "Een onbekend nummer", 160, "Psst. Ik heb een stadsbus nodig. Er zit iets onder stoel 14. Kijk niet onder stoel 14. Zet hem buiten de stad neer, en neem geen politie mee.", [
+		{"tekst": "Steel een stadsbus", "soort": Auto.Soort.BUS, "klaar": "Er zitten nog mensen in. Eentje vraagt of je ook in Niksveld stopt."},
+		{"tekst": "Schud de politie af", "sterren": 2, "ontsnap": true, "klaar": "Ze zijn weg. Er piept iets onder stoel 14."},
+		{"tekst": "Zet de bus op de afgesproken plek", "doel": _buiten_de_stad(), "soort": Auto.Soort.BUS, "stop": true, "straal": 9.0, "klaar": "\"Eindelijk! Mijn hamster! Hij heet Bom. Daarom rende iedereen steeds weg.\""}])
 
-	_nieuw("sprong", "De Sprong van Mount Puf", "Stuntvrouw Sjaan", 200, "Boven op Mount Puf is de mooiste schans van het land: de rand. Durf jij?", [
-		{"tekst": "Rijd naar de top van Mount Puf", "doel": _top(), "straal": 14.0, "klaar": "Wat een uitzicht! En nu naar beneden..."},
-		{"tekst": "Maak een sprong van minstens 1,2 seconde", "sprong": 1.2, "tijd": 120.0, "klaar": "WOEHOE!"}])
+	_nieuw("sprong", "De Sprong van Mount Puf", "Stuntvrouw Sjaan", 200, "Boven op Mount Puf is de mooiste schans van het land: de rand. Ik sprong er acht keer af. De eerste zeven tellen niet, zegt mijn dokter.", [
+		{"tekst": "Rijd naar de top van Mount Puf", "doel": _top(), "straal": 14.0, "klaar": "Wat een uitzicht! Beneden zie je Sjaans oude auto's liggen. Alle zeven."},
+		{"tekst": "Maak een sprong van minstens 1,2 seconde", "sprong": 1.2, "tijd": 120.0, "klaar": "WOEHOE! Je leeft nog! De boswachter heeft alles gezien."},
+		{"tekst": "Schud de politie af: vliegen zonder vliegtuig mag niet", "sterren": 2, "ontsnap": true, "tijd": 0.0, "praat": ["Politieradio: \"Verdachte viel van een berg. Met opzet. Ja, ik snap het ook niet.\""], "klaar": "\"Een tien! En je hebt al je botten nog. Slordig, maar knap.\""}])
 	_schrijf_teammissies(platzak, gym)
 	MissiesStad.schrijf(self)
 	MissiesBoef.schrijf(self)
@@ -188,49 +192,53 @@ func _schrijf_teammissies(platzak: Vector2, gym: Vector2) -> void:
 	for g in _spel.gebouwen.gebouwen:
 		if g.soort == Gebouwen.Soort.HOOGBOUW and g.lagen.size() == 1 and g.lagen[0].top > 40.0 and (toren == null or g.lagen[0].maat.x > toren.lagen[0].maat.x):
 			toren = g
-	_nieuw("pien", "De Kat in de Wolken", "Pien Propeller", 200, "Mijn kat Propellertje zit boven op een wolkenkrabber in de stad! Leen een heli op het vliegveld en haal hem eraf. Met een trein ben je er zo.", [
-		{"tekst": "Ga naar het vliegveld", "doel": Vector2(2245, 1000), "straal": 28.0, "klaar": "\"Daar staan ze. Neem er maar eentje mee!\""},
+	_nieuw("pien", "De Kat in de Wolken", "Pien Propeller", 200, "Mijn kat Propellertje heeft een wolkenkrabber veroverd. Hij gooit bloempotten naar beneden. Er zijn al drie hoeden gesneuveld. Leen een heli op het vliegveld en haal hem eraf, voor hij het hele gebouw heeft.", [
+		{"tekst": "Ga naar het vliegveld", "doel": Vector2(2245, 1000), "straal": 28.0, "klaar": "\"Neem er maar eentje mee. Tik de sleutel eerst schoon, er zat een meeuw op.\""},
 		{"tekst": "Stap in een heli", "soort": Auto.Soort.HELI, "klaar": "Spatie = omhoog. Op naar de stad!"},
-		{"tekst": "Land op het dak van de toren", "doel": toren.pos, "straal": toren.lagen[0].maat.x * 0.5, "boven": toren.lagen[0].top - 1.0, "soort": Auto.Soort.HELI, "stop": true, "klaar": "Miauw! De kat springt op je schoot."},
-		{"tekst": "Vlieg de kat terug naar het vliegveld", "doel": Vector2(2245, 1000), "straal": 45.0, "soort": Auto.Soort.HELI, "stop": true, "klaar": "\"Propellertje!!\""}])
+		{"tekst": "Land op het dak van de toren", "doel": toren.pos, "straal": toren.lagen[0].maat.x * 0.5, "boven": toren.lagen[0].top - 1.0, "soort": Auto.Soort.HELI, "stop": true, "klaar": "Miauw! Hij springt op je schoot. Hij heeft het gebouw opgegeven. Voor nu."},
+		{"tekst": "Vlieg de kat terug naar het vliegveld", "doel": Vector2(2245, 1000), "straal": 45.0, "soort": Auto.Soort.HELI, "stop": true, "klaar": "\"Propellertje! Heb je iemand pijn gedaan?\" De kat kijkt weg. De kat zegt niks."}])
 	_team("pien")
 
 	var vissen: Array[Dictionary] = [
-		{"tekst": "Ga naar de steiger in de haven van Containerdam", "doel": _spel.gebouwen.steigers[0].begin - Vector2(0, 4), "straal": 12.0, "klaar": "\"Ahoy! Mijn kisten kabeljauw drijven weg!\""},
+		{"tekst": "Ga naar de steiger in de haven van Containerdam", "doel": _spel.gebouwen.steigers[0].begin - Vector2(0, 4), "straal": 12.0, "klaar": "\"Daar drijft mijn pensioen! Eh, mijn vis!\""},
 		{"tekst": "Pak een speedboot", "soort": Auto.Soort.BOOT, "klaar": "Volle kracht vooruit!"}]
 	var zee: Array[Vector2] = [Vector2(1815, 1500), Vector2(1700, 1600), Vector2(1500, 1620), Vector2(1300, 1700), Vector2(1450, 1800), Vector2(1650, 1750)]
 	for i in zee.size():
-		vissen.append({"tekst": "Vis kist %d van %d op" % [i + 1, zee.size()], "doel": zee[i], "straal": 11.0, "soort": Auto.Soort.BOOT, "klaar": ["Hebbes!", "Plons, binnen!", "Die stinkt lekker.", "Nog twee!", "Nog eentje!", "Alles aan boord!"][i]})
+		vissen.append({"tekst": "Vis kist %d van %d op" % [i + 1, zee.size()], "doel": zee[i], "straal": 11.0, "soort": Auto.Soort.BOOT, "klaar": ["Hebbes! Deze kist tikt niet. Goed teken.", "Plons, binnen! Er zwemt een vis omheen. Hij komt zijn neef halen.", "Die stinkt. Dat is dus wél vis.", "Nog twee! Een meeuw maakt aantekeningen.", "Nog eentje! De meeuw belt iemand.", "Alles aan boord!"][i]})
 	vissen[2]["tijd"] = 140.0
-	vissen.append({"tekst": "Breng de vis terug naar de haven", "doel": Vector2(1815, 1445), "straal": 16.0, "soort": Auto.Soort.BOOT, "stop": true, "tijd": 75.0, "klaar": "\"Vanavond eten we vis!\""})
-	_nieuw("kees", "Kabeljauw Overboord", "Kapitein Kees Kabeljauw", 180, "Blubberende bliksem! Mijn hele vangst is van de kade gewaaid. Vis de kisten op voordat de meeuwen het doen!", vissen)
+	vissen.append({"tekst": "Breng de vis terug naar de haven", "doel": Vector2(1815, 1445), "straal": 16.0, "soort": Auto.Soort.BOOT, "stop": true, "tijd": 75.0, "klaar": "Kees doet een kist open. Truien. Zelfgebreid. \"Als de jongens dit horen, ben ik mijn baard kwijt.\""})
+	_nieuw("kees", "Kabeljauw Overboord", "Kapitein Kees Kabeljauw", 180, "Blubberende bliksem! Iemand heeft mijn kisten in zee gekieperd. Er zit \"kabeljauw\" in. Meer hoef je niet te weten. Vis ze op, voor de meeuwen gaan praten.", vissen)
 	_team("kees")
 
 	var kluis := _spel.voordeur(_gebouw_bij(Vector2(610, 850), Gebouwen.Soort.HOOGBOUW))
-	_nieuw("sanne", "Kluis zonder Sleutel", "Sanne Slot", 220, "Ik heb mezelf buitengesloten van mijn eigen kluis. Echt waar! Kraak jij hem even? O ja, het alarm doet het nog.", [
+	_nieuw("sanne", "Kluis zonder Sleutel", "Sanne Slot", 220, "Er staat een kluis in de stad en die is van mij. Echt waar. Ik ben alleen de sleutel kwijt. En de code. En het bewijs. Kraak jij hem even? O ja, het alarm doet het nog.", [
 		{"tekst": "Ga te voet naar de kluis", "doel": kluis, "straal": 3.0, "te_voet": true, "klaar": "Klik... klik... klik..."},
 		{"tekst": "Blijf staan en kraak de kluis", "doel": kluis, "straal": 3.0, "te_voet": true, "wacht": 8.0, "klaar": "TRIIIING! Het alarm!"},
-		{"tekst": "Schud de politie af", "sterren": 2, "ontsnap": true, "klaar": "Pfoe, ze zijn weg."},
-		{"tekst": "Breng de buit naar Sanne bij City Platzak", "doel": platzak, "straal": 9.0, "stop": true, "klaar": "\"Mijn broodtrommel! Dank je!\""}])
+		{"tekst": "Schud de politie af", "sterren": 3, "ontsnap": true, "klaar": "Pfoe, ze zijn weg. De buit ruikt naar pindakaas."},
+		{"tekst": "Breng de buit naar Sanne bij City Platzak", "doel": platzak, "straal": 9.0, "stop": true, "klaar": "Iemand grist de buit uit je raampje en rent weg!"},
+		{"tekst": "Stap uit en pak de dief van de dief", "boef": MissiesBoef._verderop(self, platzak, 15.0), "klaar": "\"Ik dacht dat er geld in zat! Het is een BOTERHAM!\""},
+		{"tekst": "Breng de buit nu echt naar Sanne", "doel": platzak, "straal": 9.0, "klaar": "\"Mijn broodtrommel! Drie jaar oud. Hij beweegt. Ik ben trots op hem.\""}])
 	_team("sanne")
 
 	var rondje: Array[Dictionary] = [{"tekst": "Ga te voet naar Bas Biceps Gym", "doel": _spel.winkels.winkels[Winkels.Soort.SPORTSCHOOL].pos, "straal": 4.0, "te_voet": true, "klaar": "\"Rennen! Met spatie of Shift!\""}]
 	var hoeken := _loophoeken(gym, 5)
 	for i in hoeken.size():
 		rondje.append({"tekst": "Ren naar poortje %d van %d" % [i + 1, hoeken.size()], "doel": hoeken[i], "straal": 5.0, "te_voet": true})
-	rondje.append({"tekst": "Ren terug naar de sportschool", "doel": rondje[0].doel, "straal": 4.0, "te_voet": true, "klaar": "\"Niet slecht, spaghetti-arm!\""})
+	rondje.append({"tekst": "Ren terug naar de sportschool", "doel": rondje[0].doel, "straal": 4.0, "te_voet": true, "klaar": "\"Niet slecht, spaghetti-arm! HÉ! Wie rent daar weg met mijn eiwitpoeder?!\""})
 	var meters := 0.0
 	for i in rondje.size() - 1:
 		meters += _afstand(rondje[i].doel, rondje[i + 1].doel)
 	rondje[1]["tijd"] = ceilf(meters / 4.2 / 5.0) * 5.0 + 15.0
-	_nieuw("bas", "Rennen met Bas", "Bas Biceps", 150, "Jij? Bij mij in het team? Eerst een warming-up: een rondje om de sportschool. Op je eigen benen, niet smokkelen!", rondje)
+	rondje.append({"tekst": "Pak de poederdief te voet", "boef": MissiesBoef._verderop(self, gym, 18.0), "tijd": 0.0, "klaar": "Het is Kevin. \"Ik wilde alleen maar... sterk zijn...\" Bas huilt een beetje. Van de uien, zegt hij."})
+	_nieuw("bas", "Rennen of Kevin Worden", "Bas Biceps", 150, "Jij? Bij mij in het team? Eerst een rondje om de sportschool. Op je eigen benen. De vorige gaf op. We zeggen zijn naam niet meer. Hij heette Kevin.", rondje)
 	_team("bas")
 
 	var huis := _op_straat(_gebouw_bij(Vector2(400, 700), Gebouwen.Soort.HUIS).pos)
-	_nieuw("oma", "Oma's Gehaktballen", "Oma Snelvoet", 150, "Lieverd, mijn gehakt ligt nog in City Platzak, en de bus is te langzaam. Neem een scooter. Maar niet vallen, anders wordt het soep!", [
+	_nieuw("oma", "Oma's Gehaktballen", "Oma Snelvoet", 150, "Lieverd, slager Henk verkoopt mij geen gehakt meer. Sinds het Incident. Haal jij het, op een scooter? Zeg niet dat het voor mij is. En ren als hij naar zijn mes kijkt.", [
 		{"tekst": "Regel een scooter (bij een bushalte of winkel)", "soort": Auto.Soort.SCOOTER, "klaar": "Tuf tuf!"},
-		{"tekst": "Haal het gehakt op bij City Platzak", "doel": platzak, "soort": Auto.Soort.SCOOTER, "stop": true, "klaar": "Twee kilo. Van de goede."},
-		{"tekst": "Breng het gehakt naar oma in Rijtjesdorp (niet botsen!)", "doel": huis, "soort": Auto.Soort.SCOOTER, "stop": true, "kapot": "Het gehakt ligt op straat. De katten zijn er blij mee.", "voorzichtig": 2, "tijd": _reistijd([platzak, huis], 7.0, 25.0), "klaar": "\"Wat ben jij een schat!\""}])
+		{"tekst": "Haal het gehakt op bij City Platzak", "doel": platzak, "soort": Auto.Soort.SCOOTER, "stop": true, "klaar": "\"Voor wie is dit?\" vraagt Henk. Je zweet. \"VOOR HAAR?!\" Henk belt de politie!"},
+		{"tekst": "Schud de politie af met twee kilo gehakt", "sterren": 2, "ontsnap": true, "praat": ["Politieradio: \"Verdachte rijdt op een scooter en ruikt naar ui.\""], "klaar": "Weg zijn ze. Drie honden volgen je nog wel."},
+		{"tekst": "Breng het gehakt naar oma in Rijtjesdorp (niet botsen!)", "doel": huis, "soort": Auto.Soort.SCOOTER, "stop": true, "kapot": "Het gehakt ligt op straat. Het is nu gehakt gehakt.", "voorzichtig": 2, "tijd": _reistijd([platzak, huis], 7.0, 90.0), "klaar": "\"Wat ben jij een schat! Vraag nooit naar het Incident.\" Je ziet een klein gehaktballetje achter tralies."}])
 	_team("oma")
 
 

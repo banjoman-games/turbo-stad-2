@@ -37,6 +37,9 @@ func _init(spel: Spel, g: Dictionary) -> void:
 		s = clampf(pad.dichtstbij(g.bij), 4.0, maxf(4.0, pad.lengte - 6.0))
 		if not route.is_empty():
 			eind = clampf(route[-1].dichtstbij(g.naar), 6.0, route[-1].lengte - 3.0)
+	elif pad.tegen and (spel.speler_pos() - pad.op(s)).dot(pad.op(s + 2.0) - pad.op(s - 2.0)) > 0.0:
+		pad = pad.tegen                                    # niet recht op de speler af: van hem vandaan
+		s = clampf(pad.dichtstbij(g.bij), 4.0, maxf(4.0, pad.lengte - 6.0))
 	for a in spel.wagenpark.rond(pad.op(s), 6.0):          # de startplek vrijmaken
 		var b := v.van(a)
 		if b:
