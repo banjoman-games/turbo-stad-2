@@ -275,4 +275,9 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
 68. (klaar) Gepakt door de politie: handboeien om (handen op je rug), en dan rijd je mee in een blauw politiebusje met sirene naar het bureau, of met vijf sterren naar de gevangenis. De rit duurt ongeveer een halve minuut, met gekke praatjes; E = doorspoelen. In het water of op een boot ga je meteen naar de cel.
     - Gemeten met de Godot-editor open (stap 66, 67 en 68 samen): 70 / 54 / 26, 2D 64 FPS, 213-239 MB. Stap 65 onder dezelfde omstandigheden: 70 / 56 / 27, 2D 65, 210-223 MB.
 69. (klaar) De magneet tilt ook de trein op: hang de magneet op een wagon en de hele trein gaat mee, de andere wagons bungelen eraan. Hij botst tegen huizen en je vliegt er langzamer mee. Laat je hem boven het spoor los (G), dan springt hij weer op de rails en krijg je € 500. Laat je hem ergens anders vallen, dan stappen er boze reizigers uit en blijft hij liggen tot je ver weg bent. Uit zee wordt hij opgevist.
-    - FPS nog niet betrouwbaar gemeten: er draaide een ander spel op de laptop. Nog doen.
+70. (klaar) Missies leuker, meer zoals GTA maar kindvriendelijk en met wat duistere humor.
+    - Nieuw verhaal "Gouda Nostra" (vijf missies): met Don Frikandello tegen de kaasmaffia van de Peetkaas. Kaasbusjes in brand steken, Kasper de Rat vangen, een minuut lang vier sterren volhouden, de gouden auto van de Peetkaas optillen en een hele trein vol kaas stelen. Er zijn nu 52 missies.
+    - Acht oude missies kregen een nieuw verhaal: pizza, taxi (nu een vluchttaxi), honden, schapen, koeien, krant, taart en "Kabouter Kwijt" (nu "De Kabouters Weten Te Veel": ram de ontvoerders en ren achter ze aan). Het koffertje van de professor tikt nu.
+    - In 36 missies wordt er onderweg gepraat. Grote letters in beeld bij het begin, MISSIE GESLAAGD! en MISSIE MISLUKT.
+    - De missies zijn getest met een script dat van plek naar plek springt, nog niet echt helemaal gereden.
+    - Gemeten met de Godot-editor open (stap 69 en 70 samen): 69 / 56 / 28, 2D 66 FPS, 215-228 MB.

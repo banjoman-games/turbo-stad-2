@@ -25,33 +25,35 @@ static func _honden(m: Missies) -> void:
 	var park := _vrije_plek(m, Vector2(525, 805))
 	var park2 := _vrije_plek(m, Vector2(625, 855))
 	var harrie := _vrije_plek(m, park2 + Vector2(45, 0))
-	m._nieuw("honden", "Vijf Hondjes Los", "Uitlaat-Harrie", 120, "Ik liet vijf honden uit. Of eigenlijk lieten zij mij uit. Nu zijn ze weg! Aai ze, dan worden ze weer braaf.", [
-		{"tekst": "Rijd naar het eerste park", "doel": m._op_straat(park), "straal": 9.0, "klaar": "Woef! Je hoort ze al."},
-		{"tekst": "Stap uit en aai de weggelopen honden", "doel": park, "dier": Dieren.Soort.HOND, "aai": 3, "klaar": "Drie brave hondjes. Nu de rakkers nog."},
-		{"tekst": "Zoek de andere twee in het volgende park", "doel": m._op_straat(park2), "straal": 9.0, "klaar": "Daar! Ze graven een kuil. Een diepe."},
-		{"tekst": "Aai de twee gravers", "doel": park2, "dier": Dieren.Soort.HOND, "aai": 2, "klaar": "Ze lopen met je mee. Snel naar Harrie!"},
-		{"tekst": "Ren met de honden naar Harrie", "doel": harrie, "straal": 4.0, "te_voet": true, "tijd": 40.0, "klaar": "\"Mijn schatjes! En mijn schoen!\""}]).vak = VAK
+	m._nieuw("honden", "Het Bewijs Is Opgegeten", "Uitlaat-Harrie", 130, "Mijn vijf honden hebben iets opgegeten. Een portemonnee. En de pet van een agent. Misschien zat de agent er nog onder. Vind ze voordat de politie dat doet!", [
+		{"tekst": "Rijd naar het eerste park", "doel": m._op_straat(park), "straal": 9.0, "praat": ["Harrie: \"Ze zijn heel lief. Tegen mij. Op dinsdag.\""], "klaar": "Je hoort gesmak. Heel tevreden gesmak."},
+		{"tekst": "Doe onschuldig en aai drie verdachten", "doel": park, "dier": Dieren.Soort.HOND, "aai": 3, "klaar": "Eentje boert. Er komt een knoop uit. Van een uniform."},
+		{"tekst": "Schud de politie af: ze zoeken een pet", "sterren": 2, "ontsnap": true, "praat": ["Politieradio: \"De verdachten zijn met zijn vijven en hebben samen twintig poten.\""], "klaar": "De agent leeft nog. Hij heeft alleen koude oren."},
+		{"tekst": "Zoek de andere twee in het volgende park", "doel": m._op_straat(park2), "straal": 9.0, "klaar": "Daar! Ze begraven iets. Je wilt niet weten wat."},
+		{"tekst": "Aai de twee gravers", "doel": park2, "dier": Dieren.Soort.HOND, "aai": 2, "klaar": "Het was een schoen. Er zat niemand meer in. Rennen!"},
+		{"tekst": "Ren met de honden naar Harrie", "doel": harrie, "straal": 4.0, "te_voet": true, "tijd": 40.0, "klaar": "\"Mijn schatjes! En mijn schoen! Dus dáár is oom Wim gebleven.\""}]).vak = VAK
 
 
 static func _schapen(m: Missies, platzak: Vector2) -> void:
 	var boerderij := m._gebouw_bij(Vector2(926, 819), Gebouwen.Soort.BOERDERIJ)
 	var weg := m._op_straat(boerderij.pos)
 	var deur := m._spel.voordeur(boerderij)
-	m._nieuw("schapen", "Schaapjes Tellen", "Boer Barend", 130, "Gaap... Ik kan niet slapen. Schaapjes tellen lukt niet, ze staan nooit stil! Breng je warme melk en tel jij ze even?", [
-		{"tekst": "Haal warme melk bij City Platzak", "doel": platzak, "stop": true, "uur": 21.5, "klaar": "Met een lepeltje honing."},
-		{"tekst": "Breng de melk naar Boer Barend (niet knoeien!)", "doel": weg, "stop": true, "straal": 8.0, "kapot": "De melk zit nu in de vloermat.", "voorzichtig": 3, "klaar": "\"Slurp. Nu de schapen nog. Gaaap.\""},
-		{"tekst": "Tel de schapen: sluip erheen en aai ze", "doel": _vrije_plek(m, boerderij.pos.lerp(weg, -0.8)), "dier": Dieren.Soort.SCHAAP, "aai": 5, "klaar": "Vijf! Of telde je die ene dubbel?"},
-		{"tekst": "Zing een slaapliedje bij de deur van Barend", "doel": deur, "straal": 3.5, "te_voet": true, "wacht": 6.0, "klaar": "\"Zzzzzz...\""}]).vak = VAK
+	m._nieuw("schapen", "Laat Barend Slapen", "Een onbekend nummer", 150, "Boer Barend moet slapen. Vannacht nog. Jij weet wat ik bedoel. Haal het spul, ga naar binnen, en zorg dat er geen getuigen zijn. En trek sokken aan.", [
+		{"tekst": "Haal 'het spul' op bij City Platzak", "doel": platzak, "stop": true, "uur": 22.5, "klaar": "Een thermosfles. Hij is warm. Er staat een doodshoofdje op. Nee wacht, een schaapje."},
+		{"tekst": "Breng het spul naar de boerderij (niet knoeien!)", "doel": weg, "stop": true, "straal": 8.0, "kapot": "Het spul zit in de vloermat. De vloermat slaapt nu.", "voorzichtig": 3, "praat": ["Onbekend: \"Ben je alleen? Mooi. Zet de radio uit. Dit is een serieus moment.\""], "klaar": "Het is stil. Te stil. O nee, daar is een schaap."},
+		{"tekst": "Vijf getuigen in wollen jassen! Aai ze tot ze zwijgen", "doel": _vrije_plek(m, boerderij.pos.lerp(weg, -0.8)), "dier": Dieren.Soort.SCHAAP, "aai": 5, "klaar": "Ze hebben niets gezien. Bèèètrouwbaar."},
+		{"tekst": "Sluip naar de deur en maak het af", "doel": deur, "straal": 3.5, "te_voet": true, "geen_sterren": true, "wacht": 7.0, "praat": ["Je schenkt warme melk in. Je zingt zachtjes: \"Slaap, Barendje, slaap...\""], "klaar": "\"Zzzzz...\" Het is gebeurd. Hij slaapt. Een uur of acht, staat op de fles."}]).vak = VAK
 
 
 static func _koeien(m: Missies, platzak: Vector2) -> void:
 	var boerderij := m._gebouw_bij(Vector2(246, 807), Gebouwen.Soort.BOERDERIJ)
 	var weg := m._op_straat(boerderij.pos)
-	m._nieuw("koeien", "Milkshake Express", "Boerin Bep", 160, "Mijn koeien geven alleen melk na een knuffel. En City Platzak wil milkshakes! Schudden doe je onderweg maar.", [
-		{"tekst": "Rijd naar de boerderij van Bep", "doel": weg, "straal": 9.0, "klaar": "\"Boe!\" Dat betekent: kom hier."},
-		{"tekst": "Geef vier koeien een aai", "doel": _vrije_plek(m, boerderij.pos.lerp(weg, -0.8)), "dier": Dieren.Soort.KOE, "aai": 4, "klaar": "Vier emmers vol. En jij zit vol koeienkwijl."},
-		{"tekst": "Schud de melk: rijd 90 km/u (turbo = spatie of Shift)", "snelheid": 90.0, "klaar": "Klots, klots... het schuimt!"},
-		{"tekst": "Breng de milkshakes naar City Platzak (niet botsen!)", "doel": platzak, "stop": true, "kapot": "De milkshakes plakken aan het plafond!", "voorzichtig": 3, "tijd": m._reistijd([weg, platzak], 8.0, 40.0), "klaar": "\"Met een rietje, graag!\""}]).vak = VAK
+	m._nieuw("koeien", "Melk Zonder Vragen", "Boerin Bep", 180, "Ik heb goed spul. Wit spul. Zo van de koe. De burgemeester zegt dat het in een pak moet. Ik zeg: de burgemeester hoeft niet alles te weten.", [
+		{"tekst": "Rijd naar de boerderij van Bep", "doel": weg, "straal": 9.0, "klaar": "\"Ben je gevolgd? Die koe daar vertrouw ik niet.\""},
+		{"tekst": "Geef vier koeien een aai, anders werken ze niet mee", "doel": _vrije_plek(m, boerderij.pos.lerp(weg, -0.8)), "dier": Dieren.Soort.KOE, "aai": 4, "klaar": "Vier emmers vol. Ze willen een advocaat."},
+		{"tekst": "Schud het spul: rijd 90 km/u (turbo = spatie of Shift)", "snelheid": 90.0, "klaar": "Klots, klots... Een agent vraagt zich af waarom je auto loeit!"},
+		{"tekst": "Schud nu ook de politie", "sterren": 2, "ontsnap": true, "praat": ["Politieradio: \"Volg het witte spoor. Eh... Bob, stop met likken.\"", "Bep: \"Als ze je pakken: het is VERF!\""], "klaar": "Weg zijn ze. De melk is nu slagroom."},
+		{"tekst": "Lever het spul af bij City Platzak (niet botsen!)", "doel": platzak, "stop": true, "kapot": "De milkshakes plakken aan het plafond!", "voorzichtig": 3, "klaar": "\"Aardbei?\" \"Aardbei.\" Niemand heeft iets gezien."}]).vak = VAK
 
 
 # ---------------------------------------------------------------- races
@@ -99,36 +101,34 @@ static func _krant(m: Missies) -> void:
 	for p: Vector2 in [Vector2(400, 690), Vector2(440, 640), Vector2(440, 760), Vector2(510, 645), Vector2(505, 735), Vector2(400, 820)]:
 		adressen.append(m._op_straat(p))
 	var burgemeester := m._spel.voordeur(m._gebouw_bij(Vector2(460, 690), Gebouwen.Soort.HUIS))
-	m._nieuw("krant", "Krant in de Plant", "Krantenbaas Karel", 140, "Vijf uur 's ochtends en mijn krantenjongen ligt te snurken. Pak een fiets en gooi overal een krant in de plantenbak!", [
-		{"tekst": "Pak een fiets (bij een bushalte of winkel)", "soort": fiets, "uur": 5.0, "klaar": "De hele stad slaapt nog. Ssst!"},
-		{"tekst": "Haal de kranten op bij halte Dropjeslaan", "doel": start, "soort": fiets, "stop": true, "klaar": "Voorpagina: \"Eend steekt over\"."},
-		{"tekst": "Bezorg de kranten in Rijtjesdorp", "doelen": adressen, "straal": 7.0, "soort": fiets, "tijd": _rondje_tijd(m, start, adressen, 5.5, 12.0), "klaar": "Plof! Alles in de plant."},
-		{"tekst": "Leg de laatste krant bij de burgemeester voor de deur", "doel": burgemeester, "straal": 3.5, "te_voet": true, "wacht": 3.0, "tijd": 0.0, "klaar": "\"Wie is daar? O, de eend staat erin!\""}]).vak = VAK
+	m._nieuw("krant", "De Doofpot", "Burgemeester Bombast", 160, "Er staat een foto van mij in de krant. In bad. Met een eendje. En een kroon. Steel ALLE kranten voordat iemand wakker wordt! Op de fiets, dan horen ze je niet.", [
+		{"tekst": "Pak een fiets (bij een bushalte of winkel)", "soort": fiets, "uur": 5.0, "klaar": "De perfecte misdaad. Je bel rinkelt een beetje."},
+		{"tekst": "Zoek uit waar de kranten liggen, bij halte Dropjeslaan", "doel": start, "soort": fiets, "stop": true, "klaar": "Je ziet de voorpagina. Dat zie je nu voor altijd."},
+		{"tekst": "Steel de kranten in Rijtjesdorp", "doelen": adressen, "straal": 7.0, "soort": fiets, "tijd": _rondje_tijd(m, start, adressen, 5.5, 12.0), "praat": ["Bombast: \"Niet kijken! NIET KIJKEN!\"", "Bombast: \"Het eendje heet Willem. Willem heeft hier niet om gevraagd.\""], "klaar": "Alle zes! Niemand zal het ooit weten."},
+		{"tekst": "Breng de kranten naar de burgemeester", "doel": burgemeester, "straal": 3.5, "te_voet": true, "wacht": 3.0, "tijd": 0.0, "klaar": "\"Waarom lach je? WAAROM LACH JE?\" (Hij staat ook op internet.)"}]).vak = VAK
 
 
 static func _taart(m: Missies, platzak: Vector2) -> void:
 	var bus := Auto.Soort.BESTEL
 	var feest := m._op_straat(Vector2(840, 900))
-	var gym := m._op_straat(m._spel.winkels.winkels[Winkels.Soort.SPORTSCHOOL].pos)
-	m._nieuw("taart", "Zeven Lagen Slagroom", "Bakker Bram Soes", 190, "Een bruidstaart van zeven lagen! Hij wiebelt al als je ernaar kijkt. Breng hem heel naar het feest in Villa Vervelingen.", [
-		{"tekst": "Regel een bestelbus (ze staan langs de straat)", "soort": bus, "klaar": "Ruimte genoeg voor zeven lagen."},
-		{"tekst": "Laad de taart in bij City Platzak", "doel": platzak, "soort": bus, "stop": true, "klaar": "Voorzichtig... voorzichtig... hij staat."},
-		{"tekst": "Breng de taart naar het feest (niet botsen!)", "doel": feest, "soort": bus, "stop": true, "kapot": "Zeven lagen slagroom op de voorruit!", "voorzichtig": 2, "klaar": "\"Prachtig! Maar... waar is de bruidegom?\""},
-		{"tekst": "Haal de bruidegom op bij Bas Biceps Gym", "doel": gym, "stop": true, "tijd": m._reistijd([feest, gym, feest], 8.0, 25.0), "klaar": "\"Nog één push-up! Oké, rijden!\""},
-		{"tekst": "Breng hem naar de bruiloft voor de taart op is", "doel": feest, "stop": true, "klaar": "\"Ja, ik wil! Taart, bedoel ik.\""}]).vak = VAK
+	m._nieuw("taart", "De Getuige in de Taart", "Bakker Bram Soes", 220, "In deze taart zit een getuige. Hij zag wie op het feest de laatste bitterbal pakte. Breng hem er heel naartoe. En niet snoepen! Vooral niet van de linkerkant. Daar zit zijn knie.", [
+		{"tekst": "Regel een bestelbus (ze staan langs de straat)", "soort": bus, "klaar": "Ruimte genoeg voor zeven lagen en een man."},
+		{"tekst": "Laad de taart in bij City Platzak", "doel": platzak, "soort": bus, "stop": true, "klaar": "De taart niest. \"Gezondheid\", zeg je tegen de taart."},
+		{"tekst": "Breng de taart naar het feest (niet botsen!)", "doel": feest, "soort": bus, "stop": true, "kapot": "Slagroom op de voorruit. En een verbaasde man op de motorkap.", "voorzichtig": 2, "praat": ["Taart: \"Kan het raampje open? Het is hier erg... romig.\"", "Taart: \"Als ik dit niet overleef: de aardbeien zijn voor mijn zus.\""], "klaar": "\"HIJ WAS HET!\" roept de taart. Een man in smoking rent naar zijn auto!"},
+		{"tekst": "Ram de auto van de bitterbaldief", "wagen": {"soort": Auto.Soort.SPORT, "kleur": Color(0.08, 0.08, 0.1), "bij": MissiesBoef._verderop(m, feest, 35.0), "tempo": 1.4}, "ram": 3, "praat": ["Dief: \"Hij lag daar gewoon! Helemaal ALLEEN!\""], "klaar": "KRAK! Er rollen mosterdpotjes over de weg."},
+		{"tekst": "Hij rent weg! Pak hem te voet", "boef": Vector2.INF, "klaar": "\"Goed dan! Ik had TREK, oké?\" Tien jaar cel. Zonder snacks."}]).vak = VAK
 
 
 static func _kabouters(m: Missies) -> void:
 	var huis := m._gebouw_bij(Vector2(790, 910), Gebouwen.Soort.HUIS)
 	var deur := m._spel.voordeur(huis)
-	var plekken: Array[Vector2] = []
-	for i in 5:
-		plekken.append(_vrije_plek(m, deur + Vector2.from_angle(i * TAU / 5.0 + 0.4) * (38.0 + 9.0 * (i % 3))))
-	m._nieuw("kabouters", "Kabouter Kwijt", "Mevrouw Mos", 130, "Het mistte even en hup, al mijn tuinkabouters aan de wandel! Zoek je ze? Ze doen alsof ze van steen zijn.", [
-		{"tekst": "Ga naar het huis van Mevrouw Mos", "doel": m._op_straat(huis.pos), "straal": 9.0, "weer": Klimaat.Weer.MIST, "klaar": "\"Ze kunnen niet ver zijn, met die beentjes!\""},
-		{"tekst": "Zoek de tuinkabouters in de buurt", "doelen": plekken, "straal": 3.5, "te_voet": true, "klaar": "Vijf! Maar Kabouter Kees mist nog..."},
-		{"tekst": "De kat zit op Kabouter Kees! Sluip erheen en aai hem", "doel": _vrije_plek(m, deur + Vector2(-20, 25)), "dier": Dieren.Soort.KAT, "aai": 1, "klaar": "Prrr... en daar is Kees. Vol kattenhaar."},
-		{"tekst": "Breng alle kabouters terug naar Mevrouw Mos", "doel": deur, "straal": 3.5, "te_voet": true, "weer": Klimaat.Weer.ZON, "klaar": "\"En nu blijven staan, jullie!\""}]).vak = VAK
+	var straat := m._op_straat(huis.pos)
+	m._nieuw("kabouters", "De Kabouters Weten Te Veel", "Mevrouw Mos", 200, "Mijn tuinkabouters zijn ONTVOERD! Er lag een puntmuts in de brievenbus. Eén puntmuts. Ze menen het. En nee, je mag niet vragen wat er ín de kabouters zit.", [
+		{"tekst": "Ga naar het huis van Mevrouw Mos", "doel": straat, "straal": 9.0, "stop": true, "weer": Klimaat.Weer.MIST, "klaar": "\"Daar! Dat groene busje! Kees ligt tegen de achterruit!\""},
+		{"tekst": "Ram het busje van de ontvoerders", "wagen": {"soort": Auto.Soort.BESTEL, "kleur": Color(0.2, 0.5, 0.25), "bij": MissiesBoef._verderop(m, straat, 40.0), "tempo": 1.35}, "ram": 4, "praat": ["Ontvoerder: \"Blijf achter! Of de kleine met de hengel gaat eraan!\"", "Ontvoerder: \"Ze zeggen niks. Ze kijken alleen maar. DAT IS HET ERGSTE.\""], "klaar": "De deuren vliegen open. Een regen van puntmutsen!"},
+		{"tekst": "De ontvoerder rent weg met Kabouter Kees! Pak hem", "boef": Vector2.INF, "klaar": "\"Neem hem maar mee! Hij KNIPOOGDE naar me!\""},
+		{"tekst": "Schud de politie af: ze zagen je praten met een kabouter", "sterren": 2, "ontsnap": true, "weer": Klimaat.Weer.ZON, "praat": ["Politieradio: \"Verdachte heeft zeven kleine mannetjes bij zich. Ze verzetten zich niet.\""], "klaar": "Kees heeft de hele tijd niet met zijn ogen geknipperd. Wat een prof."},
+		{"tekst": "Breng de kabouters naar de deur van Mevrouw Mos", "doel": deur, "straal": 3.5, "te_voet": true, "klaar": "\"Kees is zijn neus kwijt. Maar hij heeft NIKS verraden. Brave jongen.\""}]).vak = VAK
 
 
 static func _koffer(m: Missies) -> void:
@@ -138,13 +138,13 @@ static func _koffer(m: Missies) -> void:
 	var op := spoor.perron(0, -1.0, 6.0)          # de kant waar de trein stopt, boven aan de trap
 	var perron := spoor.perron(1, 1.0)
 	var aan := Vector2(perron.x, perron.y)
-	m._nieuw("koffer", "De Vergeten Koffer", "Professor Warhoofd", 170, "Ik sta op het station van Niksveld, maar mijn koffer staat nog thuis! Of was het andersom? Neem de trein, die mist nooit.", [
-		{"tekst": "Haal de koffer op bij de flat van de professor", "doel": flat, "straal": 3.5, "te_voet": true, "klaar": "Hij tikt. Dat zal de wekker wel zijn."},
-		{"tekst": "Breng de koffer naar station Hoogbouwhausen Oost", "doel": station, "straal": 14.0, "tijd": m._reistijd([flat, station], 8.0, 40.0), "klaar": "Trap op! De koffer weegt een ton."},
+	m._nieuw("koffer", "Het Koffertje Dat Tikt", "Professor Warhoofd", 190, "Breng mijn koffertje naar Niksveld, met de trein. Niet openmaken. Niet schudden. En vooral niet vragen waarom het tikt.", [
+		{"tekst": "Haal de koffer op bij de flat van de professor", "doel": flat, "straal": 3.5, "te_voet": true, "klaar": "Tik. Tik. Tik. Er zit een briefje op: SUCCES! Met een doodskopje."},
+		{"tekst": "Breng de koffer naar station Hoogbouwhausen Oost", "doel": station, "straal": 14.0, "tijd": m._reistijd([flat, station], 8.0, 40.0), "kapot": "TRIIIING! Iedereen duikt onder een bankje. Vals alarm. Maar wel stuk.", "voorzichtig": 4, "praat": ["Professor: \"Hoor je het nog tikken? Mooi. Als het stopt met tikken, moet je me bellen. Snel.\""], "klaar": "Trap op! Is het nou sneller gaan tikken?"},
 		{"tekst": "Zoek de trap en loop naar het perron", "doel": Vector2(op.x, op.y), "straal": 5.0, "te_voet": true, "boven": op.z - 1.5, "tijd": 0.0, "klaar": "Pfff... en nu wachten op de trein."},
-		{"tekst": "Stap in de trein", "trein": true, "klaar": "Tsjoeketsjoek! Eerste halte: Niksveld."},
-		{"tekst": "Stap uit op het perron van Niksveld Centraal", "doel": aan, "straal": 34.0, "te_voet": true, "boven": perron.z - 1.5, "klaar": "Waar is de professor? O, beneden!"},
-		{"tekst": "Geef de koffer aan de professor, onder het spoor", "doel": _vrije_plek(m, spoor.pos(spoor.stations[1].s, 18.0)), "straal": 4.0, "te_voet": true, "klaar": "\"Mijn boterhammen! En mijn andere wekker!\""}]).vak = VAK
+		{"tekst": "Stap in de trein", "trein": true, "klaar": "Conducteur: \"Wat tikt daar?\" Jij: \"Mijn hart, meneer.\""},
+		{"tekst": "Stap uit op het perron van Niksveld Centraal", "doel": aan, "straal": 34.0, "te_voet": true, "boven": perron.z - 1.5, "praat": ["De mevrouw naast je schuift een stukje op. En nog een stukje. Ze staat nu in de andere wagon."], "klaar": "De hele wagon klapt als je uitstapt."},
+		{"tekst": "Geef de koffer aan de professor, onder het spoor", "doel": _vrije_plek(m, spoor.pos(spoor.stations[1].s, 18.0)), "straal": 4.0, "te_voet": true, "klaar": "TRIIING! \"Mijn eierwekker! Vijf minuten te laat. Nu zijn ze HARD. Dit vergeef ik je nooit.\""}]).vak = VAK
 
 
 # ---------------------------------------------------------------- hulpjes

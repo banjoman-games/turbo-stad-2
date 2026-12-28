@@ -286,6 +286,8 @@ func _op_rails(x: Los, hoog: float) -> bool:
 
 func _herstel(x: Los) -> void:
 	losse.erase(x)
+	if _net == x.trein:
+		_net = null
 	for l in x.trein.lagen:
 		_spel.gebouwen.los.erase(l)
 	_spel.spoor.zet_terug(x.trein, -1.0)

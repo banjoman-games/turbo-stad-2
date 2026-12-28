@@ -41,6 +41,13 @@ extends RefCounted
 ##   volg_kwijt  zoveel seconden mag je bij `volg` te ver weg zijn (standaard 6)
 ##   sirene    true: de sirene gaat aan (het doel, de vuurtjes enz. vragen ook een `soort`)
 ##
+##   praat     ["...", ...]: wat er onderweg gezegd wordt, om de paar seconden een (zie ook missies_praat.gd)
+##   geef      {gadget: aantal}: zoveel heb je er aan het begin van deze stap minstens in je rugzak
+##   knal      [[plek, hoek], ...]: hier staan auto's (`knal_auto` = {soort, kleur}) die allemaal kapot moeten
+##   volhouden  zoveel seconden uit handen van de politie blijven
+##   til       {soort, kleur, plek, hoek}: til deze auto op met de magneet. `til_trein` true: een trein
+##   draag     true: het doel telt alleen met wat je hebt opgetild. Met `neer`: het moet daar op de grond staan
+##
 ##   punt      true: tussenpunt. Gaat het later mis, dan kun je vanaf hier verder (via de telefoon)
 ##   wie       wissel naar dit teamlid (id uit Team). Met `plek` (en `hoek`): hij of zij staat daar al klaar, te voet
 ##   klaarzet  {soort, kleur, plek, hoek}: zet dit voertuig klaar (als er nog geen staat)
@@ -72,6 +79,7 @@ class Missie:
 	var heel_team := false
 	var dienst: Werkdienst      ## een dienst gaat door tot je stopt; hij maakt zelf steeds nieuwe stappen
 
+signal uitslag(titel: String, tekst: String, gelukt: bool)   ## groot in beeld (Hud)
 signal veranderd                    ## andere stap, begonnen of gestopt
 
 var lijst: Array[Missie] = []
@@ -88,6 +96,11 @@ var _afstanden := {}                ## [van, naar] -> meters (de laatste paar)
 var boef: Boef                      ## rent te voet weg, of null
 var dieren: Array = []              ## de dieren van deze stap die je nog moet aaien
 var nood: Noodklus                  ## vuurtjes, patiënt en vuilniszakken van deze stap
+var knallen: Array[Auto] = []       ## die nog kapot moeten (`knal`)
+var lading: Auto                    ## de auto van `til`; null met `_trein` = het is een trein
+var _trein := false
+var _praat: Array = []
+var _praat_tijd := 0.0
 var over: Array = []                ## nog te bezoeken `doelen`
 var _kwijt := 0.0
 var _dichtbij := 0.0
@@ -128,13 +141,13 @@ func _schrijf_missies() -> void:
 	var platzak := _op_straat(_spel.gebouwen.bord_pos)
 	var gym := _op_straat(_spel.winkels.winkels[Winkels.Soort.SPORTSCHOOL].pos)
 
-	var pizza: Array[Dictionary] = [{"tekst": "Haal de pizza's op bij City Platzak", "doel": platzak, "stop": true, "klaar": "Ze zijn nog warm. Rijden!"}]
+	var pizza: Array[Dictionary] = [{"tekst": "Haal de waarschuwingen op bij City Platzak", "doel": platzak, "stop": true, "klaar": "Drie pizza's met ananas. Dubbel ananas. Gino meent het."}]
 	var klanten := ["meneer Mozzarella", "de familie Salami", "juf Ananas"]
 	var adressen := _adressen(3, platzak)
 	for i in 3:
-		pizza.append({"tekst": "Bezorg een pizza bij %s" % klanten[i], "doel": adressen[i], "stop": true, "klaar": ["Smakelijk!", "Mmm, extra kaas!", "Alleen nog een beetje scheef."][i]})
+		pizza.append({"tekst": "Bezorg een ananaspizza bij %s" % klanten[i], "doel": adressen[i], "stop": true, "klaar": ["\"ANANAS?! Ik betaal! IK BETAAL!\"", "\"Niet waar de kinderen bij zijn!\"", "\"Zeg tegen Gino dat het me spijt. En dat ik nooit meer slaap.\""][i]})
 	pizza[1]["tijd"] = _reistijd([platzak] + adressen, 7.0, 15.0)
-	_nieuw("pizza", "Pizza Panique", "Gino van de pizza", 80, "Mijn bezorger is van zijn scooter gevallen. Breng jij drie pizza's rond voor ze koud zijn?", pizza)
+	_nieuw("pizza", "Een Pizza met een Boodschap", "Gino van de pizza", 80, "Drie klanten willen niet betalen. Dan sturen wij in mijn familie een waarschuwing. Met ananas erop. Breng je ze rond terwijl ze nog warm zijn?", pizza)
 
 	var race: Array[Dictionary] = []
 	var banen := _spel.buslijn.route
@@ -145,10 +158,11 @@ func _schrijf_missies() -> void:
 	_nieuw("race", "Rondje Stad", "Snelle Jelle", 120, "Lijn 1 doet er een kwartier over. Ik wed dat jij hetzelfde rondje in ruim twee minuten rijdt!", race)
 
 	var halte: Vector2 = _spel.buslijn.haltes[3].pos
-	_nieuw("taxi", "Taxi voor Tante Truus", "Tante Truus", 100, "Joehoe! Ik sta bij de bushalte, maar die bus stinkt. Kom je me halen met een taxi? En rustig rijden, hoor!", [
+	_nieuw("taxi", "Vluchttaxi voor Tante Truus", "Tante Truus", 100, "Joehoe! Ik kom zo de bank uit, met een grote tas. Vraag maar niks, lieverd. Taxi graag, motor laten draaien. En heb je een pepermuntje?", [
 		{"tekst": "Regel een taxi", "soort": Auto.Soort.TAXI, "klaar": "Hebbes, een taxi!"},
-		{"tekst": "Haal Tante Truus op bij de bushalte", "doel": _op_straat(halte), "soort": Auto.Soort.TAXI, "stop": true, "klaar": "\"Dag jongen! Naar de sportschool!\""},
-		{"tekst": "Breng Truus naar Bas Biceps Gym (niet botsen!)", "doel": gym, "soort": Auto.Soort.TAXI, "stop": true, "voorzichtig": 3, "klaar": "\"Keurig gereden!\""}])
+		{"tekst": "Haal Tante Truus op bij de bushalte", "doel": _op_straat(halte), "soort": Auto.Soort.TAXI, "stop": true, "klaar": "\"Deur dicht, gas erop! Is dat een sirene? Gezellig!\""},
+		{"tekst": "Schud de politie af, met Truus achterin", "soort": Auto.Soort.TAXI, "sterren": 2, "ontsnap": true, "klaar": "\"Keurig. Je oom Gerard reed altijd tegen een boom.\""},
+		{"tekst": "Breng Truus naar Bas Biceps Gym (niet te vaak botsen!)", "doel": gym, "soort": Auto.Soort.TAXI, "stop": true, "voorzichtig": 4, "klaar": "\"Hier, je fooi. Niet strijken, de inkt is nog nat.\""}])
 
 	_nieuw("bus", "Buslading", "Een onbekend nummer", 160, "Psst. Ik heb een stadsbus nodig. Vraag niet waarom. Zet hem buiten de stad neer, en neem geen politie mee.", [
 		{"tekst": "Steel een stadsbus", "soort": Auto.Soort.BUS, "klaar": "Dat zag iedereen..."},
@@ -163,7 +177,9 @@ func _schrijf_missies() -> void:
 	MissiesBoef.schrijf(self)
 	MissiesReis.schrijf(self)
 	MissiesNood.schrijf(self)
+	MissiesKaas.schrijf(self)
 	MissiesKraak.schrijf(self)
+	MissiesPraat.vul(self)
 
 
 ## Met deze vijf speel je de rest van het team vrij.
@@ -371,6 +387,10 @@ func wijs() -> Vector2:
 	var p := _spel.speler_pos()
 	if boef:
 		return boef.v.pos
+	if s.has("knal"):
+		return _dichtste(knallen.map(func(a): return a.pos), p)
+	if in_goede_auto() and (s.has("til") or s.has("til_trein") or s.has("draag") and not _hangt() and _waar_lading().distance_to(s.doel) > s.straal):
+		return _waar_lading()
 	if s.has("rit") and not in_goede_auto() and _spel.auto.soort == s.soort:
 		return _spel.auto.pos                      # eerst terug naar je wagen
 	if nood.nog() > 0 and in_goede_auto():
@@ -414,7 +434,7 @@ func begin(m: Missie, vanaf := 0) -> void:
 			if m.stappen[i].has("stenen"):
 				_spel.kraak.ruim_stenen()
 	_begin_stap()
-	_spel.melding.emit(m.naam)
+	uitslag.emit(m.naam, m.van, true)
 
 
 ## De dingen van de eindmissie die blijven zoals ze zijn tot een andere stap ze verandert.
@@ -476,6 +496,20 @@ func _begin_stap() -> void:
 	_dichtbij = 0.0
 	_klem = 0.0
 	over = s.get("doelen", []).duplicate()
+	_praat = s.get("praat", []).duplicate()
+	_praat_tijd = 5.0
+	for id: String in s.get("geef", {}):
+		_spel.gadgets.heb[id] = maxi(_spel.gadgets.aantal(id), s.geef[id])
+		_spel.gadgets.gekozen = id
+	knallen.clear()
+	for plek: Array in s.get("knal", []):
+		knallen.append(_zet_doelauto(s.knal_auto, plek[0], plek[1]))
+	if s.has("til"):
+		lading = _zet_doelauto(s.til, s.til.plek, s.til.hoek)
+		_trein = false
+	elif s.has("til_trein"):
+		lading = null
+		_trein = true
 	if s.has("uur"):
 		_spel.klimaat.uur = s.uur
 	if s.has("weer"):
@@ -497,6 +531,68 @@ func _begin_stap() -> void:
 	route = PackedVector2Array()
 	_route_tijd = 0.0
 	veranderd.emit()
+
+
+## Een geparkeerde auto om op te blazen of op te tillen.
+func _zet_doelauto(g: Dictionary, plek: Vector2, hoek: float) -> Auto:
+	for a in _spel.wagenpark.rond(plek, 4.0):
+		var b := _spel.verkeer.van(a)
+		if b:
+			_spel.verkeer.weg_ermee(b)
+		elif a != _spel.auto and not a.van_speler:
+			_spel.wagenpark.verwijder(a)
+			_spel.zichtbaar.erase(a)
+	var a := Auto.new(g.soort, g.kleur)
+	a.pos = plek
+	a.hoek = hoek
+	a.hoogte = _spel.terrein.bereken(plek.x, plek.y)
+	_spel.wagenpark.voeg_toe(a)
+	return a
+
+
+# ---------------------------------------------------------------- aan de magneet
+
+func _trein_los() -> Treinkraan.Los:
+	var k := _spel.magneet.kraan
+	return k.hangt if k.hangt else k.losse[0] if not k.losse.is_empty() else null
+
+
+## Hangt wat je moet dragen nu aan de magneet?
+func _hangt() -> bool:
+	return _spel.magneet.kraan.hangt != null if _trein else lading != null and _spel.magneet.draagt(lading)
+
+
+## Is het er nog? (Niet in zee gevallen, en de trein niet terug op het spoor.)
+func _lading_weg() -> bool:
+	if _trein:
+		var los := _trein_los()
+		return los == null or los.staat == Treinkraan.Staat.TERUG
+	return lading == null or not _spel.wagenpark.is_van_ons(lading)
+
+
+func _waar_lading() -> Vector2:
+	if not _trein:
+		return lading.pos if lading else Vector2.INF
+	var los := _trein_los()
+	if los:
+		return los.trein.lagen[1].pos
+	return _dichtste(_spel.spoor.treinen.map(func(t): return t.lagen[1].pos), _spel.speler_pos())
+
+
+## De stappen `til`, `til_trein`, `draag` en `neer`. True = gelukt.
+func _tik_lading(s: Dictionary) -> bool:
+	if s.has("til") or s.has("til_trein"):
+		if s.has("til") and _lading_weg():
+			mislukt("die auto is er niet meer")
+			return false
+		return _hangt()
+	if _lading_weg():
+		mislukt("de trein staat weer op de rails" if _trein else "de auto ligt in zee. Gelukkig kon hij zwemmen")
+		return false
+	if not s.has("neer"):
+		return _hangt() and _waar_lading().distance_to(s.doel) <= s.straal
+	var staat := _trein_los().staat == Treinkraan.Staat.LIGT if _trein else not lading.in_lucht and not _hangt()
+	return staat and _waar_lading().distance_to(s.doel) <= s.straal
 
 
 ## Is dit de boef die je nu moet pakken?
@@ -549,6 +645,13 @@ func _zet_dieren(s: Dictionary) -> void:
 
 func stop() -> void:
 	nood.ruim_op()
+	for a in knallen:
+		if _spel.wagenpark.is_van_ons(a) and a != _spel.auto and a.pos.distance_to(_spel.speler_pos()) > 60.0:
+			_spel.wagenpark.verwijder(a)
+	knallen.clear()
+	lading = null
+	_trein = false
+	_praat = []
 	_boef_weg()
 	_wagen_weg()
 	_dieren_weg()
@@ -568,7 +671,11 @@ func stop() -> void:
 func mislukt(waarom: String) -> void:
 	if actief:
 		var punt: int = verder.get(actief.id, 0)
-		_spel.melding.emit(("Dienst voorbij: " if actief.dienst else "Missie mislukt: ") + waarom + ("\nJe kunt verder vanaf het laatste punt (T = telefoon)" if punt > 0 else ""))
+		var verder_kan := "\nJe kunt verder vanaf het laatste punt (T = telefoon)" if punt > 0 else ""
+		if actief.dienst:
+			_spel.melding.emit("Dienst voorbij: " + waarom + verder_kan)
+		else:
+			uitslag.emit("MISSIE MISLUKT", waarom.left(1).to_upper() + waarom.substr(1) + verder_kan, false)
 		stop()
 
 
@@ -600,7 +707,8 @@ func _stap_klaar() -> void:
 	gedaan[m.id] = true
 	verder.erase(m.id)
 	stop()
-	_spel.verdien(m.beloning if eerste else m.beloning / 4, ("%s gelukt!\n%s" % [m.naam, s.get("klaar", "")]).strip_edges())
+	uitslag.emit("MISSIE GESLAAGD!", "%s\nRespect +%d" % [m.naam, 10 if eerste else 1], true)
+	_spel.verdien(m.beloning if eerste else m.beloning / 4, s.get("klaar", ""))
 	if m.poppetje and not _spel.team.vrij.has(m.poppetje):
 		_spel.team.speel_vrij(m.poppetje)
 		_spel.melding.emit("Nieuw in je team: %s!  (wisselen: T = telefoon)" % _spel.team.naam(m.poppetje))
@@ -621,6 +729,10 @@ func tik(dt: float) -> void:
 			_fout("de tijd is op", stap().get("op", ""))
 			return
 	var s := stap()
+	_praat_tijd -= dt
+	if _praat_tijd <= 0.0 and not _praat.is_empty():
+		_praat_tijd = 8.0
+		_spel.melding.emit(_praat.pop_front())
 	if wijs() != Vector2.INF:
 		_werk_route_bij(dt, wijs())
 	if s.get("geen_sterren", false) and _spel.politie.sterren() > 0:
@@ -657,6 +769,22 @@ func tik(dt: float) -> void:
 		if not over.is_empty():
 			return
 	if s.has("aai") and not dieren.is_empty():
+		return
+	if s.has("knal"):
+		for a in knallen.duplicate():
+			if a.is_kapot() or not _spel.wagenpark.is_van_ons(a):
+				knallen.erase(a)
+				if not knallen.is_empty():
+					_spel.melding.emit("WOESJ! Nog %d te gaan" % knallen.size())
+		if not knallen.is_empty():
+			return
+	if s.has("volhouden"):
+		gewacht += dt
+		if gewacht < s.volhouden:
+			return
+	if s.has("til") or s.has("til_trein") or s.has("draag"):
+		if _tik_lading(s):
+			_stap_klaar()
 		return
 	if s.get("trein", false) and _spel.trein == null:
 		return
@@ -754,7 +882,7 @@ func tekst() -> String:
 	var s := stap()
 	if s.is_empty():
 		return ""
-	if (s.has("bak") or s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong") or nood.totaal > 0) and not in_goede_auto():
+	if (s.has("bak") or s.has("doel") or s.has("doelen") or s.has("ram") or s.has("snelheid") or s.has("sprong") or s.has("til") or s.has("til_trein") or nood.totaal > 0) and not in_goede_auto():
 		return "Stap weer in: %s" % Auto.NAMEN[s.soort]
 	var t: String = s.tekst
 	if s.get("te_voet", false) and not _spel.te_voet:
@@ -765,6 +893,12 @@ func tekst() -> String:
 		t += "  (%d van %d)" % [nood.totaal - nood.nog(), nood.totaal]
 	if s.has("doelen"):
 		t += "  (%d van %d)" % [s.doelen.size() - over.size(), s.doelen.size()]
+	if s.has("knal"):
+		t += "  (%d van %d)" % [s.knal.size() - knallen.size(), s.knal.size()]
+	if s.has("volhouden"):
+		t += "\nNog %d seconden" % ceili(s.volhouden - gewacht)
+	if s.has("draag") and not _hangt() and in_goede_auto() and _waar_lading().distance_to(s.doel) > s.straal:
+		t = "Hij is gevallen! Pak hem weer op (G = magneet)"
 	if s.has("aai"):
 		t += "  (%d van %d)" % [s.aai - dieren.size(), s.aai]
 	if boef and boef.kwijt > 1.0:

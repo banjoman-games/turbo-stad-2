@@ -26,6 +26,9 @@ var _opdracht: Label              ## wat je voor de missie moet doen, met de klo
 var _sms_tijd := 12.0             ## daarna een berichtje dat er een missie is
 var _geld: Label
 var _gepakt: Label
+var _uitslag: Label                 ## MISSIE GESLAAGD! met eronder...
+var _uitslag_klein: Label           ## ...de naam, of waarom het misging
+var _uitslag_tijd := 0.0
 var _zwart: ColorRect             ## "GEPAKT!"
 
 
@@ -72,6 +75,15 @@ func start(s: Spel) -> void:
 	_gebied.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_gebied.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
 	_gebied.modulate.a = 0.0
+
+	_uitslag = _label(74, Vector2(0, 255), HORIZONTAL_ALIGNMENT_CENTER)
+	_uitslag_klein = _label(30, Vector2(0, 350), HORIZONTAL_ALIGNMENT_CENTER)
+	for l: Label in [_uitslag, _uitslag_klein]:
+		l.anchor_left = 0.5
+		l.anchor_right = 0.5
+		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		l.modulate.a = 0.0
+	spel.missies.uitslag.connect(_toon_uitslag)
 
 	var sterren := Sterren.new()
 	sterren.name = "Sterren"
@@ -144,6 +156,7 @@ func opnieuw() -> void:
 	_melding_tijd = 0.0
 	_melding.modulate.a = 0.0
 	_hint_tijd = 15.0
+	_uitslag_tijd = 0.0
 
 
 func zet_weergave(naam: String) -> void:
@@ -179,6 +192,7 @@ func _process(dt: float) -> void:
 	_zwart.self_modulate.a = 0.0 if boeien else 1.0
 	_gepakt.text = "GEPAKT!" if boeien else spel.gepakt_tekst
 	_zwart.modulate.a = 1.0 if boeien else clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
+	_tik_uitslag(dt)
 	if spel.bediening:                 # in het startmenu nog niet aftellen
 		_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
@@ -261,6 +275,23 @@ func _process(dt: float) -> void:
 		tekst = "Verstopt!   " + tekst
 	_knoppen.werk_bij(spel, tekst)
 	_snelheid.text = Instellingen.tekst(tekst) if spel.te_voet else tekst
+
+
+## Groot in beeld: een missie begint, is gelukt of mislukt.
+func _toon_uitslag(titel: String, tekst: String, gelukt: bool) -> void:
+	_uitslag.text = titel
+	_uitslag_klein.text = Instellingen.tekst(tekst)
+	_uitslag.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25) if gelukt else Color(0.95, 0.3, 0.25))
+	_uitslag_tijd = 4.5
+
+
+func _tik_uitslag(dt: float) -> void:
+	if _zwart.visible:                      # GEPAKT! staat er al
+		_uitslag_tijd = 0.0
+	_uitslag_tijd = maxf(0.0, _uitslag_tijd - dt)
+	var a := clampf(minf(_uitslag_tijd * 1.5, (4.5 - _uitslag_tijd) * 5.0), 0.0, 1.0)
+	_uitslag.modulate.a = a
+	_uitslag_klein.modulate.a = a
 
 
 func _toon_gebied(dt: float) -> void:
