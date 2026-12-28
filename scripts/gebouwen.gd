@@ -229,7 +229,7 @@ func rondom(p: Vector2, r: float) -> Array[Laag]:
 				if not l.weg:
 					uit.append(l)
 	for l in los:
-		if l.pos.distance_to(p) < r + 7.0:
+		if l.pos.distance_to(p) < r + 8.5:
 			uit.append(l)
 	return uit
 
@@ -272,7 +272,7 @@ func dak(p: Vector2, max_h: float) -> float:
 		if l.top <= max_h and l.top > beste and not l.weg and _binnen(l, p, 0.0):
 			beste = l.top
 	for l in los:
-		if l.top <= max_h and l.top > beste and l.pos.distance_squared_to(p) < 60.0 and _binnen(l, p, 0.0):
+		if l.top <= max_h and l.top > beste and l.pos.distance_squared_to(p) < 80.0 and _binnen(l, p, 0.0):
 			beste = l.top
 	return beste
 

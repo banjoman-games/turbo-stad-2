@@ -64,6 +64,7 @@ func _process(dt: float) -> void:
 			var n: Node2D = _wagons[i][k]
 			n.position = l.pos * PX
 			n.rotation = l.hoek
+			n.scale.x = l.maat.x / Spoor.WAGEN.x         # een hangende wagon zie je van boven korter
 
 
 ## Eén stuk van de lijn, van s0 tot s1. Losse stukken: wat buiten beeld ligt, slaat Godot over.

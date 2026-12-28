@@ -1,7 +1,8 @@
 class_name Spoor
 extends RefCounted
 ## De treinbaan: een viaduct van de stad naar het vliegveld, met vier stations en twee treinen.
-## Alles volgt uit `tijd`, net als bij de stoplichten: er is geen toestand om op te slaan.
+## Alles volgt uit `tijd`, net als bij de stoplichten: er is geen toestand om op te slaan. (Behalve een trein die met de
+## magneet is opgetild; na het laden rijdt die gewoon weer.)
 ## Een plek op het spoor = s (meters vanaf de stad) en y (meters opzij; + = rechts als je van de stad af kijkt).
 
 const ROUTE: Array[Vector2] = [Vector2(850, 935), Vector2(895, 908), Vector2(960, 885), Vector2(1040, 872), Vector2(1120, 880), Vector2(1200, 904),
@@ -27,6 +28,7 @@ const TOP := 24.0                ## m/s
 const TREK := 2.0                ## optrekken en remmen (m/s2)
 const STOP_TIJD := 11.0
 const PRIJS := 6
+const AFSTAND := 45.0            ## zoveel seconden blijven treinen minstens achter elkaar
 
 class Station:
 	var naam: String
@@ -40,6 +42,9 @@ class Trein:
 	var doel := 0                ## het volgende station
 	var vertrek := 0.0           ## over zoveel seconden (als hij stilstaat)
 	var lagen: Array[Gebouwen.Laag] = []   ## de wagons, om tegenaan te botsen
+	var knopen := PackedVector3Array()     ## niet leeg = van het spoor getild, zie Treinkraan
+	var later := 0.0             ## zoveel seconden vertraging daardoor
+	var tempo := 1.0             ## 0..1: trekt weer op
 
 var punten := PackedVector2Array()
 var hoogtes := PackedFloat32Array()   ## bovenkant van het viaduct
@@ -252,53 +257,148 @@ func tik(dt: float, bij := Vector2.INF) -> void:
 	dichtbij.clear()
 	for i in treinen.size():
 		var t := treinen[i]
-		var f := fposmod(tijd + _rondje * i / treinen.size(), _rondje)
-		var rit: Array = _ritten[0]
-		for r in _ritten:
-			if r[0] <= f:
-				rit = r
-		f -= rit[0]
-		var van: float = stations[rit[2]].s
-		var naar: float = stations[rit[3]].s
-		t.richting = 1 if naar > van else -1
-		t.doel = rit[3]
-		t.station = rit[2] if f < STOP_TIJD else -1
-		t.vertrek = maxf(0.0, STOP_TIJD - f)
-		f = maxf(0.0, f - STOP_TIJD)
-		# Optrekken, doorrijden en remmen.
-		var d: float
-		var duur: float = rit[1]
-		var ramp := TOP / TREK
-		if f < ramp:
-			d = 0.5 * TREK * f * f
-			t.v = TREK * f
-		elif f < duur - ramp:
-			d = 0.5 * TREK * ramp * ramp + TOP * (f - ramp)
-			t.v = TOP
-		else:
-			t.v = TREK * maxf(0.0, duur - f)
-			d = absf(naar - van) - 0.5 * TREK * (duur - f) * (duur - f)
-		t.s = van + d * t.richting
-		for k in WAGENS:
-			var s := wagon_s(t, k)
-			var l := t.lagen[k]
-			l.pos = pos(s, opzij(s, t.richting))
-			l.hoek = hoek(s)
-			l.bodem = hoogte(s) + 0.3
-			l.top = hoogte(s) + WAGEN.z
+		if not t.knopen.is_empty():                  # aan de magneet, of daarna ergens neergelegd (Treinkraan)
+			continue
+		if t.tempo < 1.0 or _iemand_voor(t):         # net terug op het spoor: rustig optrekken, en afstand houden
+			t.tempo = clampf(t.tempo + (-dt if _iemand_voor(t) else dt) * 0.4, 0.0, 1.0)
+			t.later += dt * (1.0 - t.tempo)
+		_zet_op(t, _f(i))
 		if t.lagen[1].pos.distance_squared_to(bij) < 40000.0:
 			dichtbij.append(t)
+
+
+## Waar in het rondje (s) is deze trein?
+func _f(i: int) -> float:
+	return fposmod(tijd - treinen[i].later + _rondje * i / treinen.size(), _rondje)
+
+
+## Alleen als er een trein vertraging heeft, kunnen ze te dicht op elkaar komen.
+func _iemand_voor(t: Trein) -> bool:
+	for i in treinen.size():
+		var x := treinen[i]
+		if x != t and x.knopen.is_empty() and x.later != t.later and fposmod(_f(i) - _f(treinen.find(t)), _rondje) < AFSTAND:
+			return true
+	return false
+
+
+func _zet_op(t: Trein, f: float) -> void:
+	var rit: Array = _ritten[0]
+	for r in _ritten:
+		if r[0] <= f:
+			rit = r
+	f -= rit[0]
+	var van: float = stations[rit[2]].s
+	var naar: float = stations[rit[3]].s
+	t.richting = 1 if naar > van else -1
+	t.doel = rit[3]
+	t.station = rit[2] if f < STOP_TIJD else -1
+	t.vertrek = maxf(0.0, STOP_TIJD - f)
+	f = maxf(0.0, f - STOP_TIJD)
+	# Optrekken, doorrijden en remmen.
+	var d: float
+	var duur: float = rit[1]
+	var ramp := TOP / TREK
+	if f < ramp:
+		d = 0.5 * TREK * f * f
+		t.v = TREK * f
+	elif f < duur - ramp:
+		d = 0.5 * TREK * ramp * ramp + TOP * (f - ramp)
+		t.v = TOP
+	else:
+		t.v = TREK * maxf(0.0, duur - f)
+		d = absf(naar - van) - 0.5 * TREK * (duur - f) * (duur - f)
+	t.v *= t.tempo
+	t.s = van + d * t.richting
+	for k in WAGENS:
+		var s := wagon_s(t, k)
+		var l := t.lagen[k]
+		l.pos = pos(s, opzij(s, t.richting))
+		l.hoek = hoek(s)
+		l.maat = Vector2(WAGEN.x, WAGEN.y)
+		l.bodem = hoogte(s) + 0.3
+		l.top = hoogte(s) + WAGEN.z
+
+
+# ---------------------------------------------------------------- van het spoor getild (Treinkraan)
+
+## De uiteinden en koppelingen van een trein die op het spoor staat: (x, hoogte, y).
+func _knopen(t: Trein) -> PackedVector3Array:
+	var uit := PackedVector3Array()
+	for i in WAGENS + 1:
+		var s := t.s + (i - WAGENS * 0.5) * (WAGEN.x + 0.6)
+		var p := pos(s, opzij(s, t.richting))
+		uit.append(Vector3(p.x, hoogte(s), p.y))
+	return uit
+
+
+func haal_weg(t: Trein) -> void:
+	if t.knopen.is_empty():
+		t.knopen = _knopen(t)
+	t.v = 0.0
+	t.station = -1
+	dichtbij.erase(t)
+
+
+## Het moment in het rondje waarop de trein bij s is. Dat zijn er twee (heen en terug): neem de rustigste.
+func vind_f(t: Trein, s: float) -> float:
+	s = clampf(s, stations[0].s, stations[-1].s)
+	var proef := _proef()
+	var beste := 0.0
+	var beste_d := INF
+	var f := 0.0
+	while f < _rondje:
+		_zet_op(proef, f)
+		var d := absf(proef.s - s)
+		if d < 3.0:
+			for i in treinen.size():
+				if treinen[i] != t and treinen[i].knopen.is_empty():
+					var ruimte := fposmod(_f(i) - f, _rondje)
+					d += maxf(0.0, 60.0 - minf(ruimte, _rondje - ruimte)) * 10.0
+		else:
+			d += 10000.0
+		if d < beste_d:
+			beste_d = d
+			beste = f
+		f += 0.1
+	return beste
+
+
+func knopen_bij(f: float) -> PackedVector3Array:
+	var proef := _proef()
+	_zet_op(proef, f)
+	return _knopen(proef)
+
+
+func _proef() -> Trein:
+	var t := Trein.new()
+	for k in WAGENS:
+		t.lagen.append(Gebouwen.Laag.new())
+	return t
+
+
+## Weer rijden, vanaf moment f in het rondje (-1 = gewoon volgens de dienstregeling).
+func zet_terug(t: Trein, f: float) -> void:
+	var i := treinen.find(t)
+	t.knopen = PackedVector3Array()
+	t.later = 0.0
+	t.tempo = 1.0
+	if f >= 0.0:
+		t.later = fposmod(_f(i) - f, _rondje)
+		t.tempo = 0.0
+	_zet_op(t, _f(i))
 
 
 func wagon_s(t: Trein, k: int) -> float:
 	return t.s + (k - (WAGENS - 1) * 0.5) * (WAGEN.x + 0.6)
 
 
-## Over hoeveel seconden vertrekt er weer een trein van dit station?
+## Over hoeveel seconden vertrekt er weer een trein van dit station? (INF = alle treinen zijn van het spoor getild)
 func wachttijd(station: int) -> float:
 	var beste := INF
 	for i in treinen.size():
-		var f := fposmod(tijd + _rondje * i / treinen.size(), _rondje)
+		if not treinen[i].knopen.is_empty():
+			continue
+		var f := _f(i)
 		for r in _ritten:
 			if r[2] == station:
 				beste = minf(beste, fposmod(r[0] + STOP_TIJD - f, _rondje))

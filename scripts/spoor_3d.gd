@@ -48,6 +48,9 @@ func _process(_dt: float) -> void:
 		var t := sp.treinen[i]
 		for k in Spoor.WAGENS:
 			var s := sp.wagon_s(t, k)
+			if not t.knopen.is_empty():
+				_los(_wagons[i][k], t.knopen[k], t.knopen[k + 1], k)
+				continue
 			var a := sp.pos(s - 5.0, sp.opzij(s - 5.0, t.richting))
 			var b := sp.pos(s + 5.0, sp.opzij(s + 5.0, t.richting))
 			var va := Vector3(a.x, sp.hoogte(s - 5.0), a.y)
@@ -55,6 +58,16 @@ func _process(_dt: float) -> void:
 			var x := (vb - va).normalized() * (-1.0 if k == 0 else 1.0)      # de achterste kijkt achteruit
 			var z := x.cross(Vector3.UP).normalized()
 			(_wagons[i][k] as MeshInstance3D).transform = Transform3D(Basis(x, z.cross(x), z), (va + vb) * 0.5)
+
+
+## Een wagon aan de magneet of op de grond: tussen twee knopen, ook als hij recht naar beneden hangt.
+func _los(n: MeshInstance3D, a: Vector3, b: Vector3, k: int) -> void:
+	var x := (b - a).normalized() * (-1.0 if k == 0 else 1.0)
+	var z := x.cross(Vector3.UP)
+	z = z.normalized() if z.length() > 0.15 else (n.basis.z - x * n.basis.z.dot(x)).normalized()
+	if z.dot(n.basis.z) < 0.0 and absf(x.y) > 0.8:
+		z = -z                                       # niet omklappen als hij bijna recht hangt
+	n.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) * 0.5)
 
 
 ## Het profiel van opzij gezien: [y, hoogte], de kleur hoort bij het stuk naar het volgende punt.

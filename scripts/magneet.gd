@@ -12,6 +12,7 @@ class Bak:
 	var vz := 0.0
 	var v := Vector2.ZERO
 	var hoog := Gebouwen.CONTAINER.z
+	var trein := false                ## een wagon, zie Treinkraan
 	var auto: Auto                    ## alleen als het een auto is
 	var vandaan := Vector2.ZERO       ## daar stond die auto
 	var zinkt := 0.0                  ## > 0: in het water beland (s)
@@ -29,6 +30,7 @@ const AUTO_DEUK := 3.8                ## ...en zo snel gaat dat: van een meter o
 
 var aan := false
 var vast: Bak                         ## deze hangt eraan
+var kraan: Treinkraan                 ## voor de trein
 var kabel := 0.0
 var slinger := Vector2.ZERO           ## zo ver hangt de magneet opzij van de heli
 var bakken: Array[Bak] = []
@@ -47,6 +49,7 @@ var _spel: Spel
 
 func _init(spel: Spel) -> void:
 	_spel = spel
+	kraan = Treinkraan.new(spel)
 	for g in spel.gebouwen.gebouwen:
 		for l in g.lagen:
 			if l.bak:
@@ -74,6 +77,8 @@ func hoogte() -> float:
 func wat() -> String:
 	if vast and vast.auto:
 		return "%s loslaten" % vast.auto.naam()
+	if vast and vast.trein:
+		return "trein loslaten"
 	return "container loslaten" if vast else "magneet omhoog" if aan else "magneet omlaag"
 
 
@@ -89,7 +94,7 @@ func knop() -> void:
 		_net_auto = null
 		_spel.geluid.emit("klik", _spel.auto.pos, 0.6)
 		if aan:
-			_spel.melding.emit("Magneet aan! Hang hem boven op een container of een auto")
+			_spel.melding.emit("Magneet aan! Hang hem boven op een container, een auto... of een trein")
 
 
 func tik(dt: float) -> void:
@@ -107,6 +112,7 @@ func tik(dt: float) -> void:
 			continue
 		if b != vast:
 			_tik_val(b, dt)
+	kraan.tik(dt)
 
 
 func _tik_kabel(a: Auto, dt: float) -> void:
@@ -116,12 +122,14 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 	_heli_v = v
 	slinger = (slinger + _slinger_v * dt).limit_length(kabel * 0.4)
 	if vast:
-		var top := ZWAAR + (8.0 if vast.auto and vast.auto.massa < 6.0 else 0.0)      # een brandweerauto is net zo zwaar als een container
+		var top := Treinkraan.ZWAAR if vast.trein else ZWAAR + (8.0 if vast.auto and vast.auto.massa < 6.0 else 0.0)      # een brandweerauto is net zo zwaar als een container
 		a.snelheid = move_toward(a.snelheid, clampf(a.snelheid, -top, top), 20.0 * dt)
 		_hang(a, dt)
 		return
 	var p := plek()
 	var vloer := maxf(maxf(_spel.terrein.hoogte(p), Terrein.WATER), _spel.gebouwen.dak(p, a.hoogte))
+	if aan:
+		vloer = maxf(vloer, kraan.dak(p))
 	var wagen := _auto_onder(p) if aan else null
 	if wagen:
 		vloer = maxf(vloer, wagen.hoogte + _hoog(wagen))
@@ -133,6 +141,11 @@ func _tik_kabel(a: Auto, dt: float) -> void:
 	if wagen and absf(wagen.hoogte + _hoog(wagen) - hoogte()) < 0.4:
 		if wagen != _net_auto and _mag_mee(wagen):
 			_pak_auto(wagen)
+		return
+	if kraan.probeer(p, hoogte()):
+		vast = kraan.bak
+		_naast = vast.laag.pos - p
+		_scheef = angle_difference(a.hoek, vast.laag.hoek)
 		return
 	var onder := _onder_magneet(p)
 	if onder != _net:
@@ -173,7 +186,7 @@ func _hang(a: Auto, dt: float) -> void:
 			_heli_v = v
 			if vn < -3.0:
 				_spel.geluid.emit("klap", l.pos, clampf(-vn / 16.0, 0.2, 1.0))
-				_spel.melding.emit("BOENK! %s past niet door de muur" % ("De auto" if vast.auto else "De container"))
+				_spel.melding.emit("BOENK! %s past niet door de muur" % ("De auto" if vast.auto else "De trein" if vast.trein else "De container"))
 	var vloer := _vloer(l, l.bodem + STAP)
 	var ruimte := a.hoogte - vloer - vast.hoog
 	if ruimte < 0.3:                                  # de container staat op de grond: lager kan de heli niet
@@ -370,6 +383,9 @@ func laat_los() -> void:
 		return
 	var b := vast
 	vast = null
+	if b.trein:
+		kraan.laat_los()
+		return
 	_net = b
 	_net_auto = b.auto
 	b.vz = minf(_spel.auto.vz, 0.0)
@@ -541,6 +557,7 @@ func begin(lijst: Array) -> void:
 	slinger = Vector2.ZERO
 	_slinger_v = Vector2.ZERO
 	beweegt.clear()
+	kraan.herstel(true)
 	_spel.gebouwen.los.clear()
 	for b in bakken:
 		b.thuis.weg = false

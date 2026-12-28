@@ -30,6 +30,7 @@ var _veer_v := 0.0
 var _kantel := 0.0                   ## vliegtuig en heli hangen schuin in de bocht
 var _duik := 0.0                     ## de heli buigt voorover als hij vooruit vliegt
 var _klap_gezien := 0
+var _ver := 0.0                      ## 0..1: de camera verder weg, als er een trein aan de magneet hangt
 var camera_vast := Vector3.INF       ## voor de fotostand: de camera staat hier en kijkt naar de auto
 
 
@@ -318,6 +319,10 @@ func _process(dt: float) -> void:
 	var normaal := 20.0 if spel.trein else 15.0 if spel.bus or spel.meerit else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
 	var omhoog := 7.0 if spel.trein else 6.5 if spel.bus or spel.meerit else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var kijk_hoogte := 1.4 if spel.te_voet else 1.0
+	_ver = lerpf(_ver, 1.0 if spel.magneet.kraan.hangt else 0.0, minf(1.0, dt * 1.5))      # een trein is lang
+	normaal += _ver * 20.0
+	omhoog += _ver * 5.0
+	kijk_hoogte -= _ver * 12.0
 	var gewoon := normaal
 	var plek := kijken.plaats(normaal, omhoog + 0.8 - kijk_hoogte)
 	normaal = plek.x
