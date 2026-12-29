@@ -1,16 +1,17 @@
 class_name Einde
 extends CanvasLayer
-## Het eindscherm na de eindmissie: het team een voor een in beeld, een gekke aftiteling en dan de
-## cijfers van dit spel. Alles is getekend. Het spel staat zolang stil; daarna speel je gewoon verder.
+## Het eindscherm na de eindmissie: het team een voor een in beeld, een gekke aftiteling, de echte
+## credits (in het Engels) en dan de cijfers van dit spel. Alles is getekend. Het spel staat zolang stil; daarna speel je gewoon verder.
 ## Moet als laatste aan Main hangen (na Menu en Telefoon): dan krijgt hij de toetsen als eerste.
 
-enum Deel {TEAM, ROL, CIJFERS}
+enum Deel {TEAM, ROL, CREDITS, CIJFERS}
 
 const FADE := 0.5
 const WACHT := 1.0                  ## zo lang doen de toetsen nog niets (s)
 const INTRO := 3.4                  ## de titel, voordat Tim in beeld komt
 const PER_LID := 3.4                ## zo lang staat iemand groot in beeld
 const ROL_TIJD := 17.0
+const CREDITS_TIJD := 20.0
 const KADE := 0.86                  ## bovenkant van de kade (deel van het scherm)
 const ZEE := 0.72                   ## de horizon
 const GOUD := Color(1.0, 0.8, 0.2)
@@ -43,6 +44,27 @@ const ROL := [
 	["Dieren die beledigd zijn", "1 kameel"],
 	["Frikandel gepoetst door", "Koning Kwak"],
 	["En in de hoofdrol", "JIJ!"],
+]
+## De echte credits: [wat, wie]. Een derde waarde = grotere letters voor de naam.
+const CREDITS := [
+	["", "TURBO STAD 2", 60],
+	["Created by", "Benjamin", 52],
+	["Original idea", "Benjamin"],
+	["Programming", "Claude"],
+	["Game design", "Claude"],
+	["Story and missions", "Claude"],
+	["World and level design", "Claude"],
+	["Characters and animation", "Claude"],
+	["Buildings and 3D art", "Claude"],
+	["Vehicles and physics", "Claude"],
+	["User interface", "Claude"],
+	["Visual effects", "Claude"],
+	["Sound effects", "Claude"],
+	["Music", "Claude"],
+	["Bad jokes", "Claude (sorry)"],
+	["Testing", "Claude"],
+	["Special thanks", "Kenney (car models) and Godot Engine"],
+	["", "Thank you for playing!", 46],
 ]
 
 var spel: Spel
@@ -134,6 +156,8 @@ func _process(dt: float) -> void:
 	if _deel == Deel.TEAM and _deel_tijd >= INTRO + PER_LID * Team.LEDEN.size():
 		_naar_deel(Deel.ROL)
 	elif _deel == Deel.ROL and _deel_tijd >= ROL_TIJD:
+		_naar_deel(Deel.CREDITS)
+	elif _deel == Deel.CREDITS and _deel_tijd >= CREDITS_TIJD:
 		_naar_deel(Deel.CIJFERS)
 	_vuur.queue_redraw()
 	_doek.queue_redraw()
@@ -290,7 +314,9 @@ func _teken() -> void:
 			else:
 				_teken_lid()
 		Deel.ROL:
-			_teken_rol()
+			_teken_rol(ROL, ROL_TIJD)
+		Deel.CREDITS:
+			_teken_rol(CREDITS, CREDITS_TIJD)
 		Deel.CIJFERS:
 			_teken_cijfers()
 	if _tijd > WACHT:
@@ -329,18 +355,20 @@ func _teken_lid() -> void:
 	_doek.draw_multiline_string(_font(), binnen.position + Vector2(0, vak.size.y * 0.48), AFLOOP[id], HORIZONTAL_ALIGNMENT_LEFT, binnen.size.x, _maat(27), -1, Color(1, 1, 1, a))
 
 
-func _teken_rol() -> void:
+## Regels die omhoog rollen, voor de gekke aftiteling en voor de echte credits.
+func _teken_rol(regels: Array, duur: float) -> void:
 	var m := _doek.size
 	var stap := m.y * 0.135
-	var hoog := stap * ROL.size()
+	var hoog := stap * regels.size()
 	# De laatste regel blijft op het eind midden in beeld hangen.
-	var y := lerpf(m.y * 0.85, m.y * 0.45 - hoog + stap, minf(1.0, _deel_tijd / (ROL_TIJD - 1.6)))
+	var y := lerpf(m.y * 0.85, m.y * 0.45 - hoog + stap, minf(1.0, _deel_tijd / (duur - 1.6)))
 	_paneel(Rect2(m.x * 0.5 - m.y * 0.52, -40, m.y * 1.04, m.y * 0.79 + 40), 0.8 * minf(1.0, _deel_tijd * 2.0))
-	for regel: Array in ROL:
+	for regel: Array in regels:
 		var a := minf(smoothstep(0.02, 0.12, y / m.y), 1.0 - smoothstep(0.64, 0.72, y / m.y))
 		if a > 0.0:
 			_tekst(regel[0], Rect2(0, y, m.x, 0), 20, Color(GOUD, a), 0)
-			_tekst(regel[1], Rect2(0, y + m.y * 0.047, m.x, 0), 32, Color(1, 1, 1, a), 0)
+			var groot: int = regel[2] if regel.size() > 2 else 32
+			_tekst(regel[1], Rect2(0, y + m.y * 0.047 + _maat(groot - 32) * 0.8, m.x, 0), groot, Color(1, 1, 1, a), 0)
 		y += stap
 	var i := 0
 	for id: String in Team.LEDEN:                # het team wandelt over de kade
