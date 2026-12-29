@@ -109,6 +109,8 @@ func _bouw() -> void:
 		l.position = Vector3(b.pos.x + uit.x * 0.04, b.hoogte, b.pos.y + uit.y * 0.04)
 		l.rotation.y = PI * 0.5 - b.hoek
 		_spullen.add_child(l)
+	if not k.uitgang:
+		return
 	var uitgang := _label("UIT", 0.3, Color(0.4, 1.0, 0.5))
 	uitgang.double_sided = false
 	uitgang.position = Vector3(0, 2.5, k.maat.y * 0.5 - 0.05)
@@ -148,19 +150,20 @@ func _mens(m: Binnen.Mens) -> void:
 
 ## Het meubel in je handen zweeft op de plek waar het komt te staan.
 func _toon_hand() -> void:
-	if spel.meubels.draagt == "":
+	var hand := spel.meubels.hand()
+	if hand.is_empty():
 		return
 	if _hand == null:                              # bij elke _bouw() weer weg
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for d in Meubels.delen(spel.meubels.draagt, Vector2.ZERO, 0.0):
+		for d in hand[0]:
 			_ding(st, d)
 		_hand = MeshInstance3D.new()
 		_hand.mesh = st.commit()
 		_hand.material_override = _materiaal
 		_spullen.add_child(_hand)
-	var q := spel.meubels.plek()
-	_hand.position = Vector3(q.x, 0.35, q.y)
+	var q: Vector3 = hand[1]
+	_hand.position = Vector3(q.x, hand[2], q.y)
 	_hand.rotation.y = -q.z
 
 
@@ -201,14 +204,15 @@ func _vloer_en_muren(st: SurfaceTool, k: Binnen.Kamer) -> void:
 		var half := h.y if zijde % 2 == 0 else h.x
 		_muurvlak(st, naar, diep, -half, half, 0.0, Binnen.HOOG, k.muur)
 		_muurvlak(st, naar, diep - 0.02, -half, half, 0.0, 0.16, k.muur.darkened(0.45))
-		if zijde == 1:                                            # de deur
+		if zijde == 1 and k.uitgang:                                            # de deur
 			_muurvlak(st, naar, diep - 0.03, -Binnen.DEUR * 0.5 - 0.12, Binnen.DEUR * 0.5 + 0.12, 0.0, 2.32, Color(0.92, 0.92, 0.9))
 			_muurvlak(st, naar, diep - 0.05, -Binnen.DEUR * 0.5, Binnen.DEUR * 0.5, 0.0, 2.2, Color(0.42, 0.26, 0.16))
 		if zijde != 3:                                            # ramen links, rechts en naast de deur
 			for kant: float in [-1.0, 1.0]:
 				_muurvlak(st, naar, diep - 0.03, kant * half * 0.58 - 0.9, kant * half * 0.58 + 0.9, 0.95, 2.25, Color(0.95, 0.95, 0.93))
 				_muurvlak(st, naar, diep - 0.05, kant * half * 0.58 - 0.8, kant * half * 0.58 + 0.8, 1.05, 2.15, raam)
-	_vlak(st, Vector3(-0.8, 0.02, h.y - 1.0), Vector3(0.8, 0.02, h.y - 1.0), Vector3(0.8, 0.02, h.y - 0.1), Vector3(-0.8, 0.02, h.y - 0.1), Vector3.UP, Color(0.5, 0.22, 0.14))
+	if k.uitgang:
+		_vlak(st, Vector3(-0.8, 0.02, h.y - 1.0), Vector3(0.8, 0.02, h.y - 1.0), Vector3(0.8, 0.02, h.y - 0.1), Vector3(-0.8, 0.02, h.y - 0.1), Vector3.UP, Color(0.5, 0.22, 0.14))
 
 
 ## Een rechthoek op een muur, van a tot b meter langs de muur en van laag tot hoog.

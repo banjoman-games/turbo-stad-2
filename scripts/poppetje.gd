@@ -12,6 +12,7 @@ var hoogte := 0.0
 var vz := 0.0
 var in_lucht := false
 var springt := false            ## zelf gesprongen: dan kun je in de lucht nog sturen
+var zit := false                ## zit op een stoel (restaurant van Shitea)
 var slaapt := false             ## ligt op zijn rug in bed (Dienst)
 var rolt := false               ## uit een rijdende auto gesprongen: koprollen over de straat (Spel._tik_rol)
 var rol_v := Vector2.ZERO       ## zo hard en die kant op (m/s)

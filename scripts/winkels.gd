@@ -66,9 +66,7 @@ func _init(spel: Spel) -> void:
 	for deur_g: Vector2 in [spel.voordeur(_gebouw_bij(Vector2(700, 700), [Gebouwen.Soort.FLAT])), Vliegveld.TERMINAL + Vector2(10.6, 0)]:
 		_nieuw(Soort.GADGETS, "Gekke Gerrits Gadgets", "X", Color(0.45, 0.2, 0.75), deur_g)
 	_maak_inbraakhuizen()
-	var hal := _gebouw_bij(Vector2(600, 940), [Gebouwen.Soort.FLAT])
-	_nieuw(Soort.MEUBELS, "Shitea", "Å", Meubels.KLEUR, spel.voordeur(hal))
-	hal.kleur = Meubels.KLEUR.lightened(0.12)       # zo blauw dat je hem niet kunt missen
+	_nieuw(Soort.MEUBELS, "Shitea", "Å", Shitea.BLAUW, spel.voordeur(g.shitea.gebouw))
 
 
 func _maak_balies() -> void:

@@ -22,19 +22,19 @@ const LIJST := {
 	"blub": {"naam": "BLÜB", "wat": "aquarium", "prijs": 249, "maat": Vector2(0.6, 1.5), "zeg": ["Er zit één vis in. Gisteren waren het er vier.", "De vis kijkt tevreden. Iets te tevreden."]},
 	"snurk": {"naam": "SNÜRK", "wat": "doodskist met kussens", "prijs": 444, "maat": Vector2(2.2, 1.0), "zeg": ["Slaapt als een roos. Een heel stille roos.", "Van een vampier geweest. Hij wilde iets met meer licht."]},
 }
-const BALLEN := 7                   ## een bord balletjes (€)
-const KLEUR := Color(0.05, 0.3, 0.7)
-const GEEL := Color(1.0, 0.82, 0.05)
+const KLEUR := Shitea.BLAUW
 
 var dozen: Array = []               ## id's die nog in de doos zitten
 var geplaatst := {}                 ## huis-id -> [[id, x, y, hoek], ...]
 var draagt := ""                    ## dit meubel heb je nu in je handen
+var shitea: ShiteaBinnen            ## de zalen van de winkel, met het restaurant
 var _draai := 0.0
 var _spel: Spel
 
 
 func _init(spel: Spel) -> void:
 	_spel = spel
+	shitea = ShiteaBinnen.new(spel)
 
 
 func _thuis() -> bool:
@@ -109,6 +109,8 @@ func verhuis(huis: String) -> void:
 # ---------------------------------------------------------------- E en G
 
 func hint(p: Binnen.Punt) -> String:
+	if shitea.hint() != "":
+		return shitea.hint()
 	if draagt != "":
 		return "E = neerzetten   G = draaien"
 	if p and p.actie.begins_with("meubel"):
@@ -120,6 +122,8 @@ func hint(p: Binnen.Punt) -> String:
 
 ## E bij een punt van Shitea of bij je eigen meubels. Geeft terug of het iets voor hier was.
 func doe(actie: String) -> bool:
+	if shitea.eet > 0.0:
+		return true
 	if draagt != "":
 		zet_neer()
 	elif actie.begins_with("meubel"):
@@ -134,8 +138,8 @@ func doe(actie: String) -> bool:
 		_spel.binnen.vernieuw()
 	elif actie.begins_with("koop_"):
 		_koop(actie.trim_prefix("koop_"))
-	elif actie == "ballen":
-		_eet()
+	elif actie.begins_with("shitea_"):
+		shitea.doe(actie)
 	else:
 		return false
 	return true
@@ -149,13 +153,17 @@ func _koop(id: String) -> void:
 			else "%s gekocht! Nu nog een huis om hem in te zetten (W op de kaart)" % LIJST[id].naam)
 
 
-func _eet() -> void:
-	if _spel.betaal(BALLEN):
-		_spel.gezond.leven = minf(Gezondheid.MAX, _spel.gezond.leven + 30.0)
-		_spel.melding.emit(["Heerlijk! Waar zijn ze van? \"Van gisteren.\"", "Twaalf balletjes. Eentje rolde weg. Hij leek te vluchten.", "Lekker! Vraag niet waar de kat van de baas is."].pick_random())
+## Wat heb je in je handen? [blokken, (x, y, hoek), hoogte], of [] als dat niets is.
+func hand() -> Array:
+	if draagt != "":
+		return [delen(draagt, Vector2.ZERO, 0.0), plek(), 0.35]
+	if shitea.blad != "":
+		return [ShiteaBinnen.bord(shitea.blad)] + shitea.blad_plek()
+	return []
 
 
-func tik() -> void:
+func tik(dt: float) -> void:
+	shitea.tik(dt)
 	if not _spel.mag_sturen() or not Input.is_action_just_pressed("gadget"):
 		return
 	knop()
@@ -192,31 +200,9 @@ func richt_huis_in(b: Binnen, w: Winkels.Winkel) -> void:
 	b._punt(p - Vector2(0, 0.75), "%s (%s) uitpakken" % [LIJST[dozen[-1]].naam, LIJST[dozen[-1]].wat], "doos")
 
 
-## De winkel: een route langs alle meubels, zoals het hoort zonder zichtbare uitgang.
+## De winkel zelf: zie ShiteaBinnen.
 func maak_winkel(b: Binnen) -> void:
-	b._ruimte(Vector2(26, 21), Color(0.72, 0.73, 0.75), KLEUR.lightened(0.25))
-	var ids := LIJST.keys()
-	for i in ids.size():
-		var id: String = ids[i]
-		var p := Vector2(-9.9 + (i % 4) * 6.6, -7.6 + (i / 4) * 4.3)
-		b._kleed(p, Vector2(4.2, 2.9), [Color(0.85, 0.8, 0.7), Color(0.6, 0.72, 0.68), Color(0.8, 0.62, 0.6), Color(0.62, 0.66, 0.8)][(i + i / 4) % 4])
-		b.kamer.dingen.append_array(delen(id, p, PI * 0.5 if LIJST[id].maat.y > LIJST[id].maat.x else 0.0))
-		b._punt(p + Vector2(0, 1.75), "%s kopen, %s (%s)" % [LIJST[id].naam, LIJST[id].wat, Winkels.euro(LIJST[id].prijs)], "koop_" + id)
-		b._bord("%s\n%s" % [LIJST[id].naam, Winkels.euro(LIJST[id].prijs)], p + Vector2(0, -1.4), 2.35, 0.3, GEEL)
-	for y: float in [-3.3, 1.0]:                   # pijlen op de vloer, allebei een andere kant op
-		for x: float in [-6.6, 0.0, 6.6]:
-			var kant := 1.0 if y < 0.0 else -1.0
-			b._kleed(Vector2(x, y), Vector2(1.0, 0.16), Color.WHITE)
-			for s: float in [-1.0, 1.0]:
-				var d := b._blok(Vector2(x + 0.38 * kant, y + 0.17 * s), Vector2(0.55, 0.15), 0.031, Color.WHITE, 0.0, -s * kant * 0.75)
-				d.botst = false
-	b._balie(8.6, 7.9, 3.0, GEEL, "balletjes eten (%s)" % Winkels.euro(BALLEN), ["Balletjes? Ze rollen vanzelf naar binnen.", "Ze zijn van dier. Welk dier, dat is een verrassing.", "Vandaag met saus. De saus is van maandag."], KLEUR, "ballen")
-	for i in 6:
-		b._ton(Vector2(7.6 + (i % 3) * 0.2, 7.8 + (i / 3) * 0.2), 0.17, 1.25, Color(0.45, 0.26, 0.14), 1.12).botst = false
-	b._mens(Vector2(0.0, -1.2), 0.0, ["De uitgang? Ja, die zoek ik ook. Sinds dinsdag.", "Ik kwam voor één kaars. Dat was in de zomer."])
-	b._mens(Vector2(6.6, 3.1), PI, ["Wij waren verliefd. Toen kochten we een kast.", "Mijn man zit in de handleiding. Stap 31, zie je hem?"])
-	b._mens(Vector2(-6.6, 3.1), 0.0, ["Hej hej! Verdwalen is gratis.", "Achter de kasten woont een opa. We voeren hem balletjes.", "Alle kinderen in de ballenbak zijn geteld. Het zijn er twee te veel."], GEEL)
-	b._bord("UITGANG →\n(grapje)", Vector2(-12.95, 2.0), 2.2, 0.4, Color.WHITE, 0.0)
+	shitea.maak(b)
 
 
 # ---------------------------------------------------------------- hoe ze eruitzien

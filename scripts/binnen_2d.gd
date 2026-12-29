@@ -72,8 +72,9 @@ func _draw() -> void:
 		for j in ceili(k.maat.y):
 			var a := Vector2(i, j) * PX - h
 			draw_rect(Rect2(a, (a + Vector2(PX, PX)).min(h) - a), k.vloer.darkened(0.07 * ((i + j) % 2)))
-	draw_rect(Rect2(-8, h.y, 16, 3), Color(0.42, 0.26, 0.16))
-	draw_rect(Rect2(-8, h.y - 9, 16, 8), Color(0.5, 0.22, 0.14))
+	if k.uitgang:
+		draw_rect(Rect2(-8, h.y, 16, 3), Color(0.42, 0.26, 0.16))
+		draw_rect(Rect2(-8, h.y - 9, 16, 8), Color(0.5, 0.22, 0.14))
 	var op_hoogte := k.dingen.duplicate()
 	op_hoogte.sort_custom(func(a, b): return a.top < b.top)
 	for d: Binnen.Ding in op_hoogte:
@@ -98,10 +99,11 @@ func _teken_mensen() -> void:
 	var k := spel.binnen.kamer
 	for m in k.mensen:
 		Voetgangers2D.teken(_mensen, m.pop, m.pop.pos * PX, m.pop.hoek, m.ligt)
-	if spel.meubels.draagt != "":
-		var q := spel.meubels.plek()
-		for d in Meubels.delen(spel.meubels.draagt, Vector2(q.x, q.y), q.z):
-			_mensen.draw_set_transform(d.pos * PX, d.hoek)
+	var hand := spel.meubels.hand()
+	if not hand.is_empty():
+		var q: Vector3 = hand[1]
+		for d: Binnen.Ding in hand[0]:
+			_mensen.draw_set_transform((Vector2(q.x, q.y) + d.pos.rotated(q.z)) * PX, d.hoek + q.z)
 			if d.rond:
 				_mensen.draw_circle(Vector2.ZERO, d.maat.x * 0.5 * PX, d.kleur)
 			else:
@@ -115,7 +117,8 @@ func _teken_mensen() -> void:
 		_mensen.draw_arc(p.pos * PX, 4.0, 0.0, TAU, 20, Color(1.0, 0.85, 0.2, 0.8 if p.actie in ["winkel", "zuster"] else 0.35), 0.6)
 	var h := k.maat * 0.5 * PX
 	_tekst(k.naam, Vector2(0, -h.y - 6), 34, Color(1.0, 0.85, 0.2))
-	_tekst("Uit", Vector2(0, h.y - 5), 20, Color.WHITE)
+	if k.uitgang:
+		_tekst("Uit", Vector2(0, h.y - 5), 20, Color.WHITE)
 	for b in k.borden:
 		if b.tekst != k.naam:
 			_tekst(b.tekst, b.pos * PX + Vector2.from_angle(b.hoek) * 7.0, 18, b.kleur)

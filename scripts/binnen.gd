@@ -47,6 +47,7 @@ class Bord:
 
 class Kamer:
 	var naam: String
+	var uitgang := true            ## false = een verdieping: hier zit geen deur naar buiten
 	var donker := false             ## 's nachts bij iemand thuis
 	var maat: Vector2
 	var vloer: Color
@@ -79,6 +80,7 @@ func _init(spel: Spel) -> void:
 func ga(w: Winkels.Winkel, naar_bureau := false) -> void:
 	winkel = w
 	bureau = naar_bureau
+	_spel.meubels.shitea.opnieuw()
 	kamer = _maak(w)
 	loper = null
 	_nieuwe_loper(Vector2(0, kamer.maat.y * 0.5 - 1.1), -PI * 0.5)
@@ -116,6 +118,7 @@ func uit() -> void:
 		return
 	var inbraak := _spel.inbraak.binnen()
 	_spel.meubels.laat_los()
+	_spel.meubels.shitea.opnieuw()
 	kamer = null
 	winkel = null
 	if inbraak:
@@ -160,7 +163,7 @@ func tik(dt: float) -> void:
 	var s := loper
 	var oud := s.pos
 	s.zet_conditie(_spel.speler.conditie)
-	var mag := _spel.mag_sturen()
+	var mag := _spel.mag_sturen() and not s.zit
 	var rennen := mag and Input.is_action_pressed("turbo")
 	var voor := Input.get_axis("loop_achteruit", "loop_vooruit") if mag else 0.0
 	var opzij := Input.get_axis("links", "rechts") if mag else 0.0
@@ -190,9 +193,10 @@ func tik(dt: float) -> void:
 		if kamer == null:                          # gepakt
 			return
 		s = loper
-	_spel.meubels.tik()
+	_spel.meubels.tik(dt)
+	s = loper
 	# Door de deur lopen = naar buiten.
-	if mag and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
+	if mag and kamer.uitgang and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
 		uit()
 
 
@@ -209,7 +213,7 @@ func _tik_mens(m: Mens, dt: float) -> void:
 		m.roep = m.regels.pick_random()
 		m.roep_tijd = 2.5 + m.roep.length() * 0.06
 	m.dichtbij = dichtbij or (m.dichtbij and naar.length() < 5.0)
-	if dichtbij and not m.ligt and not m.rent and not m.regels.is_empty():
+	if dichtbij and not m.pop.zit and not m.ligt and not m.rent and not m.regels.is_empty():
 		m.pop.hoek = rotate_toward(m.pop.hoek, naar.angle(), 5.0 * dt)
 
 
@@ -251,7 +255,7 @@ static func _uit_ding(p: Vector2, r: float, midden: Vector2, half: Vector2, hoek
 # ---------------------------------------------------------------- iets doen (E)
 
 func bij_deur() -> bool:
-	return loper.pos.distance_to(Vector2(0, kamer.maat.y * 0.5)) < 1.7
+	return kamer.uitgang and loper.pos.distance_to(Vector2(0, kamer.maat.y * 0.5)) < 1.7
 
 
 func punt() -> Punt:
@@ -436,7 +440,8 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.GADGETS: _maak_gadgets()
 		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
 		Winkels.Soort.MEUBELS: _spel.meubels.maak_winkel(self)
-	_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
+	if kamer.uitgang:
+		_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
 	return kamer
 
 
