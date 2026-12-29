@@ -138,3 +138,17 @@ func _zoek_plek(basis: Vector2) -> Vector2:
 			break
 	_laatste = beste
 	return beste
+
+
+## Een nieuwe voetganger bij p: een passagier.
+func _maak(p: Vector2) -> Voetganger:
+	var v := Voetganger.new(_rng)
+	var h := _spel.terrein.hoogte(p)
+	v.pos = p + _spel._duw_speler(p, h)
+	v.hoogte = h
+	v.grond = h
+	v.heeft_paraplu = false
+	v.loop_snelheid = 2.6
+	_spel.voetgangers.op_weg_bij(v, _spel.verkeer.banen.dichtstbij(p, Vector2.ZERO).weg)
+	_spel.voetgangers.mensen.push_front(v)
+	return v

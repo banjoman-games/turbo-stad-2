@@ -282,6 +282,7 @@ func scores() -> Array:
 		["Vuilniswagen", spel.vuilnisdienst.record, "ronde in één dienst", "rondes in één dienst", "Fred Stank (F op de kaart)"],
 		["Taxi", spel.taxidienst.record, "passagier in één dienst", "passagiers in één dienst", "Taxi Toon (X op de kaart)"],
 		["Shitea", spel.bezorgdienst.record, "meubel in één dienst", "meubels in één dienst", "Jan Doos (J op de kaart)"],
+		["Bus", spel.busdienst.record, "halte in één dienst", "haltes in één dienst", "Buschauffeur Bertus (1 op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 

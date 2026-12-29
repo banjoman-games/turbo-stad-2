@@ -72,6 +72,7 @@ var politiedienst: Politiedienst
 var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
 var bezorgdienst: Bezorgdienst
+var busdienst: Busdienst
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
@@ -155,6 +156,7 @@ func _init() -> void:
 	bezorgdienst = Bezorgdienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 	bureaus = Politiebureaus.new(self)               # als laatste: een gebouw dat nog nergens voor gebruikt wordt
+	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 
 
 func _ready() -> void:
@@ -177,6 +179,7 @@ func _ready() -> void:
 	wagenpark.vul_bureau(vuilnisdienst.baas.plek[0], vuilnisdienst.baas.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(taxidienst.baas.plek[0], taxidienst.baas.plek[1], Auto.Soort.TAXI)
 	wagenpark.vul_bureau(bezorgdienst.baas.plek[0], bezorgdienst.baas.plek[1], Auto.Soort.BESTEL)
+	wagenpark.vul_bureau(busdienst.baas.plek[0], busdienst.baas.plek[1], Auto.Soort.BUS)
 	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	zoek_zichtbare()
 
@@ -300,6 +303,7 @@ func _physics_process(dt: float) -> void:
 	taxidienst.baas.tik(dt, taxidienst.bezig())
 	havendienst.baas.tik(dt, havendienst.bezig())
 	bezorgdienst.tik(dt)
+	busdienst.baas.tik(dt, busdienst.bezig())
 	voetgangers.tik(dt)
 	dieren.tik(dt)
 	boeren.tik(dt)
@@ -450,6 +454,7 @@ func vul_aan() -> void:
 	wagenpark.vul_bureau(vuilnisdienst.baas.plek[0], vuilnisdienst.baas.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(taxidienst.baas.plek[0], taxidienst.baas.plek[1], Auto.Soort.TAXI)
 	wagenpark.vul_bureau(bezorgdienst.baas.plek[0], bezorgdienst.baas.plek[1], Auto.Soort.BESTEL)
+	wagenpark.vul_bureau(busdienst.baas.plek[0], busdienst.baas.plek[1], Auto.Soort.BUS)
 	wagenpark.vul_bureau(Kazerne.wagenplek(0)[0], Kazerne.wagenplek(0)[1], Auto.Soort.BRANDWEER, Kazerne.VLOER)
 	boeren.vul_trekkers()
 	magneet.kraan.herstel()
@@ -609,6 +614,7 @@ func bewaar() -> Dictionary:
 		"vuilnis_record": vuilnisdienst.record,
 		"taxi_record": taxidienst.record,
 		"bezorg_record": bezorgdienst.record,
+		"bus_record": busdienst.record,
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
@@ -690,6 +696,7 @@ func begin(d: Dictionary) -> void:
 	vuilnisdienst.record = int(d.get("vuilnis_record", 0))
 	taxidienst.record = int(d.get("taxi_record", 0))
 	bezorgdienst.record = int(d.get("bezorg_record", 0))
+	busdienst.record = int(d.get("bus_record", 0))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
 	havendienst.vlak = {}
@@ -889,7 +896,7 @@ func wissel_in_uit() -> void:
 			if politiedienst.bezig():
 				missies.stop()
 			binnen.ga_bureau()
-	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast():
+	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast() or busdienst.baas.naast():
 		if politie.sterren() > 0:
 			melding.emit("\"Raak eerst die agenten maar kwijt!\"")
 		elif taxidienst.baas.naast():
@@ -898,6 +905,8 @@ func wissel_in_uit() -> void:
 			havendienst.begin()
 		elif bezorgdienst.baas.naast():
 			bezorgdienst.begin()
+		elif busdienst.baas.naast():
+			busdienst.begin()
 		else:
 			vuilnisdienst.begin()
 	elif te_voet:

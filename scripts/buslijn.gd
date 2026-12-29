@@ -117,6 +117,8 @@ func tik(dt: float) -> void:
 				b.afstand = _begin[b.chauffeur.route_nr % route.size()]
 				b.chauffeur = null
 			continue
+		if _spel.busdienst.bezig():
+			continue                                   # jij rijdt lijn 1 nu zelf
 		b.afstand = fposmod(b.afstand + (HAAST if b == gauw else PAPIER_SNELHEID) * dt, _lengte)
 		if hier and _nog(b, hier) > _lengte:            # er was net geen plek op de weg: nog eens proberen
 			b.afstand = fposmod(b.afstand - 60.0, _lengte)

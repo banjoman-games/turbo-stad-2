@@ -158,19 +158,6 @@ func _zet_passagier(p: Vector2) -> void:
 	passagier.tijd = 100.0
 
 
-func _maak(p: Vector2) -> Voetganger:
-	var v := Voetganger.new(_rng)
-	var h := _spel.terrein.hoogte(p)
-	v.pos = p + _spel._duw_speler(p, h)
-	v.hoogte = h
-	v.grond = h
-	v.heeft_paraplu = false
-	v.loop_snelheid = 2.6
-	_spel.voetgangers.op_weg_bij(v, _spel.verkeer.banen.dichtstbij(p, Vector2.ZERO).weg)
-	_spel.voetgangers.mensen.push_front(v)
-	return v
-
-
 ## Naast de taxi, aan de kant van `p`.
 func _deur(p: Vector2) -> Vector2:
 	var a := _spel.auto
