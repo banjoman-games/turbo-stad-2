@@ -8,6 +8,9 @@ const STAAL := Color(0.86, 0.88, 0.92)
 
 var spel: Spel
 var _wiel := Node3D.new()
+var _slinger := Node3D.new()           ## de Show Time...
+var _schijf := Node3D.new()            ## ...en wat daar onderaan draait
+var _knipper: Array[Node3D] = []       ## twee keer dezelfde lampjes: om en om aan
 var _bakjes: MultiMesh
 var _gasten: MultiMesh
 var _autos: MultiMesh
@@ -45,6 +48,7 @@ func start(s: Spel) -> void:
 	_label("SUIKERSPIN", Vector3(Kermis.SPIN.position.x - 1.15, 3.25, Kermis.SPIN.get_center().y), 0.75, Kermis.WIT).rotation.y = -PI * 0.5
 	_label("BOTSAUTO'S", Vector3(Kermis.BAAN_IN.x, 4.75, Kermis.BAAN.end.y + 0.25), 1.1, Kermis.GEEL)
 	_maak_wiel()
+	_maak_show()
 	_bakjes = _multi(_bakje(), Kermis.BAKJES)
 	_gasten = _multi(_poppetje(), Kermis.BAKJES)
 	_autos = _multi(_botsauto(), Attracties.AANTAL)
@@ -62,6 +66,11 @@ func _process(_dt: float) -> void:
 		return
 	var s := spel.attracties
 	_wiel.rotation.z = s.draai
+	_slinger.rotation.z = s.slinger()
+	_schijf.rotation.y = s.schijf()
+	var knip := int(Time.get_ticks_msec() / 350.0) % 2
+	for i in _knipper.size():
+		_knipper[i].visible = i % 2 == knip
 	var weg := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0))
 	for i in Kermis.BAKJES:
 		var b := Kermis.bakje(s.bakje_hoek(i))
@@ -285,6 +294,102 @@ func _maak_wiel() -> void:
 	_wiel.add_child(_mesh(blokken(d), verf()))
 	_wiel.add_child(_mesh(blokken(l), _lampen))
 	add_child(_wiel)
+
+
+## Lampjes die om en om aan zijn: twee meshes, waarvan er steeds één zichtbaar is.
+func _knipperlampen(op: Node3D, plekken: Array[Vector3]) -> void:
+	for k in 2:
+		var l := []
+		for i in plekken.size():
+			l.append([plekken[i], Vector3.ONE * 0.26, Color(1.0, 0.92, 0.55) if i % 2 == k else Color(0.75, 0.25, 0.9)])
+		var m := _mesh(blokken(l), _lampen)
+		op.add_child(m)
+		_knipper.append(m)
+
+
+## De Show Time: vier poten, een slinger, en onderaan een schijf met zes groepjes van vier stoelen.
+func _maak_show() -> void:
+	var paars := Color(0.4, 0.12, 0.62)
+	var donker := Color(0.13, 0.1, 0.2)
+	var top := Vector3(Kermis.SHOW.x, Kermis.SHOW_AS, Kermis.SHOW.y)
+	var d := []
+	var lampen: Array[Vector3] = []
+	for z: float in [-1.0, 1.0]:
+		for x: float in [-1.0, 1.0]:
+			var onder := Vector3(top.x + x * 6.8, 0.0, top.z + z * 5.6)
+			var r := top + Vector3(0, 0, z * 5.0) - onder
+			d.append([onder + r * 0.5, Vector3(0.8, r.length(), 0.8), paars, Vector3(atan2(r.z, r.y), 0.0, -atan2(r.x, Vector2(r.y, r.z).length()))])
+			d.append([onder + Vector3(0, 0.3, 0), Vector3(2.0, 0.6, 1.6), donker])
+			for i in 9:
+				lampen.append(onder + r * (0.12 + i * 0.1) + Vector3(0, 0, z * 0.5))
+		d.append([top + Vector3(0, 0, z * 5.0), Vector3(1.8, 1.8, 1.0), Kermis.GEEL])
+	d.append([top, Vector3(0.7, 0.7, 10.0), STAAL])
+	# Het hek, met een opening die alleen Sjors open kan doen.
+	var h := Kermis.SHOW_HEK
+	for y: float in [h.position.y + 0.15, h.end.y - 0.15]:
+		d.append([Vector3(top.x, 1.05, y), Vector3(h.size.x, 0.08, 0.08), STAAL])
+		for i in 17:
+			d.append([Vector3(h.position.x + 0.05 + i * (h.size.x - 0.1) / 16.0, 0.52, y), Vector3(0.07, 1.05, 0.07), STAAL])
+	for x: float in [h.position.x + 0.15, h.end.x - 0.15]:
+		d.append([Vector3(x, 1.05, h.get_center().y), Vector3(0.08, 0.08, h.size.y), STAAL])
+		for i in 13:
+			d.append([Vector3(x, 0.52, h.position.y + 0.15 + i * (h.size.y - 0.3) / 12.0), Vector3(0.07, 1.05, 0.07), STAAL])
+	d.append([Vector3(top.x, 0.6, h.end.y - 0.1), Vector3(3.0, 1.1, 0.14), Kermis.GEEL])
+	# De achterwand: in het midden het hoogst.
+	for i in 9:
+		var x := (i - 4) * 2.0
+		var hoog := 9.0 - absf(i - 4) * 0.9
+		d.append([Vector3(top.x + x, hoog * 0.5, -9.8), Vector3(2.0, hoog, 0.7), paars if i % 2 else donker])
+		for k in 3:
+			lampen.append(Vector3(top.x + x - 0.66 + k * 0.66, hoog, -9.4))
+	d.append([Vector3(top.x, 4.5, -9.4), Vector3(15.0, 3.2, 0.2), Color(0.08, 0.05, 0.14)])
+	for i in 21:
+		for y: float in [2.9, 6.1]:
+			lampen.append(Vector3(top.x - 7.5 + i * 0.75, y, -9.25))
+	add_child(_mesh(blokken(d), verf()))
+	_knipperlampen(self, lampen)
+	_label("SHOW TIME", Vector3(top.x, 4.5, -9.25), 2.7, Kermis.GEEL)
+	# De slinger.
+	d = [[Vector3(0, -Kermis.SHOW_ARM * 0.5, 0), Vector3(1.0, Kermis.SHOW_ARM, 1.0), Kermis.WIT], [Vector3.ZERO, Vector3(1.7, 1.7, 1.7), paars],
+		[Vector3(0, 2.2, 0), Vector3(0.9, 3.2, 0.9), Kermis.WIT], [Vector3(0, 3.9, 0), Vector3(2.4, 1.2, 2.0), donker]]
+	lampen = []
+	for i in 12:
+		for z: float in [-0.55, 0.55]:
+			lampen.append(Vector3(0, -1.5 - i * 0.9, z))
+	_slinger.position = top
+	_slinger.add_child(_mesh(blokken(d), verf()))
+	_knipperlampen(_slinger, lampen)
+	# De schijf.
+	d = [[Vector3(0, 0.1, 0), Vector3(2.4, 0.9, 2.4), Kermis.GEEL], [Vector3(0, 0.1, 0), Vector3(2.4, 0.88, 2.4), Kermis.GEEL, Vector3(0, PI * 0.25, 0)]]
+	lampen = []
+	for g in 6:
+		var b := Basis(Vector3.UP, g * TAU / 6.0)
+		var a := Vector3(0, g * TAU / 6.0, 0)
+		var kleur := Kermis.KLEUREN[g]
+		d.append([b * Vector3(1.9, 0.15, 0), Vector3(2.4, 0.4, 0.5), kleur, a])
+		d.append([b * Vector3(2.9, -0.75, 0), Vector3(0.3, 2.2, 2.6), kleur, a])
+		d.append([b * Vector3(3.3, -1.78, 0), Vector3(0.8, 0.16, 2.9), donker, a])
+		for i in 5:
+			lampen.append(b * Vector3(2.9, 0.42, -1.1 + i * 0.55))
+	for i in Kermis.STOELEN:
+		var a := Kermis.stoel_hoek(i)
+		var t := Transform3D(Basis(Vector3.UP, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(Kermis.SHOW_STRAAL, -1.7, 0))
+		var e := Vector3(0, a, 0)
+		for k: float in [-0.14, 0.14]:                         # de beugel
+			d.append([t * Vector3(0.24, 0.42, k), Vector3(0.09, 0.75, 0.07), Kermis.GEEL, e])
+		if i == spel.attracties.stoel:                         # vrij voor de speler
+			continue
+		d.append([t * Vector3(0, 0.32, 0), Vector3(0.24, 0.6, 0.4), Voetganger.SHIRTS[(i * 5) % Voetganger.SHIRTS.size()], e])
+		d.append([t * Vector3(0, 0.78, 0), Vector3(0.25, 0.27, 0.25), Color(1.0, 0.8, 0.66).darkened((i % 4) * 0.13), e])
+		d.append([t * Vector3(-0.02, 0.95, 0), Vector3(0.29, 0.12, 0.29), [Color(0.25, 0.18, 0.12), Color(0.85, 0.65, 0.25), Color(0.6, 0.25, 0.1)][i % 3], e])
+		for k: float in [-0.1, 0.1]:                           # benen bungelen naar beneden
+			d.append([t * Vector3(0.24, 0.02, k), Vector3(0.4, 0.14, 0.14), Color(0.2, 0.25, 0.45), e])
+			d.append([t * Vector3(0.42, -0.25, k), Vector3(0.13, 0.5, 0.13), Color(0.2, 0.25, 0.45), e])
+	_schijf.position.y = -Kermis.SHOW_ARM
+	_schijf.add_child(_mesh(blokken(d), verf()))
+	_knipperlampen(_schijf, lampen)
+	_slinger.add_child(_schijf)
+	add_child(_slinger)
 
 
 ## Een bakje, met de vloer op 0 en de haak op HANGT. Wit wordt de kleur van dit bakje.

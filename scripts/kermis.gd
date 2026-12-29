@@ -8,6 +8,7 @@ const MIDDEN := Vector2(1103.2, 768.5)
 const HOEK := -0.0767
 const VLOER := 9.7
 const TERREIN := Rect2(-31.0, -23.0, 62.0, 46.0)     ## hier is de grond vlak en groeit niets
+const VELD := Rect2(-67.0, -13.0, 36.5, 27.0)         ## en ernaast het veld van de Show Time
 const PAD := Rect2(-4.0, 22.5, 8.0, 10.0)            ## van de weg naar de poort
 const POORT := 21.0                                  ## y van de boog met KERMIS erop
 
@@ -25,6 +26,14 @@ const SCHIET := Rect2(-30.0, 5.0, 4.0, 10.0)         ## de schiettent, open naar
 const SCHIET_IN := Vector2(-24.8, 10.0)
 const SPIN := Rect2(24.0, 5.0, 4.0, 6.0)             ## suikerspin, open naar -x
 const SPIN_IN := Vector2(22.8, 8.0)
+
+const SHOW := Vector2(-49.0, -1.0)                   ## de Show Time: een slinger met een draaiende schijf
+const SHOW_AS := 16.5                                ## zo hoog zit de as
+const SHOW_ARM := 13.0                               ## van de as tot de schijf
+const SHOW_STRAAL := 3.4                             ## van het midden van de schijf tot de stoelen
+const SHOW_HEK := Rect2(-57.0, -7.5, 16.0, 13.0)
+const SHOW_IN := Vector2(-49.0, 7.4)
+const STOELEN := 24                                  ## zes groepjes van vier
 
 const TAFELS: Array[Vector2] = [Vector2(12, 12), Vector2(-10, 9), Vector2(8, 5)]
 
@@ -55,6 +64,10 @@ static func muren() -> Array:
 		[Rect2(b.end.x, b.position.y, 0.4, b.size.y), 0.0, 0.7]]
 	for v in voeten():
 		uit.append([Rect2(v - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), 0.0, 3.0])
+	var s := SHOW_HEK
+	uit.append_array([[Rect2(s.position, Vector2(s.size.x, 0.3)), 0.0, 1.1], [Rect2(s.position.x, s.end.y - 0.3, s.size.x, 0.3), 0.0, 1.1],
+		[Rect2(s.position, Vector2(0.3, s.size.y)), 0.0, 1.1], [Rect2(s.end.x - 0.3, s.position.y, 0.3, s.size.y), 0.0, 1.1],
+		[Rect2(SHOW.x - 9.0, -10.2, 18.0, 0.8), 0.0, 9.0]])
 	for t in TAFELS:
 		uit.append([Rect2(t - Vector2(0.6, 0.6), Vector2(1.2, 1.2)), 0.0, 0.8])
 	for x: float in [-5.0, 5.0]:
@@ -76,17 +89,18 @@ static func eigen(p: Vector2) -> Vector2:
 
 
 static func op_terrein(p: Vector2, marge := 0.0) -> bool:
-	if p.distance_squared_to(MIDDEN) > 3600.0:
+	if p.distance_squared_to(MIDDEN) > 7000.0:
 		return false
 	var q := eigen(p)
-	return TERREIN.grow(marge).has_point(q) or PAD.grow(marge).has_point(q)
+	return TERREIN.grow(marge).has_point(q) or VELD.grow(marge).has_point(q) or PAD.grow(marge).has_point(q)
 
 
 ## De grond is vlak en loopt eromheen vloeiend over in het landschap (vanuit Terrein.bereken).
 static func vlak(p: Vector2, h: float) -> float:
-	if p.distance_squared_to(MIDDEN) > 3600.0:
+	if p.distance_squared_to(MIDDEN) > 7000.0:
 		return h
-	return lerpf(VLOER, h, smoothstep(0.0, 9.0, Vliegveld.buiten(TERREIN, eigen(p))))
+	var q := eigen(p)
+	return lerpf(VLOER, h, smoothstep(0.0, 9.0, minf(Vliegveld.buiten(TERREIN, q), Vliegveld.buiten(VELD, q))))
 
 
 ## Waar een bakje nu hangt: (x, y in eigen meters, hoogte van zijn vloer boven de grond). hoek 0 = onderaan.
@@ -94,9 +108,20 @@ static func bakje(hoek: float) -> Vector3:
 	return Vector3(RAD.x + sin(hoek) * RAD_STRAAL, RAD.y, RAD_AS - cos(hoek) * RAD_STRAAL - HANGT)
 
 
+## Een stoel van de Show Time in eigen meters (x, hoogte boven de grond, y). Je kijkt naar buiten (+x van de stoel).
+static func stoel(slinger: float, draai: float, i: int) -> Transform3D:
+	var schijf := Transform3D(Basis(Vector3.BACK, slinger), Vector3(SHOW.x, SHOW_AS, SHOW.y)) * Transform3D(Basis(Vector3.UP, draai), Vector3(0, -SHOW_ARM, 0))
+	return schijf * Transform3D(Basis(Vector3.UP, stoel_hoek(i)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(SHOW_STRAAL, -1.7, 0))
+
+
+static func stoel_hoek(i: int) -> float:
+	return (i / 4) * TAU / 6.0 + (i % 4 - 1.5) * 0.225
+
+
 ## Tegels en strepen, zoals Vliegveld.vlakken(): [Rect2, kleur, laag].
 static func vlakken() -> Array:
-	var uit := [[TERREIN.grow(-1.0), TEGELS, 0], [BAAN, BAANVLOER, 1]]
+	var uit := [[TERREIN.grow(-1.0), TEGELS, 0], [BAAN, BAANVLOER, 1],
+		[Rect2(VELD.position + Vector2.ONE, VELD.size - Vector2(0.5, 2.0)), TEGELS, 0], [SHOW_HEK, BAANVLOER, 1], [Rect2(SHOW_IN - Vector2(3.0, 1.0), Vector2(6.0, 2.0)), GEEL, 1]]
 	for i in 11:                                             # een gestreepte loper van de poort naar het midden
 		uit.append([Rect2(-2.0, 0.0 + i * 2.0, 4.0, 1.0), ROOD if i % 2 else WIT, 1])
 	uit.append([Rect2(RAD_IN - Vector2(3.0, 1.0), Vector2(6.0, 2.0)), GEEL, 1])

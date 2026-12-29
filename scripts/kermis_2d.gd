@@ -40,6 +40,9 @@ func _draw() -> void:
 	_vlak(self, Kermis.BAAN, Kermis.BAANVLOER)
 	for v in Kermis.voeten():
 		_vlak(self, Rect2(v - Vector2(0.8, 0.8), Vector2(1.6, 1.6)), Color(0.55, 0.56, 0.58))
+	draw_rect(Rect2(Kermis.SHOW_HEK.position * PX, Kermis.SHOW_HEK.size * PX), Color(0.86, 0.88, 0.92), false, 2.0)
+	_vlak(self, Rect2(Kermis.SHOW.x - 9.0, -10.2, 18.0, 0.8), Color(0.4, 0.12, 0.62))
+	_naam("SHOW TIME", Kermis.SHOW + Vector2(0, -9.8), 18, Color(0.5, 0.1, 0.25))
 	_naam("BOTSAUTO'S", Vector2(17, -2.4), 16, Color(0.5, 0.1, 0.25))
 	_naam("REUZENRAD", Vector2(-14, -4.0), 16, Color(0.5, 0.1, 0.25))
 
@@ -97,8 +100,50 @@ func _teken_boven() -> void:
 		_boven.draw_string_outline(ThemeDB.fallback_font, Vector2(-60, 6), t[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 5, Color(0.3, 0.05, 0.1))
 		_boven.draw_string(ThemeDB.fallback_font, Vector2(-60, 6), t[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Kermis.GEEL)
 	_boven.draw_set_transform(Vector2.ZERO)
+	_teken_show()
 	for t in Kermis.TAFELS:                        # parasols
 		_vlak(_boven, Rect2(t - Vector2(1.2, 1.2), Vector2(2.4, 2.4)), Kermis.ROOD)
 		_vlak(_boven, Rect2(t - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Kermis.GEEL)
 	_vlak(_boven, Rect2(-5.7, Kermis.POORT - 0.5, 11.4, 1.0), Color(0.55, 0.1, 0.3))
 	_boven.draw_string(ThemeDB.fallback_font, Vector2(-57, Kermis.POORT * PX + 5), "KERMIS", HORIZONTAL_ALIGNMENT_CENTER, 114, 13, Kermis.GEEL)
+
+
+## De Show Time van bovenaf: de schijf schuift heen en weer, wordt groter als hij hoog is en plat als hij schuin hangt.
+func _teken_show() -> void:
+	var s := spel.attracties
+	var as_ := Kermis.SHOW * PX
+	var hoek := s.slinger()
+	for z: float in [-52.0, 52.0]:
+		_boven.draw_line(as_ + Vector2(-68, z * 1.1), as_ + Vector2(68, z * 1.1), Color(0.4, 0.12, 0.62), 7.0)
+	var stoelen := []
+	for i in Kermis.STOELEN:
+		var t := Kermis.stoel(hoek, s.schijf(), i)
+		stoelen.append([t.origin, i])
+	stoelen.sort_custom(func(a, b): return a[0].y < b[0].y)
+	var m := as_ + Vector2(sin(hoek) * Kermis.SHOW_ARM * PX, 0)
+	var arm := func(): _boven.draw_line(as_, m, Kermis.WIT, 9.0)
+	if absf(hoek) < PI * 0.5:                      # de arm hangt boven de schijf
+		_teken_stoelen(stoelen, m)
+		arm.call()
+	else:
+		arm.call()
+		_teken_stoelen(stoelen, m)
+	_boven.draw_line(as_ + Vector2(0, -56), as_ + Vector2(0, 56), Color(0.86, 0.88, 0.92), 6.0)
+	_boven.draw_rect(Rect2(as_ - Vector2(9, 9), Vector2(18, 18)), Color(0.4, 0.12, 0.62))
+
+
+func _teken_stoelen(stoelen: Array, m: Vector2) -> void:
+	var s := spel.attracties
+	for q: Array in stoelen:
+		var p := Vector2(q[0].x, q[0].z) * PX
+		var k: float = 1.0 + q[0].y * 0.02
+		var i: int = q[1]
+		_boven.draw_line(m, p, Kermis.KLEUREN[i / 4], 3.0)
+		_boven.draw_rect(Rect2(p - Vector2(3.6, 3.6) * k, Vector2(7.2, 7.2) * k), Kermis.KLEUREN[i / 4])
+		var ik := i == s.stoel
+		if not ik or s.rit == Attracties.Rit.SHOW:
+			_boven.draw_circle(p, 2.6 * k, spel.speler.shirt if ik else Voetganger.SHIRTS[(i * 5) % Voetganger.SHIRTS.size()])
+			_boven.draw_circle(p, 1.7 * k, spel.speler.haar if ik else Color(0.25, 0.18, 0.12))
+		if ik and s.rit == Attracties.Rit.SHOW:
+			_boven.draw_arc(p, 7.0 * k, 0, TAU, 20, Color.WHITE, 1.5)
+	_boven.draw_circle(m, 12.0, Kermis.GEEL)

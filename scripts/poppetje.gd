@@ -18,6 +18,8 @@ var rolt := false               ## uit een rijdende auto gesprongen: koprollen o
 var rol_v := Vector2.ZERO       ## zo hard en die kant op (m/s)
 var rol_hoek := 0.0             ## 0 .. TAU = een hele koprol
 var geboeid := false            ## handboeien om: armen op zijn rug (Arrestatie)
+var in_stoel := false           ## hangt in de Show Time: dan geldt `stoel` (3D) in plaats van pos en hoek
+var stoel := Transform3D()
 var stuurt := false             ## zit achter het stuur van een botsauto
 var draagt := 0                 ## een doos voor zijn buik (Bezorgdienst): 1 = gewoon, 2 = te zwaar om te rennen
 var glijdt := false             ## langs de paal van de kazerne

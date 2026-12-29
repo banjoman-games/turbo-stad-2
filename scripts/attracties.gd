@@ -4,12 +4,19 @@ extends RefCounted
 ## daarvan is Schiettent) en suikerspin eten. Waar alles staat: Kermis. In een attractie telt de speler als reiziger
 ## (Spel.reist()): hij loopt niet zelf, `tik()` zet hem op zijn plek.
 
-enum Rit {NIETS, RAD, BOTS}
+enum Rit {NIETS, RAD, BOTS, SHOW}
 
 const PRIJS_RAD := 5
 const PRIJS_BOTS := 5
 const PRIJS_SCHIET := 10
 const PRIJS_SPIN := 3
+const PRIJS_SHOW := 8
+const SHOW_TIJD := 54.0              ## zo lang duurt een rit van de Show Time
+const SHOW_SLAGEN := 6               ## zo vaak slingert hij heen en weer
+const SHOW_HOOG := 1.95              ## zo ver slingert hij uit (rad): 112 graden
+const SHOW_RONDES := 11              ## zo vaak draait de schijf rond
+const SHOW_RUST := 25.0              ## zoveel tijd tussen twee ritten
+const DUIZELIG := 7.0
 const DRAAI := 0.19                  ## zo snel draait het reuzenrad (rad/s)
 const RONDES := 2
 const BOTS_TIJD := 60.0
@@ -25,16 +32,22 @@ const ZIET := 60.0
 
 const BOVEN := ["Vanaf hier zie je Shitea. Een bord zegt: verdwaald? Volg de pijl. Welke pijl?", "Iemand beneden zwaait. Of hij wordt aangevallen door een meeuw", "De haven! De vulkaan! En je eigen auto. Fout geparkeerd",
 	"Het rad piept een beetje. Dat hoort zo, zegt Wielemien. Ze keek er wel raar bij"]
+## Tijdens een rit van de Show Time: [seconde, wat Showmaster Sjors roept]
+const SHOW_PRAAT := [[3.0, "Showmaster Sjors: \"Dames en heren... IT'S SHOW TIME!\""], [15.0, "Showmaster Sjors: \"Willen jullie HOGER? Ik hoor NEE, dus JA!\""],
+	[26.0, "Er vliegt een schoen voorbij. Hij is niet van jou. Hoop je"], [36.0, "Showmaster Sjors: \"Niet naar beneden kijken! Beneden is nu trouwens boven\""],
+	[47.0, "Je maag komt ook weer terug. Hij was even achtergebleven"]]
 const SPINNEN := ["Je plakt nu aan alles vast. Zelfs aan je eigen neus", "Roze, zoet en groter dan je hoofd", "Een wesp kijkt jaloers toe"]
 ## [eigen plek, kijkrichting, shirt, wat hij zegt]: de bazen van de attracties
 const BAZEN := [
 	[Vector2(-10.4, -6.0), 1.2, Color(0.85, 0.2, 0.25), ["Instappen! Het rad gaat rond! Dat doen raden!", "Ik ben Wielemien. Boven niet wiebelen!", "Gisteren stapte er iemand halverwege uit. Eén keer."]],
 	[Vector2(20.4, -2.0), 1.6, Color(0.15, 0.4, 0.85), ["Botsen mag! Alleen hier, hè?", "Rijbewijs? Haha! Nee joh!", "Ik ben Bonkie Bots. Mijn nek zit scheef."]],
 	[Vector2(-24.6, 14.6), 0.4, Color(0.95, 0.7, 0.1), ["Schiet de eendjes om! Ze zijn van blik!", "Iedereen wint! Behalve de meesten.", "Ik ben Kurk Kees. Die ene eend lacht jou uit."]],
-	[Vector2(22.6, 5.6), 2.6, Color(0.98, 0.5, 0.75), ["Suikerspin! Bijna zonder spin!", "Zoet Zoetje, aangenaam. Geen hand geven, ik plak."]]]
+	[Vector2(22.6, 5.6), 2.6, Color(0.98, 0.5, 0.75), ["Suikerspin! Bijna zonder spin!", "Zoet Zoetje, aangenaam. Geen hand geven, ik plak."]],
+	[Vector2(-44.8, 7.4), 1.4, Color(0.5, 0.2, 0.75), ["IT'S SHOW TIME! Wie durft?", "Leg je kunstgebit maar in dit bakje.", "Ik ben Showmaster Sjors. Zelf ga ik er niet in, hoor!", "Vijfentwintig meter hoog. Je oma was er gisteren vier keer in."]]]
 ## Bezoekers: [eigen plek, kijkrichting]
 const BEZOEKERS := [[Vector2(-3.0, 4.0), -2.2], [Vector2(-4.0, 3.2), 0.7], [Vector2(8.0, -2.2), -1.5], [Vector2(11.0, -2.4), -1.7], [Vector2(-19.0, -5.0), -1.2],
 	[Vector2(-24.0, 6.0), 3.1], [Vector2(14.0, 9.0), 0.0], [Vector2(15.2, 9.2), 3.1], [Vector2(6.0, 14.0), -1.9], [Vector2(-8.0, 13.0), -2.5]]
+const KIJKERS := [[Vector2(-54.0, 8.6), -1.2], [Vector2(-38.5, 6.0), -2.6], [Vector2(-39.4, 7.4), -2.4]]       ## bij de Show Time
 const KREETJES := ["Kijk mama, zonder handen!", "Ik ben nog duizelig.", "Nog één keertje!", "Mijn oliebol is gevallen...", "Hoger! Hoger!"]
 const KNUFFELS := ["Eend Eduard", "Kameel Kamiel", "Frikandel Frits", "Inspecteur Beer", "De Sok van Oma", "Gouden Gans Greet"]
 const PRIJSJE := 8                   ## zoveel eenden voor een knuffel
@@ -60,6 +73,10 @@ var tijd := 0.0
 var schiet_record := 0               ## bewaard
 var bots_record := 0                 ## bewaard
 var knuffels: Array = []             ## gewonnen (bewaard)
+var show := -SHOW_RUST               ## zoveel seconden is de Show Time bezig; onder nul staat hij stil
+var stoel := 5                       ## jouw plek in de Show Time
+var duizelig := 0.0
+var _spin_op := -1000.0              ## toen at je een suikerspin
 var _gedraaid := 0.0
 var _wil_uit := false
 var _laatst := Vector2.INF           ## hier hebben wij de speler neergezet
@@ -95,7 +112,8 @@ func bewaar() -> Dictionary:
 
 
 func begin(d: Dictionary) -> void:
-	rit = Rit.NIETS
+	_los()
+	duizelig = 0.0
 	schiet_record = int(d.get("schiet", 0))
 	bots_record = int(d.get("bots", 0))
 	knuffels = d.get("knuffels", []).duplicate()
@@ -103,14 +121,14 @@ func begin(d: Dictionary) -> void:
 
 # ---------------------------------------------------------------- de knop E
 
-## Waar sta je bij? 0 = niets, 1 = rad, 2 = botsauto's, 3 = schiettent, 4 = suikerspin.
+## Waar sta je bij? 0 = niets, 1 = rad, 2 = botsauto's, 3 = schiettent, 4 = suikerspin, 5 = Show Time.
 func bij() -> int:
 	var s := _spel.speler
-	if not _spel.te_voet or _spel.reist() or s.in_lucht or absf(s.hoogte - Kermis.VLOER) > 1.0 or s.pos.distance_squared_to(Kermis.MIDDEN) > 1600.0:
+	if not _spel.te_voet or _spel.reist() or s.in_lucht or absf(s.hoogte - Kermis.VLOER) > 1.0 or s.pos.distance_squared_to(Kermis.MIDDEN) > 4900.0:
 		return 0
 	var q := Kermis.eigen(s.pos)
-	var plekken := [Kermis.RAD_IN, Kermis.BAAN_IN, Kermis.SCHIET_IN, Kermis.SPIN_IN]
-	for i in 4:
+	var plekken := [Kermis.RAD_IN, Kermis.BAAN_IN, Kermis.SCHIET_IN, Kermis.SPIN_IN, Kermis.SHOW_IN]
+	for i in 5:
 		if q.distance_to(plekken[i]) < BIJ:
 			return i + 1
 	return 0
@@ -122,6 +140,8 @@ func hint() -> String:
 			return "Je stapt zo uit" if _wil_uit else "Reuzenrad   %d m hoog   E = uitstappen" % roundi(_spel.speler.hoogte - Kermis.VLOER)
 		Rit.BOTS:
 			return "Botsauto's   %d keer raak   nog %d s   (E = stoppen)" % [raak, ceili(tijd)]
+		Rit.SHOW:
+			return "Show Time   %d m hoog" % roundi(_spel.speler.hoogte - Kermis.VLOER)
 	match bij():
 		1:
 			return "E = in het reuzenrad (%s)" % Winkels.euro(PRIJS_RAD)
@@ -131,6 +151,8 @@ func hint() -> String:
 			return "E = eendjes schieten (%s)" % Winkels.euro(PRIJS_SCHIET)
 		4:
 			return "E = suikerspin eten (%s)" % Winkels.euro(PRIJS_SPIN)
+		5:
+			return "E = in de Show Time (%s)" % Winkels.euro(PRIJS_SHOW) if show < 0.0 else "Show Time: de volgende rit is over %d s" % ceili(SHOW_TIJD - show)
 	return ""
 
 
@@ -145,13 +167,20 @@ func doe() -> bool:
 	if rit == Rit.BOTS:
 		_klaar_met_botsen()
 		return true
+	if rit == Rit.SHOW:
+		if show < SHOW_TIJD - 6.0:
+			_spel.melding.emit("De beugel zit vast. Gelukkig maar")
+		return true
 	var waar := bij()
 	if waar == 0:
 		return false
+	if waar == 5 and show >= 0.0:
+		_spel.melding.emit("Showmaster Sjors: \"Eerst deze gillers eruit! Nog even geduld\"")
+		return true
 	if _spel.politie.sterren() > 0:
 		_spel.melding.emit("\"Eerst die agenten kwijtraken! Dit is een nette kermis\"")
 		return true
-	if not _spel.betaal([PRIJS_RAD, PRIJS_BOTS, PRIJS_SCHIET, PRIJS_SPIN][waar - 1]):
+	if not _spel.betaal([PRIJS_RAD, PRIJS_BOTS, PRIJS_SCHIET, PRIJS_SPIN, PRIJS_SHOW][waar - 1]):
 		_spel.melding.emit("Je hebt niet genoeg geld. Zelfs niet voor een halve")
 		return true
 	match waar:
@@ -162,9 +191,16 @@ func doe() -> bool:
 		3:
 			schieten.emit()
 		4:
+			_spin_op = _spel.speeltijd
 			_spel.gezond.leven = minf(Gezondheid.MAX, _spel.gezond.leven + 40.0)
 			_spel.geluid.emit("geld", _spel.speler.pos, 0.6)
 			_spel.melding.emit("Mmm! " + SPINNEN[_rng.randi() % SPINNEN.size()])
+		5:
+			rit = Rit.SHOW
+			show = -3.0
+			_ga_zitten()
+			_zet_stoel()
+			_spel.melding.emit("KLIK! De beugel zit dicht. Nu kun je niet meer terug")
 	return true
 
 
@@ -175,6 +211,7 @@ func tik(dt: float) -> void:
 	var ver := _spel.speler_pos().distance_to(Kermis.MIDDEN)
 	if rit != Rit.NIETS and (not _spel.te_voet or _spel.binnen.kamer or _spel.speler.pos.distance_to(_laatst) > 0.5):
 		_los()                                     # iemand heeft de speler ergens anders neergezet (gewisseld, geladen)
+	_tik_show(dt)
 	_tik_mensen(dt, ver)
 	if ver < 130.0:
 		_tik_autos(dt)
@@ -210,6 +247,52 @@ func _zet(p: Vector2, h: float, hoek: float) -> void:
 	_laatst = s.pos
 
 
+## De Show Time gaat ook zonder jou, behalve als je bij de ingang staat: dan wacht hij op jou.
+func _tik_show(dt: float) -> void:
+	var was := show
+	show += dt
+	if rit == Rit.NIETS and was < 0.0 and bij() == 5:
+		show = minf(show, -3.0)
+	if show >= SHOW_TIJD:
+		show = -SHOW_RUST
+		if rit == Rit.SHOW:
+			_stap_uit(Kermis.SHOW_IN)
+			duizelig = DUIZELIG
+			_spel.melding.emit("Je suikerspin wil er weer uit. Slikken!" if _spel.speeltijd - _spin_op < 120.0 else "Je bent er weer uit. Waarom beweegt de grond?")
+	if rit == Rit.SHOW:
+		for p: Array in SHOW_PRAAT:
+			if was < p[0] and show >= p[0]:
+				_spel.melding.emit(p[1])
+		if show > 9.0 and show < SHOW_TIJD - 9.0 and signf(slinger(was)) != signf(slinger(show)):
+			botste.emit(5.0)                       # met een vaart onderlangs
+		_zet_stoel()
+	if duizelig > 0.0:                             # je loopt even niet rechtuit
+		duizelig -= dt
+		if _spel.te_voet and not _spel.reist() and absf(_spel.speler.snelheid) > 0.3:
+			_spel.speler.hoek += sin(duizelig * 2.6) * minf(1.0, duizelig * 0.4) * 1.5 * dt
+
+
+## Hoe ver hangt de slinger opzij? Eerst steeds hoger, aan het eind weer rustig.
+func slinger(t := show) -> float:
+	if t <= 0.0:
+		return 0.0
+	var u := t / SHOW_TIJD
+	return sin(u * TAU * SHOW_SLAGEN) * SHOW_HOOG * smoothstep(0.0, 0.4, u) * (1.0 - smoothstep(0.65, 1.0, u))
+
+
+## De stand van de schijf. Hij stopt precies zoals hij begon.
+func schijf() -> float:
+	return TAU * SHOW_RONDES * smoothstep(0.0, 1.0, show / SHOW_TIJD) if show > 0.0 else 0.0
+
+
+func _zet_stoel() -> void:
+	var t := Kermis.stoel(slinger(), schijf(), stoel)
+	_zet(Vector2(t.origin.x, t.origin.z), Kermis.VLOER + t.origin.y, Kermis.HOEK - PI * 0.5)      # de camera kijkt steeds dezelfde kant op
+	var s := _spel.speler
+	s.stoel = Transform3D(Basis(Vector3.UP, -Kermis.HOEK), Vector3(Kermis.MIDDEN.x, Kermis.VLOER, Kermis.MIDDEN.y)) * t
+	s.in_stoel = true
+
+
 func _begin_rad() -> void:
 	rit = Rit.RAD
 	bakje = _onderste()
@@ -240,6 +323,7 @@ func _los() -> void:
 	rit = Rit.NIETS
 	_spel.speler.zit = false
 	_spel.speler.stuurt = false
+	_spel.speler.in_stoel = false
 
 
 func _stap_uit(p: Vector2) -> void:
@@ -372,10 +456,12 @@ func schiet_klaar(eenden: int) -> String:
 func _tik_mensen(dt: float, ver: float) -> void:
 	var vg := _spel.voetgangers
 	if not _er_zijn:
-		if ver < minf(ZIET, vg.afstand) and _spel.terrein.is_klaar(Kermis.MIDDEN) and _spel.terrein.is_klaar(Kermis.plek(Kermis.TERREIN.position)):
+		if ver < minf(ZIET, vg.afstand) and _spel.terrein.is_klaar(Kermis.MIDDEN) and _spel.terrein.is_klaar(Kermis.plek(Kermis.TERREIN.position)) and _spel.terrein.is_klaar(Kermis.plek(Kermis.SHOW_IN)):
 			_er_zijn = true
 			for b in BAZEN:
 				_mensen.append(_maak(b[0], b[1], b[2]))
+			for k in KIJKERS:
+				_mensen.append(_maak(k[0], k[1], Voetganger.SHIRTS[_rng.randi() % Voetganger.SHIRTS.size()]))
 			for i in mini(BEZOEKERS.size(), roundi(vg.maximaal * 0.3 * _spel.klimaat.mensen_factor()) + 2):
 				_mensen.append(_maak(BEZOEKERS[i][0], BEZOEKERS[i][1], Voetganger.SHIRTS[i % Voetganger.SHIRTS.size()]))
 		return

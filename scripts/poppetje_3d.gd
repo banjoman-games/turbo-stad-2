@@ -140,6 +140,10 @@ func _process(dt: float) -> void:
 	_rol = 1.0 if pop.rolt else move_toward(_rol, 0.0, dt * 4.0)
 	if _rol > 0.0:
 		_rol_op()
+	if pop.in_stoel:
+		transform = pop.stoel * Transform3D(Basis.IDENTITY, Vector3(0, -0.81, 0))
+		_ellebogen[0].rotation.z = 0.2
+		_ellebogen[1].rotation.z = 0.2
 	if pop.slaapt:
 		rotation.z = PI * 0.5
 	elif _plat > 0.0:

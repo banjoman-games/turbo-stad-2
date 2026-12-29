@@ -336,8 +336,8 @@ func _process(dt: float) -> void:
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
 	var zweeft := spel.te_voet and spel.speler.parachute
 	var rit := spel.attracties.rit
-	var normaal := 9.0 if rit == Attracties.Rit.RAD else 6.0 if rit == Attracties.Rit.BOTS else 20.0 if spel.trein else 15.0 if spel.bus or spel.meerit else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
-	var omhoog := 3.0 if rit == Attracties.Rit.RAD else 3.4 if rit == Attracties.Rit.BOTS else 7.0 if spel.trein else 6.5 if spel.bus or spel.meerit else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	var normaal := 13.0 if rit == Attracties.Rit.SHOW else 9.0 if rit == Attracties.Rit.RAD else 6.0 if rit == Attracties.Rit.BOTS else 20.0 if spel.trein else 15.0 if spel.bus or spel.meerit else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
+	var omhoog := 2.0 if rit == Attracties.Rit.SHOW else 3.0 if rit == Attracties.Rit.RAD else 3.4 if rit == Attracties.Rit.BOTS else 7.0 if spel.trein else 6.5 if spel.bus or spel.meerit else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
 	var kijk_hoogte := 1.4 if spel.te_voet else 1.0
 	_ver = lerpf(_ver, 1.0 if spel.magneet.kraan.hangt else 0.0, minf(1.0, dt * 1.5))      # een trein is lang
 	normaal += _ver * 20.0
