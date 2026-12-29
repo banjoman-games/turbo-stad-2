@@ -46,7 +46,7 @@ func mag_branden(a: Auto) -> bool:
 		return false
 	if _spel.missies.wagen and _spel.missies.wagen.auto == a:
 		return false
-	return a.pos.distance_to(_spel.taxidienst.baas.plek[0]) > 3.0
+	return a.pos.distance_to(_spel.taxidienst.baas.plek[0]) > 3.0 and a.pos.distance_to(_spel.bezorgdienst.baas.plek[0]) > 3.0
 
 
 func steek_aan(a: Auto) -> void:

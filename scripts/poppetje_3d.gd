@@ -132,6 +132,10 @@ func _process(dt: float) -> void:
 			_knieen[i].rotation.z = -1.5
 			_armen[i].rotation.z = 0.75
 			_ellebogen[i].rotation.z = 1.2 + 0.25 * sin(Time.get_ticks_msec() * 0.008 + i * PI)     # happen
+	if pop.draagt > 0 and not pop.rolt:            # armen om de doos
+		for i in 2:
+			_armen[i].rotation.z = 0.75
+			_ellebogen[i].rotation.z = 0.85
 	_boeien()
 	_rol = 1.0 if pop.rolt else move_toward(_rol, 0.0, dt * 4.0)
 	if _rol > 0.0:

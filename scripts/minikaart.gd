@@ -108,9 +108,9 @@ func _teken() -> void:
 			teken_letter(_tekens, _plek(spel.gezond.ziekenhuis_pos, true), "Z", Color(0.8, 0.1, 0.15))
 		if Kazerne.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Kazerne.MIDDEN, true), "K", Color(0.75, 0.25, 0.05))
-		for b in [[spel.vuilnisdienst.baas, "F", GroteKaart.FRED], [spel.taxidienst.baas, "X", GroteKaart.TAXI], [spel.havendienst.baas, "M", GroteKaart.HAVEN]]:
+		for b in [[spel.vuilnisdienst.baas, "F", GroteKaart.FRED], [spel.taxidienst.baas, "X", GroteKaart.TAXI], [spel.havendienst.baas, "M", GroteKaart.HAVEN], [spel.bezorgdienst.baas, "J", GroteKaart.JAN]]:
 			if b[0].plek[0].distance_to(spel.speler_pos()) < 400.0:
-				teken_letter(_tekens, _plek(b[0].plek[0], true), b[1], b[2])
+				teken_letter(_tekens, _plek(b[0].plek[0], true) + (Vector2(0, 14) if b[1] == "J" else Vector2.ZERO), b[1], b[2])      # J: naast de Å van Shitea
 	for b in spel.bureaus.lijst:
 		if b.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:
 			teken_letter(_tekens, _plek(b.pos), "B", Color(0.15, 0.3, 0.8))

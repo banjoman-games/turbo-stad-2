@@ -231,6 +231,8 @@ func _process(dt: float) -> void:
 			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (%s)" % Winkels.euro(spel.gevangenis.borg())
 		elif spel.hulp.dienst.hint() != "":
 			tekst = spel.hulp.dienst.hint()
+		elif spel.bezorgdienst.hint() != "":
+			tekst = spel.bezorgdienst.hint()
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]
@@ -258,6 +260,8 @@ func _process(dt: float) -> void:
 			tekst = "E = taxidienst rijden"
 		elif spel.havendienst.baas.naast():
 			tekst = "E = havendienst vliegen"
+		elif spel.bezorgdienst.baas.naast():
+			tekst = "E = meubels bezorgen"
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
 		elif spel.gebouwen.klimbaar(spel.speler.pos + spel.speler.vooruit() * 1.2, spel.speler.hoogte):

@@ -18,6 +18,7 @@ var rolt := false               ## uit een rijdende auto gesprongen: koprollen o
 var rol_v := Vector2.ZERO       ## zo hard en die kant op (m/s)
 var rol_hoek := 0.0             ## 0 .. TAU = een hele koprol
 var geboeid := false            ## handboeien om: armen op zijn rug (Arrestatie)
+var draagt := 0                 ## een doos voor zijn buik (Bezorgdienst): 1 = gewoon, 2 = te zwaar om te rennen
 var glijdt := false             ## langs de paal van de kazerne
 var hoek := 0.0
 var snelheid := 0.0             ## m/s in de kijkrichting (negatief = achteruit)
@@ -75,7 +76,7 @@ func vooruit() -> Vector2:
 ## 3D: de camera hangt achter je. Links/rechts draait, vooruit/achteruit loopt.
 func tik_draaien(dt: float, voor: float, sturen: float, rennen: bool) -> void:
 	hoek = wrapf(hoek + sturen * draai_snelheid * dt, -PI, PI)
-	var doel := voor * wiel_factor * (ren_snelheid if rennen else loop_snelheid)
+	var doel := voor * wiel_factor * (ren_snelheid if rennen and draagt < 2 else loop_snelheid)
 	_loop(dt, doel if voor > 0.0 else voor * loop_snelheid * 0.7)
 
 
@@ -84,7 +85,7 @@ func tik_richting(dt: float, richting: Vector2, rennen: bool) -> void:
 	var kracht := minf(richting.length(), 1.0)
 	if kracht > 0.05:
 		hoek = rotate_toward(hoek, richting.angle(), 14.0 * dt)
-	_loop(dt, kracht * wiel_factor * (ren_snelheid if rennen else loop_snelheid))
+	_loop(dt, kracht * wiel_factor * (ren_snelheid if rennen and draagt < 2 else loop_snelheid))
 
 
 func _loop(dt: float, doel: float) -> void:

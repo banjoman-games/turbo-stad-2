@@ -123,6 +123,10 @@ func start(s: Spel) -> void:
 	gadgets.name = "Gadgets"
 	add_child(gadgets)
 	gadgets.start(spel)
+	var bezorg := Bezorg3D.new()
+	bezorg.name = "Bezorgdienst"
+	add_child(bezorg)
+	bezorg.start(spel)
 	var shitea := Shitea3D.new()
 	shitea.name = "Shitea"
 	add_child(shitea)

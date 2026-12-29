@@ -181,6 +181,8 @@ static func vul_autos(spel: Spel) -> void:
 	for v in vakken():
 		var kans := rng.randf()
 		var kleur := Color.from_hsv(rng.randf(), 0.55, 0.8)
+		if v.y < 10.0 and v.x > 0.0 and v.x < 9.0:           # hier staat het busje van Jan Doos (Bezorgdienst)
+			continue
 		var p := plek(v + VAK * 0.5)
 		if kans > 0.4 or not spel.wagenpark.rond(p, 2.7).is_empty():
 			continue

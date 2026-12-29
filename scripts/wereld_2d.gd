@@ -96,6 +96,10 @@ func start(s: Spel) -> void:
 	gadgets.name = "Gadgets"
 	add_child(gadgets)
 	gadgets.start(spel)
+	var bezorg := Bezorg2D.new()
+	bezorg.name = "Bezorgdienst"
+	add_child(bezorg)
+	bezorg.start(spel)
 	var cellen := Gevangenis2D.new()
 	cellen.name = "Gevangenis"
 	add_child(cellen)

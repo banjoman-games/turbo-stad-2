@@ -292,7 +292,7 @@ func _ring(st: SurfaceTool, m: Vector2, kleur: Color) -> void:
 		_vlak(st, p[0], p[1], p[2], p[3], Vector3.UP, kleur)
 
 
-func _ding(st: SurfaceTool, d: Binnen.Ding) -> void:
+static func _ding(st: SurfaceTool, d: Binnen.Ding) -> void:
 	var n := 12 if d.rond else 4
 	var rand: Array[Vector2] = []
 	for i in n:
@@ -311,13 +311,13 @@ func _ding(st: SurfaceTool, d: Binnen.Ding) -> void:
 		_vlak(st, Vector3(rand[0].x, d.top, rand[0].y), Vector3(rand[1].x, d.top, rand[1].y), Vector3(rand[2].x, d.top, rand[2].y), Vector3(rand[3].x, d.top, rand[3].y), Vector3.UP, d.kleur)
 
 
-func _vlak(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, kleur: Color) -> void:
+static func _vlak(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, kleur: Color) -> void:
 	_drie(st, a, b, c, n, kleur)
 	_drie(st, a, c, d, n, kleur)
 
 
 ## De voorkant (met de klok mee) komt altijd aan de kant van n.
-func _drie(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, kleur: Color) -> void:
+static func _drie(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, kleur: Color) -> void:
 	st.set_color(kleur)
 	st.set_normal(n)
 	for p: Vector3 in ([a, b, c] if (b - a).cross(c - a).dot(n) < 0.0 else [a, c, b]):

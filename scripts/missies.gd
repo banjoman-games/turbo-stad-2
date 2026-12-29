@@ -36,6 +36,7 @@ extends RefCounted
 ##   vuilnis   [Vector2, ...]: hier liggen zakken; stop ernaast, dan gooit je maat ze erin
 ##   boef      Vector2: daar begint een boef te rennen (INF = hij springt uit `wagen`). Klaar als je hem te voet pakt (zie Boef)
 ##   passagier  true: bij `doel` staat iemand te zwaaien die instapt (zie Taxidienst)
+##   bezorg, naar_klant, laden  alleen voor de bezorgdienst van Shitea (zie Bezorgdienst)
 ##   bak, zet  alleen voor de havendienst: nummer van de container, en het vak waar hij heen moet (zie Havendienst)
 ##   op        bij een dienst: tekst als de tijd op is of als hij ontsnapt. `rit` = laatste stap van een rit, `begin` = eerste
 ##   volg_kwijt  zoveel seconden mag je bij `volg` te ver weg zijn (standaard 6)
