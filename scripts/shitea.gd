@@ -10,12 +10,16 @@ const VLOER := 6.1
 const TERREIN := Rect2(-29.5, -32.0, 59.0, 58.0)     ## hier is de grond vlak en groeit niets
 const TERREIN_OOST := Rect2(29.0, -32.0, 38.5, 51.5) ## daarnaast: de parkeergarage (Garage)
 const HAL := Rect2(-26.0, -31.0, 52.0, 25.0)
-const INGANG := Rect2(-7.0, -6.5, 14.0, 4.5)
+const INGANG := Rect2(-8.0, -6.5, 16.0, 4.5)
 const HOOG := 11.0
+const INGANG_HOOG := 12.2
+const BOMEN: Array[float] = [-23.5, -18.5, -13.5, 18.5, 23.5]      ## voor de gevel, met heggen ertussen
+const BOOM_Y := -4.0
 const ZUIL := Vector2(24.5, 23.5)                    ## de hoge reclamezuil
 const OPRIT := Rect2(10.0, 25.5, 8.0, 9.0)
 const BLAUW := Color(0.05, 0.3, 0.7)
 const GOLF := Color(0.05, 0.2, 0.5)                   ## de golfplaat van de gevel: donkerder dan het logo
+const GOUD := Color(0.86, 0.68, 0.26)                 ## de panelen om de ingang
 const MAST := 2.4                                    ## breedte van de reclamemast
 const GEEL := Color(1.0, 0.82, 0.05)
 const ASFALT := Color(0.27, 0.28, 0.31)
@@ -26,13 +30,17 @@ var gebouw: Gebouwen.Gebouw
 
 
 func _init(g: Gebouwen) -> void:
-	gebouw = g._vast(plek(INGANG.get_center()), Gebouwen.Ramen.WINKEL, GEEL, GEEL.darkened(0.15))
+	gebouw = g._vast(plek(INGANG.get_center()), Gebouwen.Ramen.GEEN, GOUD, GOUD.darkened(0.15))
 	gebouw.soort = Gebouwen.Soort.HAVEN
 	gebouw.hoek = HOEK
 	gebouw.basis = VLOER - 0.6
-	_laag(g, INGANG, VLOER + 6.5, Color(0, 0, 0, 0))
+	_laag(g, INGANG, VLOER + INGANG_HOOG, Color(0, 0, 0, 0))
 	_laag(g, HAL, VLOER + HOOG, GOLF)
 	g._in_rooster(g._laag(plek(ZUIL), HOEK, Vector2.ONE * MAST, false, VLOER - 0.6, VLOER + 17.0))      # Shitea3D tekent hem
+	for x in BOMEN:
+		g._in_rooster(g._laag(plek(Vector2(x, BOOM_Y)), HOEK, Vector2(0.4, 0.4), false, VLOER - 0.6, VLOER + 3.0))
+	for h in heggen():
+		g._in_rooster(g._laag(plek(h.get_center()), HOEK, h.size, false, VLOER - 0.6, VLOER + 0.9))
 	for p in masten():
 		_laag(g, Rect2(p - Vector2(0.1, 0.1), Vector2(0.2, 0.2)), VLOER + 9.0, Color(0.9, 0.9, 0.92))
 	var d := Gebouwen.Deur.new()
@@ -52,6 +60,10 @@ func _laag(g: Gebouwen, r: Rect2, top: float, kleur: Color) -> void:
 
 static func masten() -> Array[Vector2]:
 	return [Vector2(-26, 24.8), Vector2(-21, 24.8), Vector2(-16, 24.8), Vector2(-11, 24.8), Vector2(-6, 24.8)]
+
+
+static func heggen() -> Array[Rect2]:
+	return [Rect2(-25.5, -4.4, 6.0, 0.9), Rect2(-17.5, -4.4, 6.5, 0.9), Rect2(19.3, -4.4, 6.0, 0.9)]
 
 
 static func plek(p: Vector2) -> Vector2:

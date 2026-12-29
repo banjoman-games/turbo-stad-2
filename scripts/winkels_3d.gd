@@ -34,7 +34,7 @@ func start(s: Spel) -> void:
 	spel = s
 	for w in spel.winkels.winkels:
 		var h := spel.terrein.bereken(w.pos.x, w.pos.y)
-		var naam := bord(w.naam, Vector3(w.pos.x, h + 3.4, w.pos.y), w.kleur, 0.006)
+		var naam := bord("" if w.soort == Winkels.Soort.MEUBELS else w.naam, Vector3(w.pos.x, h + 3.4, w.pos.y), w.kleur, 0.006)      # Shitea heeft zijn eigen letters op de gevel
 		add_child(naam)
 		var ring := TorusMesh.new()
 		ring.inner_radius = 1.0

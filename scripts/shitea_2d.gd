@@ -21,6 +21,9 @@ func _ready() -> void:
 		dak.draw_circle(Vector2.ZERO, 165.0, Shitea.GEEL)
 		dak.draw_set_transform(Vector2.ZERO)
 		dak.draw_string(ThemeDB.fallback_font, m + Vector2(-160, 28), "SHITEA", HORIZONTAL_ALIGNMENT_CENTER, 320, 78, Shitea.BLAUW)
+		for x in Shitea.BOMEN:
+			dak.draw_circle(Vector2(x, Shitea.BOOM_Y) * PX, 15.0, Color(0.3, 0.5, 0.18, 0.9))
+			dak.draw_circle(Vector2(x - 0.3, Shitea.BOOM_Y - 0.3) * PX, 9.0, Color(0.38, 0.6, 0.22, 0.9))
 		var i := 0
 		for p in Shitea.masten():
 			dak.draw_rect(Rect2(p * PX, Vector2(26, 9)), Shitea.GEEL if i % 2 else Shitea.BLAUW)
@@ -36,3 +39,5 @@ func _draw() -> void:
 	for v in Shitea.vlakken():
 		var r: Rect2 = v[0]
 		draw_rect(Rect2(r.position * PX, r.size * PX), v[1])
+	for r in Shitea.heggen():
+		draw_rect(Rect2(r.position * PX, r.size * PX), Color(0.22, 0.42, 0.18))

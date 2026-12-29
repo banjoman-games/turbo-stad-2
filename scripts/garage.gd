@@ -76,20 +76,19 @@ static func vloeren() -> Array:
 	return uit
 
 
-## Muurtjes, pilaren en de wand langs de helling: [Rect2, onder, boven, soort] (0 = beton, 1 = blauw, 2 = golfplaat).
+## Muurtjes, pilaren en de wand langs de helling: [Rect2, onder, boven, soort] (0 = beton, 1 = lichte rand, 2 = golfplaat, 3 = donker rooster).
 static func muren() -> Array:
 	var uit := []
 	var v := VLAK
 	var h := HELLING
 	for i in LAGEN + 1:
 		var y := i * ETAGE
-		uit.append([Rect2(v.position.x, v.position.y, v.size.x, 0.25), y, y + RAND, 1])
-		uit.append([Rect2(v.position.x, v.end.y - 0.25, v.size.x, 0.25), y, y + RAND, 1])
-		uit.append([Rect2(v.end.x - 0.25, v.position.y + 0.25, 0.25, v.size.y - 0.5), y, y + RAND, 1])
-		if i == 0:
-			uit.append([Rect2(v.position.x, v.position.y + 0.25, 0.25, INRIT.x - v.position.y - 0.25), y, y + RAND, 1])
-		else:
-			uit.append([Rect2(v.position.x, v.position.y + 0.25, 0.25, v.size.y - 0.5), y, y + RAND, 1])
+		var top := y + (RAND if i > 0 else ETAGE - DIK)              # beneden donkere roosters tot het plafond
+		var soort := 1 if i > 0 else 3
+		uit.append([Rect2(v.position.x, v.position.y, v.size.x, 0.25), y, top, soort])
+		uit.append([Rect2(v.position.x, v.end.y - 0.25, v.size.x, 0.25), y, top, soort])
+		uit.append([Rect2(v.end.x - 0.25, v.position.y + 0.25, 0.25, v.size.y - 0.5), y, top, soort])
+		uit.append([Rect2(v.position.x, v.position.y + 0.25, 0.25, (INRIT.x - v.position.y if i == 0 else v.size.y - 0.25) - 0.25), y, top, soort])
 	uit.append([Rect2(h.position.x - 0.2, h.position.y, 0.2, h.size.y), 0.0, DAK + RAND, 0])
 	uit.append([Rect2(h.end.x, h.position.y, 0.2, h.size.y), 0.0, DAK + RAND, 0])
 	uit.append([Rect2(h.position.x, h.position.y, h.size.x, 0.2), 0.0, ETAGE - 0.55, 0])       # onder de eerste helling is het dicht
@@ -158,7 +157,9 @@ func vul_autos(spel: Spel) -> void:
 		var p := Shitea.plek(q[0])
 		if not spel.wagenpark.rond(p, 1.9).is_empty():
 			continue
-		var a := Auto.new([Auto.Soort.GEWOON, Auto.Soort.SPORT, Auto.Soort.GEWOON][nr % 3], Color.from_hsv(fmod(nr * 0.31, 1.0), 0.6, 0.8))
+		var busje: bool = q[2] == 0 and q[1] == 0.0      # de gele huurbusjes van Shitea
+		var a := Auto.new(Auto.Soort.BESTEL if busje else [Auto.Soort.GEWOON, Auto.Soort.SPORT, Auto.Soort.GEWOON][nr % 3],
+				Shitea.GEEL if busje else Color.from_hsv(fmod(nr * 0.31, 1.0), 0.6, 0.8))
 		a.pos = p
 		a.hoek = Shitea.HOEK + q[1]
 		a.hoogte = Shitea.VLOER + q[2] * ETAGE

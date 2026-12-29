@@ -47,7 +47,7 @@ func _draw() -> void:                                    ## een parkeerlaag
 		draw_polyline([m + Vector2(-9, 5), m + Vector2(0, -4), m + Vector2(9, 5)], Shitea.GEEL, 3.0)
 	for m in Garage.muren():
 		if m[1] == 0.0:
-			_vlak(self, m[0], Shitea.BLAUW if m[3] == 1 else Garage.BETON.darkened(0.3))
+			_vlak(self, m[0], Color(0.1, 0.11, 0.14) if m[3] == 3 else Garage.BETON.darkened(0.3))
 
 
 func _teken_dak() -> void:
@@ -62,4 +62,4 @@ func _teken_dak() -> void:
 			_dak.draw_rect(Rect2(Vector2(x, r.get_center().y - 2.5) * PX, Vector2(0.9, 5.0) * PX), Color.WHITE, false, 2.0)
 	for l in Garage.hek_lijnen():
 		_dak.draw_line(l[0] * PX, l[1] * PX, Color(0.75, 0.77, 0.8), 2.0)
-	_dak.draw_rect(Rect2(Garage.VLAK.position * PX, Garage.VLAK.size * PX), Shitea.BLAUW, false, 4.0)
+	_dak.draw_rect(Rect2(Garage.VLAK.position * PX, Garage.VLAK.size * PX), Color(0.8, 0.79, 0.76), false, 4.0)
