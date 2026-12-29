@@ -104,6 +104,10 @@ func start(s: Spel) -> void:
 	knal.name = "Knal"
 	add_child(knal)
 	knal.start(spel)
+	var lucht := Lucht2D.new()
+	lucht.name = "Lucht"
+	add_child(lucht)
+	lucht.start(spel)
 	var hulp := Hulp2D.new()
 	hulp.name = "Hulp"
 	add_child(hulp)

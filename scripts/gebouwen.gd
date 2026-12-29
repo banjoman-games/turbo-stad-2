@@ -30,6 +30,7 @@ class Laag:
 	var kleur := Color(0, 0, 0, 0)   ## doorzichtig = de kleur van het gebouw
 	var bak := false        ## een container: Magneet kan hem optillen, en de weergaven van Magneet tekenen hem
 	var weg := false        ## die container staat nu ergens anders: hier is niets
+	var afdak := false      ## je kunt eronder staan: in 3D ook van onderen te zien, in 2D weggelaten
 	var klim := false       ## een hek: te voet klim je eroverheen
 
 ## De voordeur: aan de kant van de straat. Getekend door de shader van Gebouwen3D.
@@ -627,12 +628,20 @@ func _maak_vliegveld() -> void:
 	kamer.kleur = Color(0.25, 0.4, 0.52)
 	toren.lagen.append(kamer)
 	toren.lagen.append(_laag(toren.pos, 0.0, Vector2(10, 10), true, 24.5, 25.3))
-	for p in Vliegveld.HANGARS:
+	for r in Vliegveld.HANGARS:                    # muren en een dak; je kunt er zo in
+		var p := r.get_center()
+		var hoog := 7.0 if r.size.y < 30.0 else 9.4
 		var hangar := _vast(p, Ramen.GEEN, Color(0.55, 0.65, 0.74), Color(0.42, 0.46, 0.5))
-		hangar.lagen.append(_laag(p, 0.0, Vector2(22, 28), false, 0.0, 9.5))
-		var deur := _laag(p - Vector2(11.1, 0), 0.0, Vector2(0.3, 21), false, 0.0, 7.5)
-		deur.kleur = Color(0.3, 0.33, 0.37)
-		hangar.lagen.append(deur)
+		hangar.lagen.append(_laag(Vector2(r.end.x - 0.25, p.y), 0.0, Vector2(0.5, r.size.y), false, 0.0, hoog))
+		for y: float in [r.position.y + 0.25, r.end.y - 0.25]:
+			hangar.lagen.append(_laag(Vector2(p.x, y), 0.0, Vector2(r.size.x, 0.5), false, 0.0, hoog))
+		for kant: float in [-1.0, 1.0]:              # de schuifdeuren staan open
+			var deur := _laag(Vector2(r.position.x + 0.4, p.y + kant * (r.size.y * 0.5 - 2.0)), 0.0, Vector2(0.3, 3.0), false, 0.0, hoog - 0.1)
+			deur.kleur = Color(0.3, 0.33, 0.37)
+			hangar.lagen.append(deur)
+		var dak_laag := _laag(p, 0.0, r.size + Vector2(1, 1), false, hoog, hoog + 0.9)
+		dak_laag.afdak = true
+		hangar.lagen.append(dak_laag)
 	for g in gebouwen.slice(-2 - Vliegveld.HANGARS.size()):
 		for l in g.lagen:
 			l.bodem += g.basis

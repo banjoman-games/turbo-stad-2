@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -141,6 +141,15 @@ func _process(dt: float) -> void:
 	var vulkaan := clampf(1.0 - spel.speler_pos().distance_to(Eilanden.HOED) / 700.0, 0.0, 1.0)
 	_zet("rommel", spel.kraak.uitbarsting * vulkaan if speel else 0.0, dt)
 	_zet("heli", rotor if speel else 0.0, dt)
+
+	# Straalmotoren: van jezelf, of van wat er overvliegt.
+	var straal := 0.0
+	var boven := spel.lucht.dichtste()
+	if boven and boven.soort == Auto.Soort.PASSAGIER:
+		straal = pow(clampf(1.0 - Vector2(boven.pos.distance_to(spel.speler_pos()), boven.hoogte * 0.6).length() / 260.0, 0.0, 1.0), 2.0) * 0.6
+	if rijdt and a.soort == Auto.Soort.PASSAGIER:
+		straal = maxf(straal, 0.16 + 0.16 * clampf(v / 60.0, 0.0, 1.0))
+	_zet("straal", straal if speel else 0.0, dt, 0.8 + (minf(v, 80.0) * 0.005 if rijdt else 0.2))
 
 	var trein := 0.0
 	for t in spel.spoor.treinen:

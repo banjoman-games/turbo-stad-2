@@ -4,12 +4,14 @@ extends RefCounted
 ## Beide weergaven tekenen dezelfde vlakken (baan, strepen, landingsplekken).
 
 const VLAK := Rect2(2150, 835, 145, 370)          ## vlakke grond
-const PLATFORM := Rect2(2200, 890, 92, 250)       ## beton
+const PLATFORM := Rect2(2200, 876, 92, 264)       ## beton
 const BAAN := Rect2(2163, 850, 24, 340)           ## startbaan, van noord naar zuid
 const HOOGTE := Terrein.HAVEN_HOOGTE
 const TERMINAL := Vector2(2279, 1005)
 const TOREN := Vector2(2279, 958)
-const HANGARS: Array[Vector2] = [Vector2(2276, 915), Vector2(2276, 1070)]
+const HANGARS: Array[Rect2] = [Rect2(2265, 901, 22, 28), Rect2(2256, 1055, 31, 36)]     ## open aan de westkant
+const HANGAR_PLEKKEN: Array[Vector2] = [Vector2(2276, 908.5), Vector2(2276, 921.5)]        ## sportvliegtuigjes in de eerste hangar
+const PASSAGIER_PLEKKEN: Array[Vector2] = [Vector2(2222, 893), Vector2(2222, 1123), Vector2(2271, 1073)]   ## de laatste staat in de grote hangar
 const VLIEGTUIG_PLEKKEN: Array[Vector2] = [Vector2(2226, 975), Vector2(2226, 1000), Vector2(2226, 1025)]
 const HELI_PLEKKEN: Array[Vector2] = [Vector2(2222, 920), Vector2(2222, 1085)]
 

@@ -73,6 +73,7 @@ var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
+var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
 var knal: Ontploffing               ## een kapotte auto brandt en ontploft
 var inbraak: Inbraak                ## inbreken in huizen (I op de kaart)
 var arrest: Arrestatie              ## handboeien om en met het busje mee
@@ -129,6 +130,7 @@ func _init() -> void:
 	magneet = Magneet.new(self)
 	inbraak = Inbraak.new(self)
 	knal = Ontploffing.new(self)
+	lucht = Luchtverkeer.new(self)
 	arrest = Arrestatie.new(self)
 	bezit = Bezit.new(self)
 	meubels = Meubels.new(self)
@@ -293,6 +295,7 @@ func _physics_process(dt: float) -> void:
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
+	lucht.tik(dt)
 	if VerreLanden.van(speler_pos()) != klimaat.land:
 		klimaat.naar_land(VerreLanden.van(speler_pos()))
 	klimaat.tik(dt)
@@ -470,6 +473,7 @@ func _vul_omgeving() -> void:
 		verkeer.weg_ermee(b)
 	voetgangers.mensen.clear()
 	politie.laatst_gezien = speler.pos
+	lucht.opnieuw()
 	zoek_zichtbare()
 	voetgangers.vul()
 	dieren.opnieuw()
@@ -758,7 +762,7 @@ func instap_auto() -> Auto:
 		return null
 	var beste: Auto = null
 	var beste_d := INSTAP_AFSTAND
-	for a in wagenpark.rond(speler.pos, 9.0):
+	for a in wagenpark.rond(speler.pos, 16.0):
 		var d := _van_auto_af(a, speler.pos).length()
 		if a.vaart:
 			d -= 2.5                               # vanaf het strand een klein stukje waden
@@ -799,7 +803,9 @@ func _stap_in(a: Auto) -> void:
 	te_voet = false
 	speler.snelheid = 0.0
 	geluid.emit("klik" if a.tweewieler else "deur", a.pos, 0.6)
-	if a.soort == Auto.Soort.VLIEGTUIG:
+	if a.soort == Auto.Soort.PASSAGIER:
+		melding.emit("Omroep: \"Hier spreekt uw piloot. Eh... wie bent U?\" (vaart maken, dan spatie = omhoog)")
+	elif a.soort == Auto.Soort.VLIEGTUIG:
 		melding.emit("Eerst vaart maken op de baan, dan spatie = omhoog, Shift = omlaag")
 	elif a.heeft_sirene():
 		melding.emit("G = sirene")
@@ -1336,7 +1342,7 @@ func _duw_speler(p: Vector2, h: float) -> Vector2:
 	var duw := gebouwen.botsing(p, Poppetje.STRAAL, h)
 	duw += natuur.botsing(p + duw, Poppetje.STRAAL, h)
 	duw += kraak.botsing(p + duw, Poppetje.STRAAL, h)
-	for a in wagenpark.rond(p, 5.0):
+	for a in wagenpark.rond(p, 14.0):             # een passagiersvliegtuig is 26 m lang
 		if absf(h - a.hoogte) > 1.5:
 			continue
 		var v := _van_auto_af(a, p + duw)
@@ -1375,6 +1381,9 @@ func zoek_zichtbare() -> void:
 		uit[a] = true
 	if politie and politie.heli:               # die staat niet in het wagenpark: je kunt er niet tegenaan botsen
 		uit[politie.heli.auto] = true
+	if lucht:                                  # deze ook niet: botsen in de lucht regelt Luchtverkeer zelf
+		for v in lucht.vluchten:
+			uit[v.auto] = true
 	zichtbaar = uit
 
 
@@ -1435,7 +1444,7 @@ func _tik_glijders(dt: float) -> void:
 func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 	var klap := 0.0
 	var straal := a.bots_straal()
-	for b in wagenpark.rond(punt, 5.0):
+	for b in wagenpark.rond(punt, 14.0):
 		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5 or magneet.draagt(b):
 			continue
 		var weg := _van_auto_af(b, punt)
@@ -1621,6 +1630,9 @@ func _land(grond: float) -> void:
 	if auto.klap > 2.0:
 		geluid.emit("landing", auto.pos, auto.klap / 12.0)
 	auto.hoogte = grond
+	if te_voet and auto.wrak and auto.vliegt and auto.klap > 8.0:      # het brandende wrak slaat in
+		ontploft.emit(auto.pos, grond)
+		geluid.emit("ontploffing", auto.pos, 1.0)
 	if auto.klap > ZWARE_LANDING and botsen:
 		auto.deuk(auto.klap - ZWARE_LANDING)
 		if not te_voet:
@@ -1634,6 +1646,9 @@ func _land(grond: float) -> void:
 		var ver := auto.pos.distance_to(_laatste_land) > 60.0
 		auto.pos = _laatste_land
 		auto.hoogte = grond_onder(auto.pos, _laatste_hoogte)
+		if te_voet and auto.wrak and Vliegveld.VLAK.has_point(auto.pos):      # niet midden op de startbaan
+			auto.pos = Vector2(Vliegveld.BAAN.position.x - 5.0, clampf(auto.pos.y, 900.0, 1140.0))
+			auto.hoek = PI * 0.5
 		if te_voet:                                # hij viel zonder jou in zee: niets van te merken
 			auto.snelheid = 0.0
 			auto.zijslip = 0.0

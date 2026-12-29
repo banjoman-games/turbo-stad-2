@@ -400,7 +400,7 @@ func _gebouw_arrays(c: Vector2i) -> Array:
 			continue
 		for k in g.lagen.size():
 			var l := g.lagen[k]
-			if l.bak:                       # die tekent Magneet2D
+			if l.bak or l.afdak:            # de eerste tekent Magneet2D; onder een afdak kijk je naar binnen
 				continue
 			if l.bodem > g.basis + 0.01:   # een hogere laag werpt schaduw op het dak eronder
 				var verschil := l.top - l.bodem

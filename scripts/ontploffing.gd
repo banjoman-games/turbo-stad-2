@@ -36,6 +36,7 @@ func branden() -> Array:
 	var uit := lonten.keys()
 	if brandt() and not uit.has(brandt()):
 		uit.append(brandt())
+	uit.append_array(_spel.lucht.vallend())
 	return uit
 
 

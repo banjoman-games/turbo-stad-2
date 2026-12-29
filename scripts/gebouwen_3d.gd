@@ -213,6 +213,8 @@ func _blok(m: _Bouwer, l: Gebouwen.Laag, top: float, g: Gebouwen.Gebouw, plat_da
 			u = u0 + hoeken[i].distance_to(g.deur.pos)
 		m.muur(hoeken[i], hoeken[(i + 1) % 4], l.bodem, top, g.basis, _muur_kleur(l, g), g.ramen if l.kleur.a == 0.0 else Gebouwen.Ramen.GEEN,
 				u0, false, Vector2.ZERO, u, 0.0 if u == 0.0 else g.deur.hoogte - g.basis)
+	if l.afdak:
+		m.vlak([_v3(hoeken[0], l.bodem), _v3(hoeken[1], l.bodem), _v3(hoeken[2], l.bodem), _v3(hoeken[3], l.bodem)], _muur_kleur(l, g).darkened(0.25))
 	if plat_dak:
 		m.vlak([_v3(hoeken[3], top), _v3(hoeken[2], top), _v3(hoeken[1], top), _v3(hoeken[0], top)], _dak_kleur(l, g))
 

@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS, PASSAGIER}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje", "passagiersvliegtuig"]
 ## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
 const UITVOERINGEN := {
 	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
@@ -18,6 +18,8 @@ const ZWAAILAMPEN := {
 	Soort.BOEVENBUS: [[Vector3(1.18, 2.03, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(-2.08, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)]],
 	Soort.AMBULANCE: [[Vector3(1.18, 2.03, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(0.28, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)], [Vector3(-2.08, 2.48, 0.44), Vector3(0.36, 0.17, 0.28)]],
 	Soort.BRANDWEER: [[Vector3(1.99, 2.72, 0.59), Vector3(0.42, 0.2, 0.55)], [Vector3(-2.73, 2.89, 0.59), Vector3(0.42, 0.2, 0.55)]]}
+## Van wie het passagiersvliegtuig is, staat op de zijkant; de kleur hoort erbij.
+const MAATSCHAPPIJEN := [["PLATZAK AIR", Color(0.93, 0.36, 0.1)], ["KLAM", Color(0.1, 0.5, 0.82)], ["TE LAAT LINES", Color(0.75, 0.12, 0.35)], ["FRIKANJET", Color(0.2, 0.55, 0.25)]]
 const PLAFOND := 160.0   ## hoger kun je niet vliegen (m)
 
 var soort := Soort.GEWOON
@@ -52,6 +54,12 @@ var vlieg_talent := 1.0
 var vaar_talent := 1.0
 var op_weg := true       ## naast de weg (gras, zand) ga je langzamer en glijd je meer
 var kleur := Color(0.85, 0.12, 0.1)
+
+# Vliegen (het sportvliegtuig; de heli heeft zijn eigen getallen in tik_vlucht).
+var vlieg_top := 58.0        ## m/s
+var vlieg_rustig := 36.0     ## zonder gas
+var vlieg_draai := 0.85
+var los_vanaf := 26.0        ## zo hard moet je op de baan
 
 # Rij-eigenschappen van de gewone auto; _init past ze aan per soort.
 var max_snelheid := 32.0     ## ~115 km/u
@@ -126,6 +134,21 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			versnelling = 7.0
 			remkracht = 16.0
 			stuurkracht = 1.5
+		Soort.PASSAGIER:   # groot, zwaar en log, maar in de lucht het snelst
+			vliegt = true
+			lengte = 26.0
+			breedte = 3.4
+			massa = 30.0
+			max_snelheid = 52.0
+			turbo_snelheid = 52.0
+			versnelling = 8.0
+			remkracht = 15.0
+			stuurkracht = 0.9
+			draai_vanaf = 9.0
+			vlieg_top = 80.0
+			vlieg_rustig = 52.0
+			vlieg_draai = 0.5
+			los_vanaf = 34.0
 		Soort.BOOT:
 			vaart = true
 			lengte = 6.6
@@ -291,7 +314,7 @@ func km_u() -> float:
 
 ## Mag hij van de grond? Een vliegtuig heeft eerst vaart nodig.
 func kan_opstijgen() -> bool:
-	return soort == Soort.HELI or snelheid > 26.0
+	return soort == Soort.HELI or snelheid > los_vanaf
 
 
 ## Eén stap vliegen. stijgen -1..1; ruimte = meters tot de grond.
@@ -299,6 +322,12 @@ func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float
 	if is_kapot():                              # de motor doet het niet meer: rustig naar beneden zweven
 		gas = 0.0
 		stijgen = -0.6
+	if wrak:                                   # na een botsing in de lucht: tollend naar beneden
+		snelheid = move_toward(snelheid, 14.0, 9.0 * dt)
+		hoek = wrapf(hoek + 1.1 * dt, -PI, PI)
+		vz = maxf(vz - 11.0 * dt, -34.0)
+		pos += vooruit() * snelheid * dt
+		return
 	stuur = move_toward(stuur, sturen, dt * 3.0)
 	turbo_actief = false
 	zijslip = move_toward(zijslip, 0.0, 6.0 * dt)
@@ -309,19 +338,26 @@ func tik_vlucht(dt: float, gas: float, rem: float, sturen: float, stijgen: float
 		wil = stijgen * 9.0
 	else:
 		if gas > 0.0:
-			snelheid = move_toward(snelheid, 58.0 * vlieg_talent, 9.0 * vlieg_talent * gas * dt)
+			snelheid = move_toward(snelheid, vlieg_top * vlieg_talent, 9.0 * vlieg_talent * gas * dt)
 		elif rem > 0.0:
 			snelheid = move_toward(snelheid, 0.0, 9.0 * rem * dt)
 		else:
-			snelheid = move_toward(snelheid, 36.0, 4.0 * dt)
-		hoek = wrapf(hoek + stuur * 0.85 * vlieg_talent * dt, -PI, PI)
-		var draag := smoothstep(14.0, 23.0, snelheid)       # te langzaam: de vleugels dragen niet meer
+			snelheid = move_toward(snelheid, vlieg_rustig, 4.0 * dt)
+		hoek = wrapf(hoek + stuur * vlieg_draai * vlieg_talent * dt, -PI, PI)
+		var draag := smoothstep(los_vanaf - 12.0, los_vanaf - 3.0, snelheid)       # te langzaam: de vleugels dragen niet meer
 		wil = stijgen * 12.0 * draag - 14.0 * (1.0 - draag)
 	wil = minf(wil, (PLAFOND - hoogte) * 0.5)
 	if ruimte < 8.0:
 		wil = maxf(wil, -2.0 - ruimte * 0.7)                # vlak boven de grond vanzelf zachter
 	vz = move_toward(vz, wil, 16.0 * dt)
 	pos += (vooruit() * snelheid + rechts() * zijslip) * dt
+
+
+func maatschappij() -> String:
+	for m: Array in MAATSCHAPPIJEN:
+		if kleur.is_equal_approx(m[1]):
+			return m[0]
+	return MAATSCHAPPIJEN[0][0]
 
 
 func is_kapot() -> bool:

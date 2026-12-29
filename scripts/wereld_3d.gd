@@ -136,6 +136,10 @@ func start(s: Spel) -> void:
 	knal.name = "Knal"
 	add_child(knal)
 	knal.start(spel)
+	var lucht := Lucht3D.new()
+	lucht.name = "Lucht"
+	add_child(lucht)
+	lucht.start(spel)
 	var hulp := Hulp3D.new()
 	hulp.name = "Hulp"
 	add_child(hulp)
@@ -297,7 +301,7 @@ func _process(dt: float) -> void:
 
 	# De nepschaduw van een vlieger blijft op de grond: zo zie je waar je landt.
 	if a.vliegt:
-		_schaduwvlek.global_transform = Transform3D(Basis(Vector3.UP, -a.hoek).scaled(Vector3.ONE * 1.6), Vector3(a.pos.x, spel.grond(a.pos) + 0.12, a.pos.y))
+		_schaduwvlek.global_transform = Transform3D(Basis(Vector3.UP, -a.hoek).scaled(Vector3.ONE * (4.5 if a.soort == Auto.Soort.PASSAGIER else 1.6)), Vector3(a.pos.x, spel.grond(a.pos) + 0.12, a.pos.y))
 	else:
 		_schaduwvlek.transform = Transform3D(Basis.from_scale(Vector3(0.45, 1, 0.4)) if a.tweewieler else Basis.IDENTITY, Vector3(0, 0.03, 0))
 

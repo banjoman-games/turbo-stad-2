@@ -142,6 +142,16 @@ def heli():
     bewaar("heli", np.tanh(x * 1.2), 0.6)
 
 
+def straal():
+    """Straalmotoren: geraas met een hoge fluittoon, precies rond in twee seconden."""
+    x = 0.5 * ruis(2.0, 60, 900) + 0.18 * ruis(2.0, 900, 4000)
+    x = x + 0.05 * np.sin(2 * np.pi * 1450 * tijd(2.0)) + 0.03 * np.sin(2 * np.pi * 2180 * tijd(2.0))
+    n = int(0.25 * SR)                             # het eind loopt over in het begin: dan hoor je de naad niet
+    f = np.linspace(0, 1, n)
+    x[:n] = x[:n] * np.sqrt(f) + x[-n:] * np.sqrt(1 - f)
+    bewaar("straal", np.tanh(x[:-n] * 1.1), 0.55)
+
+
 def roep(toon, helder, sec, ruw=0.0):
     """Een dierenstem: `toon` = toonhoogte (Hz) die verloopt, `helder` = welke tonen de bek het hardst doorlaat (Hz)."""
     t = tijd(sec)
@@ -433,7 +443,7 @@ def aftiteling():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

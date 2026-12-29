@@ -65,6 +65,8 @@ static func vorm(a: Auto) -> Array[Rect2]:
 	match a.soort:
 		Auto.Soort.VLIEGTUIG:
 			return [Rect2(-4.25, -0.35, 2.6, 0.7), Rect2(-4.25, -1.8, 1.0, 3.6), Rect2(-1.9, -0.66, 5.8, 1.32), Rect2(-0.75, -5.5, 1.7, 11.0)]
+		Auto.Soort.PASSAGIER:
+			return [Rect2(-13, -1.6, 25.5, 3.2), Rect2(-13.2, -4.6, 2.2, 9.2), Rect2(-2.4, -5.0, 4.0, 10.0), Rect2(-3.8, -9.0, 3.0, 18.0), Rect2(-4.8, -12.5, 2.0, 25.0)]
 		Auto.Soort.HELI:
 			return [Rect2(-4.8, -0.15, 3.6, 0.3), Rect2(-4.2, -0.8, 0.5, 1.6), Rect2(-1.6, -0.95, 4.2, 1.9)]
 	return [Rect2(-a.lengte * 0.5, -a.breedte * 0.5, a.lengte, a.breedte)]
@@ -149,8 +151,29 @@ func _teken_vlieger(n: Node2D, a: Auto) -> void:
 		n.draw_line(Vector2(41, -half), Vector2(41, half), ZWART, 2.0)
 
 
+func _teken_passagier(n: Node2D, a: Auto) -> void:
+	var wit := Color(0.93, 0.93, 0.91)
+	var grijs := Color(0.72, 0.74, 0.78)
+	for kant: float in [-1.0, 1.0]:
+		n.draw_rect(Rect2(-5, kant * 44 - 8, 34, 16), a.kleur)                                         # motoren
+		n.draw_colored_polygon(PackedVector2Array([Vector2(32, 13 * kant), Vector2(-29, 120 * kant), Vector2(-46, 120 * kant), Vector2(-26, 13 * kant)]), grijs)
+		n.draw_colored_polygon(PackedVector2Array([Vector2(-29, 118 * kant), Vector2(-44, 126 * kant), Vector2(-53, 126 * kant), Vector2(-46, 118 * kant)]), a.kleur)
+		n.draw_colored_polygon(PackedVector2Array([Vector2(-98, 4 * kant), Vector2(-122, 46 * kant), Vector2(-133, 46 * kant), Vector2(-124, 4 * kant)]), grijs)
+	var romp := PackedVector2Array([Vector2(130, 0), Vector2(121, -9), Vector2(108, -15), Vector2(86, -17), Vector2(-65, -16), Vector2(-100, -8.5), Vector2(-130, -1.5),
+			Vector2(-130, 1.5), Vector2(-100, 8.5), Vector2(-65, 16), Vector2(86, 17), Vector2(108, 15), Vector2(121, 9)])
+	n.draw_colored_polygon(romp, wit)
+	romp.append(romp[0])
+	n.draw_polyline(romp, a.kleur.darkened(0.2), 2.0)
+	n.draw_colored_polygon(PackedVector2Array([Vector2(118, -8), Vector2(110, -12), Vector2(110, 12), Vector2(118, 8)]), Color(0.3, 0.4, 0.5))
+	n.draw_line(Vector2(-136, 0), Vector2(-86, 0), a.kleur, 3.5)                                      # staart
+	n.draw_string(ThemeDB.fallback_font, Vector2(-40, 7), a.maatschappij(), HORIZONTAL_ALIGNMENT_CENTER, 120, 17, a.kleur)
+
+
 ## Met de neus naar rechts (+x).
 func _teken(n: Node2D, a: Auto) -> void:
+	if a.soort == Auto.Soort.PASSAGIER:
+		_teken_passagier(n, a)
+		return
 	if a.vliegt:
 		_teken_vlieger(n, a)
 		return

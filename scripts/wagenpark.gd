@@ -41,6 +41,10 @@ func _init(wegen: Wegen, gebouwen: Gebouwen, seed_getal := 41) -> void:
 func vul_vliegveld() -> void:
 	for i in Vliegveld.VLIEGTUIG_PLEKKEN.size():
 		_vlieger(Auto.Soort.VLIEGTUIG, Vliegveld.VLIEGTUIG_PLEKKEN[i], [Color(0.85, 0.16, 0.14), Color(0.15, 0.4, 0.75), Color(0.95, 0.68, 0.12)][i])
+	for i in Vliegveld.HANGAR_PLEKKEN.size():
+		_vlieger(Auto.Soort.VLIEGTUIG, Vliegveld.HANGAR_PLEKKEN[i], [Color(0.3, 0.7, 0.35), Color(0.6, 0.3, 0.7)][i])
+	for i in Vliegveld.PASSAGIER_PLEKKEN.size():
+		_vlieger(Auto.Soort.PASSAGIER, Vliegveld.PASSAGIER_PLEKKEN[i], Auto.MAATSCHAPPIJEN[i][1])
 	for i in Vliegveld.HELI_PLEKKEN.size():
 		_vlieger(Auto.Soort.HELI, Vliegveld.HELI_PLEKKEN[i], [Color(0.92, 0.5, 0.1), Color(0.12, 0.5, 0.42)][i])
 	_vlieger(Auto.Soort.HELI, Haven.HELI, Havendienst.BLAUW, Haven.KADE_HOOGTE)
@@ -103,7 +107,7 @@ func vul_verre_landen(plekken: Array) -> void:
 
 
 func _vlieger(soort: Auto.Soort, p: Vector2, kleur: Color, hoogte := Vliegveld.HOOGTE) -> void:
-	if not rond(p, 8.0).is_empty():
+	if not rond(p, 15.0 if soort == Auto.Soort.PASSAGIER else 8.0).is_empty():
 		return
 	var a := Auto.new(soort, kleur)
 	a.pos = p

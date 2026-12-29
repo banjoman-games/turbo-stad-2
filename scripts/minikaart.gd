@@ -135,6 +135,12 @@ func _teken() -> void:
 		var p := _plek(spel.politie.versperring.pos, true)
 		_tekens.draw_rect(Rect2(p - Vector2(7, 3), Vector2(14, 6)), Color.WHITE)
 		_tekens.draw_rect(Rect2(p - Vector2(6, 2), Vector2(12, 4)), Color(0.85, 0.12, 0.1))
+	for v in spel.lucht.vluchten:                  # andere vliegtuigen: een wit vliegtuigje
+		var p := _plek(v.auto.pos)
+		if p.distance_to(Vector2.ONE * MAAT * 0.5) < MAAT * 0.46:
+			var r := Vector2.from_angle(v.auto.hoek - _draai) * 6.0
+			_tekens.draw_line(p - r, p + r, Color.WHITE, 2.5)
+			_tekens.draw_line(p - r.orthogonal(), p + r.orthogonal(), Color.WHITE, 2.0)
 	if spel.politie.heli:
 		var p := _plek(spel.politie.heli.auto.pos, true)
 		for d: Vector2 in [Vector2(7, 7), Vector2(7, -7)]:

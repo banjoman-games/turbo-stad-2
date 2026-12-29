@@ -126,8 +126,23 @@ func _draai_wielen(a: Auto, n: Node3D, dt: float) -> void:
 	(n as GeometryInstance3D).set_instance_shader_parameter("rollen", Vector3(r.meters, r.stuur, smoothstep(7.0, 16.0, absf(a.snelheid))))
 
 
-## Propeller of rotor: draait als jij erin zit.
+## Propeller of rotor: draait als jij erin zit. Een passagiersvliegtuig heeft alleen zijn naam op de romp.
 func _rotor(n: Node3D, a: Auto, dt: float) -> void:
+	if a.soort == Auto.Soort.PASSAGIER:
+		if n.get_node_or_null("Naam0") == null:
+			for i in 2:
+				var l := Label3D.new()
+				l.name = "Naam%d" % i
+				l.text = a.maatschappij()
+				l.font_size = 96
+				l.pixel_size = 0.0105
+				l.modulate = a.kleur.darkened(0.15)
+				l.outline_size = 0
+				l.double_sided = false
+				l.position = Vector3(5.6 if i == 0 else 5.6, 3.95, 1.5 if i == 0 else -1.5)
+				l.rotation = Vector3(-0.72, 0.0, 0.0) if i == 0 else Vector3(-0.72, PI, 0.0)
+				n.add_child(l)
+		return
 	var r := n.get_node_or_null("Rotor") as MeshInstance3D
 	if r == null:
 		r = MeshInstance3D.new()
@@ -257,6 +272,8 @@ func _zet_neer(a: Auto, n: Node3D) -> void:
 	var voor := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
 	var x := (voor - omhoog * voor.dot(omhoog)).normalized()
 	n.basis = Basis(x, omhoog, x.cross(omhoog))
+	if a.vliegt and a.in_lucht:                  # neus in de vliegrichting; een wrak tolt om zijn as
+		n.basis = n.basis * Basis(Vector3.BACK, atan2(a.vz * 0.6, maxf(a.snelheid, 1.0))) * Basis(Vector3.RIGHT, a.hoogte * 0.05 if a.wrak else 0.0)
 	n.position = Vector3(a.pos.x, a.hoogte, a.pos.y)
 
 
@@ -319,6 +336,8 @@ func _bouw(a: Auto) -> Mesh:
 	if a.vliegt:
 		if a.soort == Auto.Soort.HELI:
 			_bouw_heli(st, k)
+		elif a.soort == Auto.Soort.PASSAGIER:
+			_bouw_passagier(st, k)
 		else:
 			_bouw_vliegtuig(st, k)
 		var m := st.commit()
@@ -386,6 +405,63 @@ func _bouw_vliegtuig(st: SurfaceTool, k: Color) -> void:
 	_kist(st, 0.4, 0.95, Vector4(2.82, 2.98, 2.82, 2.98), 0.05, 0.05, WIT, WIT, -0.2)
 	_kist(st, 1.62, 1.72, Vector4(-4.3, -3.2, -4.25, -3.35), 1.8, 1.75, WIT, k)                       # staart
 	_kist(st, 1.7, 3.0, Vector4(-4.3, -2.9, -4.45, -3.85), 0.07, 0.05, k, k)
+
+
+## Een plat stuk vleugel van wortel naar punt. Elk: Vector4(achter, voor, hoogte, z); dik in het midden.
+func _vleugel(st: SurfaceTool, a: Vector4, b: Vector4, dik: float, kleur: Color) -> void:
+	var p: Array[Vector3] = []
+	for q: Vector4 in [a, b]:
+		var d := dik if q == a else dik * 0.4
+		p.append_array([Vector3(q.x, q.z, q.w), Vector3(q.y, q.z, q.w), Vector3(lerpf(q.x, q.y, 0.65), q.z + d, q.w)] as Array[Vector3])
+	var m := (p[0] + p[1] + p[2] + p[3] + p[4] + p[5]) / 6.0
+	_vlak(st, [p[0], p[1], p[4], p[3]], m, kleur.darkened(0.12))
+	_vlak(st, [p[1], p[2], p[5], p[4]], m, kleur)
+	_vlak(st, [p[2], p[0], p[3], p[5]], m, kleur)
+	_vlak(st, [p[3], p[4], p[5]], m, kleur)
+
+
+## Passagiersvliegtuig: 26 m lang en 25 m breed, met twee straalmotoren en een rij raampjes.
+func _bouw_passagier(st: SurfaceTool, k: Color) -> void:
+	var grijs := Color(0.72, 0.74, 0.78)
+	_romp(st, [[-13.0, 4.0, 0.15, 0.2], [-10.0, 3.6, 0.85, 0.95], [-6.5, 3.15, 1.6, 1.65], [-3.0, 3.05, 1.72, 1.75], [8.6, 3.05, 1.72, 1.75],
+			[10.8, 2.95, 1.5, 1.5], [12.2, 2.75, 0.95, 0.95], [13.0, 2.6, 0.25, 0.3]], WIT, grijs)
+	for zij: float in [-1.0, 1.0]:
+		_kist(st, 2.45, 2.75, Vector4(-8.3, 10.6, -8.3, 10.6), 0.06, 0.06, k, k, zij * 1.58)                          # streep
+		for i in 13:
+			var x := -5.6 + i * 1.12
+			_kist(st, 3.12, 3.56, Vector4(x - 0.18, x + 0.18, x - 0.16, x + 0.16), 0.05, 0.05, GLAS, GLAS, zij * 1.62)
+		for x: float in [9.35, -7.0]:                                                                               # deuren
+			_kist(st, 2.15, 3.75, Vector4(x - 0.42, x + 0.42, x - 0.42, x + 0.42), 0.05, 0.05, grijs.darkened(0.2), grijs, zij * (1.58 if x > 0.0 else 1.42))
+		_vleugel(st, Vector4(-2.6, 3.2, 2.0, zij * 1.3), Vector4(-4.6, -2.9, 2.75, zij * 12.0), 0.5, grijs)
+		_vleugel(st, Vector4(-4.6, -2.9, 2.75, zij * 12.0), Vector4(-5.3, -4.4, 4.2, zij * 12.5), 0.16, k)            # punt omhoog
+		_vleugel(st, Vector4(-12.4, -9.8, 4.1, zij * 0.4), Vector4(-13.3, -12.2, 4.4, zij * 4.6), 0.22, grijs)        # staartvleugel
+		_motor(st, Vector3(1.2, 1.35, zij * 4.4), k)
+		_kist(st, 0.5, 2.0, Vector4(-1.6, -1.3, -1.6, -1.3), 0.12, 0.12, grijs, grijs, zij * 2.1)                    # poten
+		for x: float in [-2.05, -0.85]:
+			_wiel(st, Vector3(x, 0.5, zij * 2.3), zij, 0.5)
+		_wiel(st, Vector3(9.4, 0.42, zij * 0.28), zij, 0.42)
+	_kist(st, 0.4, 1.7, Vector4(9.3, 9.5, 9.3, 9.5), 0.1, 0.1, grijs, grijs)
+	_kist(st, 4.2, 8.0, Vector4(-12.9, -8.6, -13.6, -11.7), 0.16, 0.07, k, k)                                       # staart
+	_kist(st, 3.3, 3.95, Vector4(11.0, 12.15, 10.7, 11.35), 1.12, 0.8, GLAS, GLAS)                                  # cockpit
+
+
+## Straalmotor onder de vleugel: een buis met een donkere mond.
+func _motor(st: SurfaceTool, m: Vector3, k: Color) -> void:
+	var ringen := [[-1.7, 0.42], [-0.9, 0.78], [1.3, 0.85], [1.7, 0.74]]
+	for j in 3:
+		for i in 10:
+			var h0 := i * TAU / 10.0
+			var h1 := (i + 1) * TAU / 10.0
+			var p: Array[Vector3] = []
+			for q: Array in [[ringen[j], h0], [ringen[j], h1], [ringen[j + 1], h1], [ringen[j + 1], h0]]:
+				p.append(m + Vector3(q[0][0], sin(q[1]) * q[0][1], cos(q[1]) * q[0][1]))
+			_vlak(st, p, m, WIT if j == 2 else k)
+	for eind: Array in [[1.55, 0.72], [-1.6, 0.44]]:
+		var rond: Array[Vector3] = []
+		for i in 10:
+			rond.append(m + Vector3(eind[0], sin(i * TAU / 10.0) * eind[1], cos(i * TAU / 10.0) * eind[1]))
+		_vlak(st, rond, m, ZWART)
+	_kist(st, m.y + 0.6, m.y + 1.0, Vector4(-1.1, 1.0, -1.3, 0.6), 0.1, 0.1, k, k, m.z)
 
 
 func _bouw_boot(st: SurfaceTool, k: Color) -> void:
