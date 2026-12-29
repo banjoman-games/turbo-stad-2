@@ -1,10 +1,12 @@
 class_name ShiteaBinnen
 extends RefCounted
-## Shitea vanbinnen (Spel.meubels.shitea), drie zalen: de hal met de roltrap, de showroom met de looproute langs alle
-## meubels, en het restaurant. Eten: E bij de balie = op je dienblad, E bij een tafel = zitten en opeten.
+## Shitea vanbinnen (Spel.meubels.shitea), vier verdiepingen: 0 = de hal, 1 = de showroom met de looproute langs alle
+## meubels, 2 = het restaurant (met de deur naar de loopbrug van de garage) en 3 = het magazijn. Ertussen zitten trappen
+## achter een rolpoort (_trap): loop erdoor, of druk op E.
+## Eten: E bij de balie = op je dienblad, E bij een tafel = zitten en opeten.
 ## Een nieuw gerecht = een regel in GERECHTEN en een in bord().
 
-enum Zaal {HAL, SHOWROOM, RESTAURANT}
+enum Zaal {HAL, SHOWROOM, RESTAURANT, MAGAZIJN}
 
 const GERECHTEN := {
 	"ballen": {"naam": "GEHÅKT", "wat": "balletjes met puree", "prijs": 7, "leven": 35.0, "zeg": ["Heerlijk! Waar zijn ze van? \"Van gisteren.\"", "Twaalf balletjes. Eentje rolde weg. Hij leek te vluchten.", "Lekker! Vraag niet waar de kat van de baas is."]},
@@ -32,9 +34,9 @@ func _init(spel: Spel) -> void:
 	_spel = spel
 
 
-## De winkel uit (of net binnen): alles weer bij het begin.
+## De winkel uit (of net binnen): alles weer bij het begin. Kom je over de loopbrug, dan begin je op verdieping 2.
 func opnieuw() -> void:
-	zaal = Zaal.HAL
+	zaal = Zaal.RESTAURANT if Shitea.bij_brugdeur(_spel.speler.pos, _spel.speler.hoogte) else Zaal.HAL
 	blad = ""
 	eet = 0.0
 
@@ -44,12 +46,25 @@ func _naar(z: Zaal, p: Vector2, hoek: float) -> void:
 		blad = ""
 		_spel.melding.emit("Het dienblad moet hier blijven. De meeuw bij de roltrap zegt dankjewel.")
 	zaal = z
+	_zet_buiten()
 	var l := _spel.binnen.loper
 	l.pos = p
 	l.hoek = hoek
 	l.snelheid = 0.0
 	_spel.geluid.emit("deur", _spel.speler.pos, 0.4)
 	_spel.binnen.vernieuw()
+
+
+## De speler wacht buiten bij de deur van deze verdieping: daar kom je straks naar buiten.
+func _zet_buiten() -> void:
+	var s := _spel.speler
+	if zaal == Zaal.HAL:
+		s.pos = _spel.voordeur(_spel.gebouwen.shitea.gebouw)
+		s.hoogte = Shitea.VLOER
+	elif zaal == Zaal.RESTAURANT:
+		s.pos = Shitea.plek(Shitea.BRUGDEUR)
+		s.hoogte = Shitea.VLOER + Shitea.BRUG_HOOG
+		s.hoek = Shitea.HOEK + PI                   # Binnen.uit() draait hem om
 
 
 func hint() -> String:
@@ -66,6 +81,11 @@ func doe(actie: String) -> void:
 			blad = wat
 			_spel.melding.emit("%s op je dienblad! Zoek een tafel om te eten" % GERECHTEN[wat].naam)
 			_spel.binnen.vernieuw()
+	elif wat.begins_with("half_"):
+		var id := wat.trim_prefix("half_")
+		if _spel.betaal(half(id)):
+			_spel.meubels.dozen.append(id)
+			_spel.melding.emit("%s gekocht voor de halve prijs! Er zit een deuk in. En een pleister." % Meubels.LIJST[id].naam)
 	elif UIT_DE_HAND.has(wat):
 		if _spel.betaal(UIT_DE_HAND[wat].prijs):
 			_eet_op(UIT_DE_HAND[wat])
@@ -85,13 +105,25 @@ func doe(actie: String) -> void:
 			"omhoog", "sluip":
 				if wat == "sluip":
 					_spel.melding.emit("De kortere weg! ...Je staat weer bij het begin.")
-				_naar(Zaal.SHOWROOM, Vector2(-11.6, 10.3), 0.0)
-			"eten":
-				_naar(Zaal.RESTAURANT, Vector2(8.6, 5.6), -PI * 0.6)
+				_naar(Zaal.SHOWROOM, Vector2(-13.6, 9.0), 0.0)
 			"terug":
-				_naar(Zaal.SHOWROOM, Vector2(-11.6, -5.9), 0.0)
+				_naar(Zaal.SHOWROOM, Vector2(-13.6, -7.6), 0.0)
+			"eten":
+				_naar(Zaal.RESTAURANT, Vector2(-11.0, 5.2), 0.0)
+			"lift":
+				_naar(Zaal.RESTAURANT, Vector2(-12.4, -1.5), 0.0)
+			"magazijn_uit":
+				_naar(Zaal.RESTAURANT, Vector2(11.0, 5.2), PI)
+			"magazijn":
+				_naar(Zaal.MAGAZIJN, Vector2(-11.0, 8.0), 0.0)
 			"omlaag":
-				_naar(Zaal.HAL, Vector2(-7.0, -1.0), PI * 0.5)
+				_naar(Zaal.HAL, Vector2(-7.0, -2.6), PI * 0.5)
+			"lift_omlaag":
+				_naar(Zaal.HAL, Vector2(-1.8, -4.6), PI * 0.5)
+			"glij":
+				_naar(Zaal.HAL, Vector2(5.8, -1.6), PI * 0.5)
+				_spel.geluid.emit("boing", _spel.speler.pos, 0.7)
+				_spel.melding.emit(["Wieieieie! Drie verdiepingen in vier seconden. Je broek kwam iets later aan.", "Je landt naast de ballenbak. Kevin geeft je een 7."].pick_random())
 			"bak":
 				var l := _spel.binnen.loper
 				l.vz = 4.5
@@ -129,28 +161,53 @@ func blad_plek() -> Array:
 	return [Vector3(p.x, p.y, l.hoek), 0.78 if l.zit else 1.0 + l.hoogte]
 
 
+static func half(id: String) -> int:
+	return ceili(Meubels.LIJST[id].prijs * 0.5)
+
+
 # ---------------------------------------------------------------- de zalen
+
+## Een trap of lift tussen twee tussenmuren, achter een rolpoort. p = midden van de poort, r = de kant van de trap op.
+func _trap(b: Binnen, p: Vector2, r: Vector2, diep: float, soort: String, naam: String, tekst: String, actie: String) -> void:
+	var dwars := r.orthogonal()
+	var maat := func(langs: float, breed: float) -> Vector2: return Vector2(langs, breed) if r.x != 0.0 else Vector2(breed, langs)
+	for k: float in [-1.0, 1.0]:
+		b._wand(p + r * diep * 0.5 + dwars * k * 1.27, maat.call(diep, 0.16))
+		b._blok(p + dwars * k * 1.2, maat.call(0.26, 0.2), Binnen.HOOG, Shitea.GEEL)
+	b._blok(p, maat.call(0.24, 2.3), Binnen.HOOG, Shitea.BLAUW, Binnen.POORT_HOOG)
+	b._bord(naam, p - r * 0.13, 2.78, 0.3, Shitea.GEEL, (-r).angle())
+	match soort:
+		"op":
+			for i in 7:
+				b._blok(p + r * (1.4 + i * 0.3), maat.call(0.31, 2.3), 0.25 * (i + 1), Color(0.35, 0.37, 0.4) if i % 2 else Color(0.48, 0.5, 0.53))
+		"neer", "glij":                                      # hier ga je omlaag: steeds donkerder, of een bonte glijbaan
+			for i in 8:
+				b._blok(p + r * (0.6 + i * 0.32), maat.call(0.33, 2.3), 0.03, Color.from_hsv(i / 8.0, 0.7, 0.95) if soort == "glij" else Color(0.42, 0.44, 0.48).darkened(i * 0.12)).botst = false
+		"lift":
+			b._blok(p + r * (diep - 0.1), maat.call(0.1, 2.3), 2.6, Color(0.68, 0.71, 0.76))
+			b._blok(p + r * (diep - 0.17), maat.call(0.06, 2.3), 1.0, Color(0.35, 0.37, 0.4), 0.92)
+	b._punt(p - r * 1.1, tekst, "shitea_" + actie)
+	var q := Binnen.Poort.new()
+	q.pos = p
+	q.naar = r
+	q.actie = "shitea_" + actie
+	b.kamer.poorten.append(q)
 
 func maak(b: Binnen) -> void:
 	_tafels.clear()
+	b.kamer.plafond = true
 	match zaal:
 		Zaal.HAL: _maak_hal(b)
 		Zaal.SHOWROOM: _maak_showroom(b)
 		Zaal.RESTAURANT: _maak_restaurant(b)
+		Zaal.MAGAZIJN: _maak_magazijn(b)
 
 
 func _maak_hal(b: Binnen) -> void:
 	b._ruimte(Vector2(24, 16), Color(0.72, 0.73, 0.75), Shitea.BLAUW.lightened(0.2))
-	for i in 9:                                              # de roltrap
-		b._blok(Vector2(-7.0, -3.3 - i * 0.5), Vector2(1.7, 0.52), 0.25 * (i + 1), Color(0.35, 0.37, 0.4) if i % 2 else Color(0.45, 0.47, 0.5))
-		for x: float in [-0.95, 0.95]:
-			b._blok(Vector2(-7.0 + x, -3.3 - i * 0.5), Vector2(0.16, 0.52), 0.25 * (i + 1) + 0.85, Shitea.GEEL)
-	b._punt(Vector2(-7.0, -2.1), "roltrap naar de showroom", "shitea_omhoog")
-	b._bord("SHOWROOM\n(3 km lopen)", Vector2(-7.0, -8.0), 2.55, 0.3, Shitea.GEEL)
-	b._blok(Vector2(-1.8, -7.8), Vector2(2.2, 0.4), 2.35, Color(0.62, 0.65, 0.7))                      # de lift
-	b._blok(Vector2(-1.8, -7.58), Vector2(0.04, 0.05), 2.3, Color(0.2, 0.2, 0.22))
-	b._punt(Vector2(-1.8, -6.7), "lift naar het restaurant", "shitea_eten")
-	b._bord("RESTAURANT", Vector2(-1.8, -7.55), 2.55, 0.3, Shitea.GEEL)
+	_trap(b, Vector2(-7.0, -4.2), Vector2.UP, 3.8, "op", "1  SHOWROOM", "roltrap naar de showroom", "omhoog")
+	_trap(b, Vector2(-1.8, -6.1), Vector2.UP, 1.9, "lift", "2  RESTAURANT", "lift naar het restaurant", "lift")
+	b._bord("0  HAL\n1  SHOWROOM (3 km lopen)\n2  RESTAURANT EN GARAGE\n3  MAGAZIJN", Vector2(1.7, -7.95), 1.8, 0.24)
 	# De ballenbak
 	var bak := Vector2(7.0, -5.2)
 	for r: Array in [[Vector2(0, 2.4), Vector2(7.4, 0.3)], [Vector2(-3.7, 0), Vector2(0.3, 5.0)], [Vector2(3.7, 0), Vector2(0.3, 5.0)]]:
@@ -187,7 +244,7 @@ func _maak_hal(b: Binnen) -> void:
 
 ## Vier rijen meubels met lage muurtjes ertussen: je loopt vanzelf langs alles.
 func _maak_showroom(b: Binnen) -> void:
-	b._ruimte(Vector2(29, 23), Color(0.78, 0.76, 0.72), Shitea.BLAUW.lightened(0.25))
+	b._ruimte(Vector2(37, 23), Color(0.78, 0.76, 0.72), Shitea.BLAUW.lightened(0.25))
 	b.kamer.uitgang = false
 	var ids := Meubels.LIJST.keys()
 	for r in 4:
@@ -209,22 +266,32 @@ func _maak_showroom(b: Binnen) -> void:
 			for s: float in [-1.0, 1.0]:
 				b._blok(m + Vector2(0.38 * kant, 0.17 * s), Vector2(0.55, 0.15), 0.031, Color.WHITE, 0.0, -s * kant * 0.75).botst = false
 		if r < 3:
-			b._blok(Vector2(-1.15 * kant, y - 1.9), Vector2(26.7, 0.16), 1.2, Color(0.96, 0.96, 0.94))
-			b._blok(Vector2(-1.15 * kant, y - 1.9), Vector2(26.7, 0.2), 1.28, Shitea.BLAUW, 1.2)
-	b._punt(Vector2(-13.6, 10.6), "roltrap naar beneden", "shitea_omlaag")
-	b._bord("BEGIN\n(nog 4 rijen)", Vector2(-14.45, 9.4), 2.3, 0.3, Color.WHITE, 0.0)
+			b._wand(Vector2(-1.3 * kant, y - 1.9), Vector2(34.4, 0.16))
+		for x: float in [-6.8, 0.0, 6.8]:                    # schotten tussen de meubels
+			b._wand(Vector2(x, y - 1.9 + 0.85) if r < 3 else Vector2(x, y - 2.0), Vector2(0.14, 1.6 if r < 3 else 2.6))
+	_trap(b, Vector2(-15.2, 9.0), Vector2.LEFT, 3.3, "neer", "0  HAL", "roltrap naar beneden", "omlaag")
+	_trap(b, Vector2(-15.2, -7.6), Vector2.LEFT, 3.3, "op", "2  RESTAURANT", "roltrap naar het restaurant", "eten")
+	b._bord("BEGIN\n(nog 4 rijen)", Vector2(-10.2, 11.45), 2.3, 0.3, Color.WHITE, -PI * 0.5)
+	b._blok(Vector2(0.0, 5.98), Vector2(1.1, 0.06), 2.1, Color(0.45, 0.28, 0.16)).botst = false      # een deurtje in de tussenmuur
 	b._punt(Vector2(0.0, 5.0), "kortere weg nemen", "shitea_sluip")
-	b._punt(Vector2(-13.4, -5.9), "naar het restaurant", "shitea_eten")
-	b._bord("RESTAURANT", Vector2(-14.45, -6.0), 2.3, 0.4, Shitea.GEEL, 0.0)
-	b._bord("UITGANG →\n(grapje)", Vector2(14.45, 5.0), 2.2, 0.4, Color.WHITE, PI)
+	b._bord("UITGANG →\n(grapje)", Vector2(18.45, 5.0), 2.2, 0.4, Color.WHITE, PI)
+	b._plant(Vector2(17.6, 10.6))
+	b._plant(Vector2(-17.6, 0.0))
+	b._plant(Vector2(17.6, -10.6))
 	b._mens(Vector2(6.8, 5.6), PI, ["De uitgang? Ja, die zoek ik ook. Sinds dinsdag.", "Ik kwam voor één kaars. Dat was in de zomer."])
 	b._mens(Vector2(-6.8, 0.0), 0.0, ["Wij waren verliefd. Toen kochten we een kast.", "Mijn man zit in de handleiding. Stap 31, zie je hem?"])
 	b._mens(Vector2(0.0, -5.9), 0.0, ["Hej hej! Verdwalen is gratis.", "Achter de kasten woont een opa. We voeren hem balletjes.", "Alle kinderen in de ballenbak zijn geteld. Het zijn er twee te veel."], Shitea.GEEL)
 
 
 func _maak_restaurant(b: Binnen) -> void:
-	b._ruimte(Vector2(24, 16), Color(0.7, 0.55, 0.4), Color(0.93, 0.9, 0.84))
-	b.kamer.uitgang = false
+	b._ruimte(Vector2(32, 16), Color(0.7, 0.55, 0.4), Color(0.93, 0.9, 0.84))
+	b.kamer.uit_bord = "Garage"
+	b.kamer.uit_tekst = "over de brug naar de parkeergarage"
+	_trap(b, Vector2(-12.6, 5.2), Vector2.LEFT, 3.4, "neer", "1  SHOWROOM", "roltrap naar de showroom", "terug")
+	_trap(b, Vector2(12.6, 5.2), Vector2.RIGHT, 3.4, "op", "3  MAGAZIJN", "roltrap naar het magazijn", "magazijn")
+	_trap(b, Vector2(-14.1, -1.5), Vector2.LEFT, 1.9, "lift", "0  HAL", "lift naar de uitgang", "lift_omlaag")
+	for x: float in [-10.2, 9.2]:
+		b._wand(Vector2(x, -0.2), Vector2(0.16, 5.4))
 	b._blok(Vector2(-2.0, -5.4), Vector2(15.4, 1.0), 1.0, Color(0.9, 0.9, 0.88))
 	b._blok(Vector2(-2.0, -4.75), Vector2(15.4, 0.3), 0.92, Color(0.55, 0.57, 0.6), 0.84)       # hier schuift je dienblad
 	b._blok(Vector2(-2.0, -7.7), Vector2(15.4, 0.6), 2.7, Shitea.BLAUW)                             # het menubord
@@ -266,16 +333,56 @@ func _maak_restaurant(b: Binnen) -> void:
 				b.kamer.dingen.append(d)
 		b._punt(p + Vector2(0, 1.5), "gaan zitten", "shitea_zit%d" % _tafels.size())
 		_tafels.append(Vector3(p.x, p.y + 0.85, -PI * 0.5))
-	b._blok(Vector2(10.8, -3.0), Vector2(1.0, 2.6), 1.1, Color(0.85, 0.87, 0.9))
-	b._ton(Vector2(10.8, -3.6), 0.4, 1.8, Color(0.8, 0.2, 0.2), 1.1)
-	b._ton(Vector2(10.8, -2.5), 0.4, 1.8, Color(0.95, 0.6, 0.1), 1.1)
-	b._punt(Vector2(9.6, -3.0), "limonade bijvullen (gratis)", "Je vult je beker 14 keer bij. Je klotst als je loopt.")
-	b._punt(Vector2(10.6, 6.6), "terug naar de showroom", "shitea_terug")
-	b._bord("SHOWROOM", Vector2(11.95, 5.4), 2.3, 0.35, Shitea.GEEL, PI)
-	b._punt(Vector2(-10.6, 6.6), "roltrap naar de uitgang", "shitea_omlaag")
-	b._bord("UITGANG\n(echt)", Vector2(-11.95, 5.4), 2.3, 0.35, Shitea.GEEL, 0.0)
-	b._plant(Vector2(-11.2, -7.0))
-	b._plant(Vector2(11.2, -7.0))
+	b._blok(Vector2(15.3, -3.0), Vector2(1.0, 2.6), 1.1, Color(0.85, 0.87, 0.9))
+	b._ton(Vector2(15.3, -3.6), 0.4, 1.8, Color(0.8, 0.2, 0.2), 1.1)
+	b._ton(Vector2(15.3, -2.5), 0.4, 1.8, Color(0.95, 0.6, 0.1), 1.1)
+	b._punt(Vector2(14.1, -3.0), "limonade bijvullen (gratis)", "Je vult je beker 14 keer bij. Je klotst als je loopt.")
+	b._plant(Vector2(-15.2, -7.0))
+	b._plant(Vector2(15.2, -7.0))
+
+
+## Hoge stellingen met dozen, een koopjeshoek en een glijbaan terug naar de hal.
+func _maak_magazijn(b: Binnen) -> void:
+	b._ruimte(Vector2(32, 22), Color(0.6, 0.61, 0.62), Shitea.BLAUW.lightened(0.15))
+	b.kamer.uitgang = false
+	_trap(b, Vector2(-12.6, 8.0), Vector2.LEFT, 3.4, "neer", "2  RESTAURANT", "roltrap naar het restaurant", "magazijn_uit")
+	_trap(b, Vector2(12.6, 8.0), Vector2.RIGHT, 3.4, "glij", "0  GLIJBAAN", "van de glijbaan naar de hal", "glij")
+	var grappen := ["Doos 4 van 1. Er is dus iets misgegaan.", "Er zit een kleinere doos in. En daarin nog een. En daarin Henk.", "Alleen schroeven. 900 stuks. Je hebt er 901 nodig.", "De doos zegt 'au'. Je doet hem netjes weer dicht."]
+	for g in 4:
+		var y := 4.0 - g * 4.0
+		b._wand(Vector2(0, y), Vector2(18.0, 0.12), Color(0.35, 0.42, 0.6))                  # het achterschot van de stelling
+		for kant: float in [-1.0, 1.0]:
+			b._blok(Vector2(0, y + kant * 0.35), Vector2(18.0, 0.6), 0.12, Color(0.95, 0.5, 0.1)).muur = true      # camera ervoor
+			for plank: float in [1.1, 2.1]:
+				b._blok(Vector2(0, y + kant * 0.35), Vector2(18.0, 0.6), plank + 0.08, Color(0.95, 0.5, 0.1), plank)
+			for i in 12:
+				for laag in 3:
+					if (i * 7 + laag * 5 + g * 3 + int(kant)) % 6 == 0:
+						continue                                         # hier heeft iemand al iets gepakt
+					var hoog := 0.5 + 0.3 * absf(sin(i * 3.0 + laag * 5.0 + g))
+					var onder: float = [0.12, 1.18, 2.18][laag]
+					b._blok(Vector2(-8.25 + i * 1.5, y + kant * 0.36), Vector2(1.15, 0.5), onder + hoog, Color(0.74, 0.56, 0.36).darkened(0.12 * ((i + laag) % 3)), onder).botst = false
+		b._bord("GANG %d" % (g + 1), Vector2(-9.05, y), 2.6, 0.4, Shitea.GEEL, PI)
+		b._punt(Vector2(-4.5 + g * 3.0, y + 1.6), "doos openmaken", grappen[g])
+	b._bord("KOOPJESHOEK\nhalve prijs, hele deuk", Vector2(15.95, -5.6), 2.5, 0.36, Shitea.GEEL, PI)
+	var y := -8.6
+	for id: String in ["krakk", "botje", "kwak"]:
+		var g: Dictionary = Meubels.LIJST[id]
+		b._kleed(Vector2(13.6, y), Vector2(3.4, 2.4), Color(0.85, 0.35, 0.3))
+		b.kamer.dingen.append_array(Meubels.delen(id, Vector2(13.6, y), PI * 0.5))
+		b._punt(Vector2(13.6, y + 1.7), "%s met een deuk kopen (%s)" % [g.naam, Winkels.euro(half(id))], "shitea_half_" + id)
+		b._bord("%s\nNU %s" % [g.naam, Winkels.euro(half(id))], Vector2(15.95, y), 1.9, 0.26, Color.WHITE, PI)
+		y += 4.4
+	# De heftruck
+	b._blok(Vector2(-13.0, -4.0), Vector2(1.0, 1.7), 0.9, Shitea.GEEL)
+	b._blok(Vector2(-13.0, -4.5), Vector2(0.9, 0.5), 1.6, Color(0.2, 0.2, 0.24), 0.9)
+	for x: float in [-0.3, 0.3]:
+		b._blok(Vector2(-13.0 + x, -2.6), Vector2(0.14, 1.2), 0.12, Color(0.4, 0.4, 0.44))
+		b._blok(Vector2(-13.0 + x, -3.15), Vector2(0.1, 0.1), 2.6, Color(0.3, 0.3, 0.33))
+	b._punt(Vector2(-11.6, -4.0), "heftruck starten", "Hij start niet. De sleutel zit in doos 84. Van de 6.000.")
+	b._mens(Vector2(-11.4, 1.5), 0.0, ["Welkom op zolder! Wie zet er nou een magazijn op zolder? Wij.", "Ik zoek gang 5. Al sinds 2009."], Shitea.GEEL)
+	b._mens(Vector2(10.6, -2.6), 0.0, ["Halve prijs? Welke helft krijg ik dan?", "Ik zit even in deze gang. Hier is het stil. Niemand vindt me."])
+	b._plant(Vector2(-15.2, -10.2))
 
 
 ## Een dienblad met een gerecht, vanaf hoogte 0. De voorkant kijkt naar +x als je het draagt.

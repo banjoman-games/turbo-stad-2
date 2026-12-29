@@ -161,9 +161,11 @@ func _zoek_parkeer(deur: Vector2, aantal: int) -> Array:
 
 
 ## De winkel waar p voor de deur staat, of null.
-func bij(p: Vector2) -> Winkel:
+## h = de hoogte waarop je staat: Shitea heeft ook een deur op verdieping 2.
+func bij(p: Vector2, h := -INF) -> Winkel:
+	var brug := Shitea.bij_brugdeur(p, h)
 	for w in winkels:
-		if w.pos.distance_to(p) < BIJ_DE_DEUR:
+		if w.pos.distance_to(p) < BIJ_DE_DEUR or brug and w.soort == Soort.MEUBELS:
 			return w
 	return null
 

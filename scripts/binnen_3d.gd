@@ -11,6 +11,9 @@ var _camera := Camera3D.new()
 var _zon := DirectionalLight3D.new()
 var _spullen: Node3D                ## alles van deze kamer; bij een andere kamer gaat het weg
 var _hand: MeshInstance3D          ## het meubel dat je draagt (Meubels)
+var _poorten: Array[Node3D] = []
+var _muren: Array[Binnen.Ding] = []  ## tussenmuren: daar blijft de camera voor
+var _dicht := 1.0                   ## zo ver staat de camera (1 = gewoon, 0 = bij je hoofd)
 var _roepen: Array[Label3D] = []
 var _materiaal := StandardMaterial3D.new()
 var _bouwer := Autos3D.new()        ## maakt de modellen in de showroom
@@ -66,6 +69,8 @@ func _ruim_op() -> void:
 		_spullen.queue_free()
 		_spullen = null
 	_roepen.clear()
+	_poorten.clear()
+	_muren.clear()
 	_hand = null
 
 
@@ -84,6 +89,8 @@ func _bouw() -> void:
 	_vloer_en_muren(st, k)
 	for d in k.dingen:
 		_ding(st, d)
+		if d.muur:
+			_muren.append(d)
 	for p in k.punten:
 		if p.actie.begins_with("meubel"):
 			continue
@@ -92,6 +99,8 @@ func _bouw() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = _materiaal
 	_spullen.add_child(mi)
+	for p in k.poorten:
+		_poort(p)
 	for a in k.autos:
 		var n := _bouwer._maak(a)
 		n.position = Vector3(a.pos.x, a.hoogte, a.pos.y)
@@ -111,7 +120,7 @@ func _bouw() -> void:
 		_spullen.add_child(l)
 	if not k.uitgang:
 		return
-	var uitgang := _label("UIT", 0.3, Color(0.4, 1.0, 0.5))
+	var uitgang := _label(k.uit_bord.to_upper(), 0.3, Color(0.4, 1.0, 0.5))
 	uitgang.double_sided = false
 	uitgang.position = Vector3(0, 2.5, k.maat.y * 0.5 - 0.05)
 	uitgang.rotation.y = PI
@@ -146,6 +155,43 @@ func _mens(m: Binnen.Mens) -> void:
 	l.position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
 	_spullen.add_child(l)
 	_roepen.append(l)
+
+
+## Een rolpoort van gele latten: hij hangt aan de bovenkant, dus platter maken = oprollen.
+func _poort(p: Binnen.Poort) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var d := Binnen.Ding.new()
+		d.maat = Vector2(0.08, Binnen.POORT_BREED)
+		d.top = -i * Binnen.POORT_HOOG / 8.0
+		d.bodem = d.top - Binnen.POORT_HOOG / 8.0
+		d.kleur = Shitea.GEEL if i % 2 else Shitea.BLAUW
+		_ding(st, d)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _materiaal
+	mi.position = Vector3(p.pos.x, Binnen.POORT_HOOG, p.pos.y)
+	mi.rotation.y = -p.naar.angle()
+	_spullen.add_child(mi)
+	_poorten.append(mi)
+
+
+## Hoe ver kan de camera naar achteren zonder door een tussenmuur of poort te gaan? (0..1)
+func _vrij(van: Vector2, weg: Vector2) -> float:
+	if _muren.is_empty():
+		return 1.0
+	for i in range(1, 21):
+		var q := van + weg * (i / 20.0)
+		for d in _muren:
+			var r := (q - d.pos).abs() - d.maat * 0.5
+			if r.x < 0.2 and r.y < 0.2:
+				return maxf(0.0, (i - 1.5) / 20.0)
+		for p in spel.binnen.kamer.poorten:
+			var r := q - p.pos
+			if (van - p.pos).dot(p.naar) < 0.0 and absf(r.dot(p.naar)) < 0.25 and absf(r.dot(p.naar.orthogonal())) < 1.3:
+				return maxf(0.0, (i - 1.5) / 20.0)
+	return 1.0
 
 
 ## Het meubel in je handen zweeft op de plek waar het komt te staan.
@@ -183,7 +229,11 @@ func _process(dt: float) -> void:
 	_gedraaid = kijken.totaal
 	var plek := kijken.plaats(ACHTER, BOVEN - 1.3)
 	var weg := Vector2.from_angle(_cam_hoek) * -plek.x
-	_camera.position = Vector3(s.pos.x + weg.x, 1.3 + plek.y, s.pos.y + weg.y)
+	for i in _poorten.size():
+		_poorten[i].scale.y = maxf(0.03, 1.0 - k.poorten[i].open)
+	_dicht = minf(_vrij(s.pos, weg), _dicht + dt * 2.0)
+	weg *= _dicht
+	_camera.position = Vector3(s.pos.x + weg.x, 1.3 + plek.y * lerpf(0.45, 1.0, _dicht), s.pos.y + weg.y)
 	_camera.look_at(Vector3(s.pos.x, 1.3 + plek.z, s.pos.y))
 
 
@@ -197,6 +247,13 @@ func _vloer_en_muren(st: SurfaceTool, k: Binnen.Kamer) -> void:
 			var a := Vector2(-h.x + i, -h.y + j)
 			var b := (a + Vector2.ONE).min(h)
 			_vlak(st, Vector3(a.x, y, a.y), Vector3(b.x, y, a.y), Vector3(b.x, y, b.y), Vector3(a.x, y, b.y), Vector3.UP, k.vloer.darkened(0.07 * ((i + j) % 2)))
+	if k.plafond:                                                 # alleen van onderen te zien
+		for i in ceili(k.maat.x / 2.0):
+			for j in ceili(k.maat.y / 2.0):
+				var a := Vector2(-h.x + i * 2.0, -h.y + j * 2.0)
+				var b := (a + Vector2(2, 2)).min(h)
+				var top := Binnen.HOOG
+				_vlak(st, Vector3(a.x, top, a.y), Vector3(b.x, top, a.y), Vector3(b.x, top, b.y), Vector3(a.x, top, b.y), Vector3.DOWN, Color(1, 1, 0.97) if i % 3 == 1 and j % 2 else Color(0.8, 0.81, 0.83).darkened(0.05 * ((i + j) % 2)))
 	var raam := Color(0.62, 0.82, 0.95).lerp(Color(0.05, 0.08, 0.2), spel.klimaat.nacht())
 	for zijde in 4:
 		var naar := Vector2.from_angle(zijde * PI * 0.5)          # van binnen naar deze muur

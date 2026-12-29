@@ -340,9 +340,15 @@ func _process(dt: float) -> void:
 	omhoog = plek.y + kijk_hoogte - 0.8
 	var afstand := normaal
 	var achteruit := Vector2.from_angle(_cam_hoek) * -1.0
+	# Zit er een vloer boven je (of achter je, als je net naar buiten rijdt), dan blijft de camera daaronder.
+	var overdekt := false
+	for ver: float in [0.0, normaal * 0.5, normaal]:
+		var q := volg_pos + achteruit * ver
+		overdekt = overdekt or Garage.binnen(q, volg_hoogte) or Shitea.onder(q, volg_hoogte)
+	var toets := volg_hoogte + (minf(omhoog * 0.7, 1.9) if overdekt else omhoog * 0.7)
 	for i in range(2, int(normaal * 2.0) + 1):
 		var q := volg_pos + achteruit * (i * 0.5)
-		if spel.gebouwen.botsing(q, 0.6, volg_hoogte + omhoog * 0.7) != Vector2.ZERO:
+		if spel.gebouwen.botsing(q, 0.6, toets) != Vector2.ZERO:
 			afstand = maxf(i * 0.5 - 0.8, 1.0)
 			break
 	var kijk := Vector3(volg_pos.x, volg_hoogte + kijk_hoogte, volg_pos.y)
@@ -350,7 +356,7 @@ func _process(dt: float) -> void:
 		kijk = Vector3(volg_pos.x - achteruit.x, volg_hoogte, volg_pos.y - achteruit.y)
 	var cam_xy := volg_pos + achteruit * afstand
 	var cam_y := maxf(volg_hoogte + omhoog * minf(1.0, afstand * gewoon / normaal / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + (1.0 if spel.te_voet else 1.5))
-	if Garage.binnen(volg_pos, volg_hoogte):       # onder het plafond blijven
+	if overdekt:
 		cam_y = minf(cam_y, volg_hoogte + 2.45)
 	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)
 	if zelf != 0.0:

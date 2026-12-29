@@ -31,6 +31,8 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 				var hoek := Vector2(stap, ruim).angle() * (1.0 if q % 2 else -1.0)
 				var lang := Vector2(stap, ruim).length()
 				p.y = onder + ruim * 0.5
+				if i == 2 and zij == 3 and absf(p.z - Shitea.BRUGDEUR.y) < stap * 0.5 + 1.5:
+					continue                                     # daar zit de loopbrug
 				d.append([p, Vector3(lang, 0.2, 0.14) if zij % 2 == 0 else Vector3(0.14, 0.2, lang), Color(0.9, 0.91, 0.92), Vector3(0, 0, hoek) if zij % 2 == 0 else Vector3(hoek, 0, 0)])
 				var s2 := p + (Vector3(stap * 0.5, 0, 0) if zij % 2 == 0 else Vector3(0, 0, stap * 0.5))
 				d.append([s2, Vector3(0.08, ruim, 0.08), Color(0.7, 0.74, 0.78)])
@@ -68,7 +70,7 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 	_hellingen()
 	_lampen()
 	for i in Garage.LAGEN:
-		var vloer := Vliegveld3D.maak_baan(Garage.strepen() + ([[Rect2(29.0, Garage.INRIT.x, 3.2, Garage.INRIT.y - Garage.INRIT.x), Shitea.ASFALT, 0], [Garage.VLAK.grow(-0.25), Color(0.4, 0.41, 0.43), 0]] if i == 0 else []))
+		var vloer := Vliegveld3D.maak_baan(Garage.strepen(i) + ([[Rect2(29.0, Garage.INRIT.x, 3.2, Garage.INRIT.y - Garage.INRIT.x), Shitea.ASFALT, 0], [Garage.VLAK.grow(-0.25), Color(0.4, 0.41, 0.43), 0]] if i == 0 else []))
 		vloer.position.y = i * Garage.ETAGE - Vliegveld.HOOGTE - (0.0 if i == 0 else 0.03)
 		vloer.visibility_range_end = 110.0
 		add_child(vloer)
@@ -87,7 +89,7 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 	_bord("VOETBAL OP HET DAK", Vector3(51.0, 10.15, v.end.y + 0.15), 0.9, Shitea.BLAUW, 0.0)
 	_bord("KANTINE DE DERDE HELFT", Vector3(k.get_center().x, dak + 2.65, k.position.y - 0.1), 0.42, Shitea.GEEL, PI)
 	for i in Garage.LAGEN:
-		_bord("%d\n%s" % [i, ["Onthoud waar je staat!", "Hier stond je auto niet.", "Nee, hier ook niet."][i]], Vector3(Garage.HELLING.position.x - 0.25, i * Garage.ETAGE + 1.9, 0.0), 0.5, Shitea.GEEL, -PI * 0.5)
+		_bord("%d\n%s" % [i, ["Onthoud waar je staat!", "Hier stond je auto niet.", "Hier wel! Shitea: over de brug"][i]], Vector3(Garage.HELLING.position.x - 0.25, i * Garage.ETAGE + 1.9, 0.0), 0.5, Shitea.GEEL, -PI * 0.5)
 	for b in spel.gebouwen.garage.ballen:
 		var bol := SphereMesh.new()
 		bol.radius = 0.28
@@ -126,11 +128,7 @@ func _lampen() -> void:
 		for x: float in [36.0, 42.5, 55.5]:
 			for q in 6:
 				d.append([Vector3(x, y, -26.0 + q * 8.0), Vector3(0.14, 0.07, 5.0), Color(1.0, 1.0, 0.94)])
-	var mi := _bak._doos(d)
-	(mi.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 120.0
-	add_child(mi)
+	add_child(_bak._licht(d))
 
 
 func _hellingen() -> void:

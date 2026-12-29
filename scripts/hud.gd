@@ -213,7 +213,7 @@ func _process(dt: float) -> void:
 	var tekst := "%d km/u" % roundi(spel.auto.km_u())
 	if spel.te_voet:
 		var a := spel.instap_auto()
-		var w := spel.winkels.bij(spel.speler.pos)
+		var w := spel.winkels.bij(spel.speler.pos, spel.speler.hoogte)
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
 		var halte := spel.buslijn.halte_bij(spel.speler.pos)

@@ -22,6 +22,7 @@ class Ding:
 	var rond := false
 	var hoek := 0.0
 	var botst := true
+	var muur := false               ## een tussenmuur tot het plafond: de camera blijft ervoor
 
 class Mens:
 	var pop: Poppetje
@@ -37,6 +38,16 @@ class Punt:
 	var tekst: String               ## achter "E = "
 	var actie: String               ## "winkel", "zuster", of iets om te zeggen
 
+## Een rolpoort voor een trap of lift: gaat open als je eraan komt, en loop je erdoor, dan gebeurt `actie`.
+class Poort:
+	var pos: Vector2
+	var naar: Vector2               ## de kant van de trap op
+	var actie: String
+	var open := 0.0                 ## 0 = dicht, 1 = helemaal opgerold
+
+const POORT_BREED := 2.2
+const POORT_HOOG := 2.35
+
 class Bord:
 	var tekst: String
 	var pos: Vector2
@@ -48,6 +59,10 @@ class Bord:
 class Kamer:
 	var naam: String
 	var uitgang := true            ## false = een verdieping: hier zit geen deur naar buiten
+	var uit_bord := "Uit"           ## op de deur naar buiten
+	var uit_tekst := "naar buiten"
+	var plafond := false
+	var poorten: Array[Poort] = []
 	var donker := false             ## 's nachts bij iemand thuis
 	var maat: Vector2
 	var vloer: Color
@@ -194,10 +209,25 @@ func tik(dt: float) -> void:
 			return
 		s = loper
 	_spel.meubels.tik(dt)
+	if _tik_poorten(dt):                           # op een andere verdieping
+		return
 	s = loper
 	# Door de deur lopen = naar buiten.
 	if mag and kamer.uitgang and s.pos.y > kamer.maat.y * 0.5 - 0.6 and absf(s.pos.x) < DEUR * 0.5 and s.snelheid > 0.5 and s.vooruit().y > 0.6:
 		uit()
+
+
+func _tik_poorten(dt: float) -> bool:
+	for p in kamer.poorten:
+		var weg := loper.pos - p.pos
+		var dichtbij := weg.length() < 2.6
+		if dichtbij and p.open == 0.0:
+			_spel.geluid.emit("deur", _spel.speler.pos, 0.35)
+		p.open = move_toward(p.open, 1.0 if dichtbij else 0.0, dt * 2.5)
+		if weg.dot(p.naar) > 0.7 and weg.dot(p.naar) < 1.6 and absf(weg.dot(p.naar.orthogonal())) < POORT_BREED * 0.5:
+			_spel.meubels.doe(p.actie)
+			return true
+	return false
 
 
 func _tik_mens(m: Mens, dt: float) -> void:
@@ -226,6 +256,9 @@ func duw(p: Vector2, zelf: Mens = null) -> Vector2:
 	for d in kamer.dingen:
 		if d.botst and d.bodem < 1.7:
 			q += _uit_ding(q, r, d.pos, d.maat * 0.5, d.hoek, d.rond)
+	for d in kamer.poorten:
+		if d.open < 0.7:
+			q += _uit_ding(q, r, d.pos, Vector2(0.06, POORT_BREED * 0.5), d.naar.angle(), false)
 	for a in kamer.autos:
 		q += _uit_ding(q, r, a.pos, Vector2(a.lengte, a.breedte) * 0.5, a.hoek, false)
 	for m in kamer.mensen:
@@ -280,7 +313,7 @@ func hint() -> String:
 		return _spel.meubels.hint(p)
 	if p == null and _spel.inbraak.binnen():
 		return "E = wegwezen met %s" % Winkels.euro(_spel.inbraak.zak) if bij_deur() else _spel.inbraak.hint_binnen()
-	return "E = " + p.tekst if p else "E = naar buiten" if bij_deur() else kamer.naam
+	return "E = " + p.tekst if p else "E = " + kamer.uit_tekst if bij_deur() else kamer.naam
 
 
 func doe() -> void:
@@ -333,6 +366,12 @@ func _blok(p: Vector2, maat: Vector2, top: float, kleur: Color, bodem := 0.0, ho
 	d.hoek = hoek
 	kamer.dingen.append(d)
 	return d
+
+
+## Een tussenmuur van de vloer tot het plafond.
+func _wand(p: Vector2, maat: Vector2, kleur := Color(0.95, 0.95, 0.92)) -> void:
+	_blok(p, maat, HOOG, kleur).muur = true
+	_blok(p, maat + Vector2(0.04, 0.04), 0.16, kleur.darkened(0.45)).botst = false
 
 
 func _ton(p: Vector2, breed: float, top: float, kleur: Color, bodem := 0.0) -> Ding:

@@ -854,7 +854,7 @@ func wissel_in_uit() -> void:
 	if lijn1:
 		_neem_bus(lijn1)
 		return
-	var winkel := winkels.bij(speler.pos) if te_voet else null
+	var winkel := winkels.bij(speler.pos, speler.hoogte) if te_voet else null
 	if winkel and winkel.soort == Winkels.Soort.INBRAAK:
 		if politie.sterren() > 0:
 			melding.emit("Eerst de politie afschudden!")

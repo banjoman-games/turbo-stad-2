@@ -88,6 +88,11 @@ static func muren() -> Array:
 		uit.append([Rect2(v.position.x, v.position.y, v.size.x, 0.25), y, top, soort])
 		uit.append([Rect2(v.position.x, v.end.y - 0.25, v.size.x, 0.25), y, top, soort])
 		uit.append([Rect2(v.end.x - 0.25, v.position.y + 0.25, 0.25, v.size.y - 0.5), y, top, soort])
+		if i == 2:                                                   # opening voor de loopbrug naar Shitea
+			var b := Shitea.BRUG
+			uit.append([Rect2(v.position.x, v.position.y + 0.25, 0.25, b.position.y - v.position.y - 0.25), y, top, soort])
+			uit.append([Rect2(v.position.x, b.end.y, 0.25, v.end.y - 0.25 - b.end.y), y, top, soort])
+			continue
 		uit.append([Rect2(v.position.x, v.position.y + 0.25, 0.25, (INRIT.x - v.position.y if i == 0 else v.size.y - 0.25) - 0.25), y, top, soort])
 	uit.append([Rect2(h.position.x - 0.2, h.position.y, 0.2, h.size.y), 0.0, DAK + RAND, 0])
 	uit.append([Rect2(h.end.x, h.position.y, 0.2, h.size.y), 0.0, DAK + RAND, 0])
@@ -145,6 +150,8 @@ static func plekken() -> Array:
 		var y := -27.5 + i * 2.15
 		var midden := i % 2 == 1
 		if laag == 0 and not midden and y > INRIT.x - 2.0 or midden and pilaren().any(func(q: float) -> bool: return absf(q - y) < 1.8):
+			continue
+		if laag == 2 and not midden and absf(y - Shitea.BRUGDEUR.y) < 3.2:        # daar is het looppad naar de brug
 			continue
 		uit.append([Vector2(51.6 if midden else 35.4, y), 0.0 if midden else PI, laag])
 	return uit
@@ -246,9 +253,13 @@ static func lijnen() -> Array:
 	return uit
 
 
-## Strepen op een parkeerlaag.
-static func strepen() -> Array:
+## Strepen op een parkeerlaag. Op laag 2 ook een zebrapad naar de loopbrug.
+static func strepen(laag := 0) -> Array:
 	var uit := []
+	if laag == 2:
+		uit.append([Rect2(32.3, -13.4, 5.6, 2.8), Color(0.4, 0.41, 0.43), 2])
+		for i in 5:
+			uit.append([Rect2(32.6 + i * 1.1, -13.2, 0.55, 2.4), Shitea.GEEL if i % 2 else Shitea.WIT, 3])
 	for i in 21:
 		var y := -28.6 + i * 2.15
 		for x: float in [32.6, 49.0]:

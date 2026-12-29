@@ -99,6 +99,12 @@ func _teken_mensen() -> void:
 	var k := spel.binnen.kamer
 	for m in k.mensen:
 		Voetgangers2D.teken(_mensen, m.pop, m.pop.pos * PX, m.pop.hoek, m.ligt)
+	for p in k.poorten:
+		_mensen.draw_set_transform(p.pos * PX, p.naar.angle())
+		var half := Binnen.POORT_BREED * 0.5 * PX
+		_mensen.draw_rect(Rect2(-1, -half, 2, half * (1.0 - p.open)), Shitea.GEEL)
+		_mensen.draw_rect(Rect2(-1, half * p.open, 2, half * (1.0 - p.open)), Shitea.GEEL)
+	_mensen.draw_set_transform(Vector2.ZERO)
 	var hand := spel.meubels.hand()
 	if not hand.is_empty():
 		var q: Vector3 = hand[1]
@@ -118,7 +124,7 @@ func _teken_mensen() -> void:
 	var h := k.maat * 0.5 * PX
 	_tekst(k.naam, Vector2(0, -h.y - 6), 34, Color(1.0, 0.85, 0.2))
 	if k.uitgang:
-		_tekst("Uit", Vector2(0, h.y - 5), 20, Color.WHITE)
+		_tekst(k.uit_bord, Vector2(0, h.y - 5), 20, Color.WHITE)
 	for b in k.borden:
 		if b.tekst != k.naam:
 			_tekst(b.tekst, b.pos * PX + Vector2.from_angle(b.hoek) * 7.0, 18, b.kleur)
