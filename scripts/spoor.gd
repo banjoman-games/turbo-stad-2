@@ -45,6 +45,7 @@ class Trein:
 	var knopen := PackedVector3Array()     ## niet leeg = van het spoor getild, zie Treinkraan
 	var later := 0.0             ## zoveel seconden vertraging daardoor
 	var tempo := 1.0             ## 0..1: trekt weer op
+	var hand := false            ## de speler rijdt hem (Treindienst)
 
 var punten := PackedVector2Array()
 var hoogtes := PackedFloat32Array()   ## bovenkant van het viaduct
@@ -259,6 +260,10 @@ func tik(dt: float, bij := Vector2.INF) -> void:
 		var t := treinen[i]
 		if not t.knopen.is_empty():                  # aan de magneet, of daarna ergens neergelegd (Treinkraan)
 			continue
+		if t.hand:
+			plaats(t)
+			dichtbij.append(t)
+			continue
 		if t.tempo < 1.0 or _iemand_voor(t):         # net terug op het spoor: rustig optrekken, en afstand houden
 			t.tempo = clampf(t.tempo + (-dt if _iemand_voor(t) else dt) * 0.4, 0.0, 1.0)
 			t.later += dt * (1.0 - t.tempo)
@@ -276,9 +281,27 @@ func _f(i: int) -> float:
 func _iemand_voor(t: Trein) -> bool:
 	for i in treinen.size():
 		var x := treinen[i]
-		if x != t and x.knopen.is_empty() and x.later != t.later and fposmod(_f(i) - _f(treinen.find(t)), _rondje) < AFSTAND:
+		if x.hand and x != t and _speler_voor(t, x):
+			return true
+		if x != t and not x.hand and x.knopen.is_empty() and x.later != t.later and fposmod(_f(i) - _f(treinen.find(t)), _rondje) < AFSTAND:
 			return true
 	return false
+
+
+## Rijdt de speler vlak voor deze trein, of staat hij op het enkele spoor bij het eindpunt waar deze heen gaat?
+func _speler_voor(t: Trein, x: Trein) -> bool:
+	var voor := (x.s - t.s) * t.richting
+	if t.richting == x.richting and voor > 0.0 and voor < 140.0:
+		return true
+	var eind := stations[-1 if t.richting > 0 else 0].s
+	var ver := absf(eind - t.s)
+	return absf(eind - x.s) < Treindienst.EIND and ver > Treindienst.EIND and ver < Treindienst.EIND + 70.0
+
+
+## Zet een trein zo dat hij een half rondje van het begin af is.
+func zet_op_half(t: Trein) -> void:
+	zet_terug(t, _rondje * 0.5)
+	t.tempo = 1.0
 
 
 func _zet_op(t: Trein, f: float) -> void:
@@ -309,6 +332,11 @@ func _zet_op(t: Trein, f: float) -> void:
 		d = absf(naar - van) - 0.5 * TREK * (duur - f) * (duur - f)
 	t.v *= t.tempo
 	t.s = van + d * t.richting
+	plaats(t)
+
+
+## De wagons horen bij waar de trein nu is.
+func plaats(t: Trein) -> void:
 	for k in WAGENS:
 		var s := wagon_s(t, k)
 		var l := t.lagen[k]
@@ -396,7 +424,7 @@ func wagon_s(t: Trein, k: int) -> float:
 func wachttijd(station: int) -> float:
 	var beste := INF
 	for i in treinen.size():
-		if not treinen[i].knopen.is_empty():
+		if not treinen[i].knopen.is_empty() or treinen[i].hand:
 			continue
 		var f := _f(i)
 		for r in _ritten:

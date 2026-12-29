@@ -65,6 +65,7 @@ class Dier:
 	var worp := Vector2.ZERO        ## zo vliegt hij weg na een aanrijding (m/s)
 	var blijft := 0.0               ## > 0: verstijfd van schrik, hij springt niet meer weg
 	var vriend := 0.0               ## zo lang liep hij nog met je mee
+	var blok := false               ## staat stil waar Treindienst hem neerzet
 	var vast := false               ## hoort bij een missie: verdwijnt niet als je ver weg bent
 
 	func in_lucht() -> bool:
@@ -199,6 +200,8 @@ func _tik_een(d: Dier, dt: float, controle: bool) -> void:
 		d.roep_tijd -= dt
 		if d.roep_tijd <= 0.0:
 			d.roep = ""
+	if d.blok:
+		return
 	if d.staat == Staat.VLIEG:
 		_vlieg(d, dt)
 		return

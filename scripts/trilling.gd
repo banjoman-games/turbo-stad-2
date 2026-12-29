@@ -24,6 +24,9 @@ func start(s: Spel) -> void:
 		if spel.auto.klap > 3.0:
 			tril(spel.auto.klap / 14.0, 0.2)
 			schud((spel.auto.klap - HARD) / 14.0))
+	spel.treindienst.schok.connect(func(v: float):          # het stootblok
+		tril(v / 10.0, 0.3)
+		schud(v / 15.0))
 	spel.attracties.botste.connect(func(v: float):          # botsauto's
 		tril(v / 12.0, 0.15)
 		schud(v / 40.0))
