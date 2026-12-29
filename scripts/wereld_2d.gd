@@ -31,7 +31,9 @@ func start(s: Spel) -> void:
 	vliegveld.hekken = spel.gebouwen.hekken
 	vliegveld.name = "Vliegveld"
 	add_child(vliegveld)
-	add_child(Shitea2D.new())
+	var shitea := Shitea2D.new()
+	shitea.spel = spel
+	add_child(shitea)
 	var boerderijen := Boerderijen2D.new()
 	boerderijen.name = "Boerderijen"
 	add_child(boerderijen)

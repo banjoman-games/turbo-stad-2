@@ -34,8 +34,11 @@ func _process(_dt: float) -> void:
 		if a != spel.auto and not spel.zichtbaar.has(a):
 			_nodes[a].queue_free()
 			_nodes.erase(a)
+	var h := spel.speler.hoogte if spel.te_voet else spel.auto.hoogte
+	var in_garage := Garage.op_vloer(spel.speler_pos())
 	for a: Auto in spel.zichtbaar:
 		var n := node(a)
+		n.visible = not (in_garage and absf(a.hoogte - h) > 1.6 and Garage.op_vloer(a.pos))      # die staat op een andere verdieping
 		n.modulate = Color(0.2, 0.19, 0.18) if a.wrak else Color.WHITE
 		var bezig := (a.vliegt or a.vaart or a.open) and a == spel.auto and not spel.te_voet
 		if a.zwaailicht or bezig or a == _bezig:      # ook nog één keer als je net uitstapt

@@ -31,6 +31,8 @@ class Laag:
 	var bak := false        ## een container: Magneet kan hem optillen, en de weergaven van Magneet tekenen hem
 	var weg := false        ## die container staat nu ergens anders: hier is niets
 	var afdak := false      ## je kunt eronder staan: in 3D ook van onderen te zien, in 2D weggelaten
+	var vloer := false      ## een verdieping of helling: je rijdt eroverheen en eronderdoor, maar botst er niet tegenaan
+	var schuin := 0.0       ## een helling: zoveel meter hoger aan de -y-kant (top en bodem zijn die van de lage kant)
 	var klim := false       ## een hek: te voet klim je eroverheen
 
 ## De voordeur: aan de kant van de straat. Getekend door de shader van Gebouwen3D.
@@ -61,6 +63,7 @@ var steigers: Array[Haven.Steiger] = []
 var terminal: Gebouw              ## van het vliegveld
 var hekken: Hekken
 var kazerne: Kazerne              ## de brandweer
+var garage: Garage                ## de parkeergarage ernaast, met de voetbalvelden
 var shitea: Shitea                ## de meubelhal met zijn parkeerplaats
 var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
@@ -113,6 +116,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	erven = Erven.new(self, terrein, wegen)
 	kazerne = Kazerne.new(self)
 	shitea = Shitea.new(self)
+	garage = Garage.new(self)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.
@@ -208,7 +212,7 @@ func botsing(p: Vector2, straal: float, h: float) -> Vector2:
 	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
 	var duw := Vector2.ZERO
 	for l: Laag in lijst:
-		if l.top <= h + 0.3 or l.bodem > h + 1.5 or l.weg:
+		if l.top <= h + 0.3 or l.bodem > h + 1.5 or l.weg or l.vloer:
 			continue
 		var d := _duw_uit(l, p + duw, straal)
 		duw += d
@@ -272,7 +276,11 @@ func dak(p: Vector2, max_h: float) -> float:
 	var lijst: Array = _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), [])
 	var beste := -INF
 	for l: Laag in lijst:
-		if l.top <= max_h and l.top > beste and not l.weg and _binnen(l, p, 0.0):
+		if l.schuin > 0.0:
+			var t := l.top + _stijging(l, p)
+			if t <= max_h and t > beste and _binnen(l, p, 0.0):
+				beste = t
+		elif l.top <= max_h and l.top > beste and not l.weg and _binnen(l, p, 0.0):
 			beste = l.top
 	for l in los:
 		if l.top <= max_h and l.top > beste and l.pos.distance_squared_to(p) < 80.0 and _binnen(l, p, 0.0):
@@ -284,8 +292,9 @@ func dak(p: Vector2, max_h: float) -> float:
 func plafond(p: Vector2, h: float) -> float:
 	var laagst := INF
 	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
-		if l.bodem > h + 0.8 and l.bodem < laagst and not l.weg and _binnen(l, p, Poppetje.STRAAL):
-			laagst = l.bodem
+		var bodem := l.bodem + (_stijging(l, p) if l.schuin > 0.0 else 0.0)
+		if bodem > h + 0.8 and bodem < laagst and not l.weg and _binnen(l, p, Poppetje.STRAAL):
+			laagst = bodem
 	return laagst
 
 
@@ -302,6 +311,11 @@ func vrij(p: Vector2, straal: float) -> bool:
 				if _binnen(l, p, straal):
 					return false
 	return true
+
+
+## Hoeveel hoger dan de lage kant is een helling op deze plek?
+static func _stijging(l: Laag, p: Vector2) -> float:
+	return l.schuin * clampf(0.5 - (p - l.pos).rotated(-l.hoek).y / l.maat.y, 0.0, 1.0)
 
 
 static func _binnen(l: Laag, p: Vector2, marge: float) -> bool:

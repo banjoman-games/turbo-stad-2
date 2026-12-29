@@ -268,7 +268,7 @@ func _zwaai(n: Node3D, a: Auto) -> void:
 
 
 func _zet_neer(a: Auto, n: Node3D) -> void:
-	var omhoog := spel.terrein.normaal(a.pos) if a.hoogte < spel.terrein.hoogte(a.pos) + 0.5 else Vector3.UP
+	var omhoog := spel.terrein.normaal(a.pos) if a.hoogte < spel.terrein.hoogte(a.pos) + 0.5 else Garage.normaal(a.pos)
 	var voor := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
 	var x := (voor - omhoog * voor.dot(omhoog)).normalized()
 	n.basis = Basis(x, omhoog, x.cross(omhoog))

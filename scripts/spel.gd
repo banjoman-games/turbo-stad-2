@@ -127,6 +127,9 @@ func _init() -> void:
 	hulp = Hulpdiensten.new(self)
 	gezond = Gezondheid.new(self)
 	gezond.knock_out.connect(_knock_out)
+	gebouwen.garage.doelpunt.connect(func(n: int):
+		melding.emit(["GOAL!!! De keeper staat nog in de file.", "GOAL! Je juicht. Beneden denkt iemand dat het onweert.", "GOAL! De scheids zit in de ballenbak.", "GOAL! Dat was nummer %d." % n].pick_random())
+		geluid.emit("geld", speler_pos(), 0.7))
 	gadgets = Gadgets.new(self)
 	magneet = Magneet.new(self)
 	inbraak = Inbraak.new(self)
@@ -326,6 +329,7 @@ func _physics_process(dt: float) -> void:
 	gezond.tik(dt)
 	gevangenis.tik(dt)
 	gebouwen.kazerne.tik(self, dt)
+	gebouwen.garage.tik(self, dt)
 	gebouwen.hekken.tik(dt, self)
 	missies.tik(dt)
 	kraak.tik(dt)

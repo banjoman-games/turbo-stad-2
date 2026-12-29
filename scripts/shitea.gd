@@ -8,6 +8,7 @@ const MIDDEN := Vector2(273.2, 742.3)
 const HOEK := -0.2608
 const VLOER := 6.1
 const TERREIN := Rect2(-29.5, -32.0, 59.0, 58.0)     ## hier is de grond vlak en groeit niets
+const TERREIN_OOST := Rect2(29.0, -32.0, 38.5, 51.5) ## daarnaast: de parkeergarage (Garage)
 const HAL := Rect2(-26.0, -31.0, 52.0, 25.0)
 const INGANG := Rect2(-7.0, -6.5, 14.0, 4.5)
 const HOOG := 11.0
@@ -55,15 +56,20 @@ static func plek(p: Vector2) -> Vector2:
 	return MIDDEN + p.rotated(HOEK)
 
 
+static func eigen(p: Vector2) -> Vector2:
+	return (p - MIDDEN).rotated(-HOEK)
+
+
 static func op_terrein(p: Vector2, marge := 0.0) -> bool:
-	return TERREIN.grow(marge).has_point((p - MIDDEN).rotated(-HOEK))
+	return TERREIN.grow(marge).has_point(eigen(p)) or TERREIN_OOST.grow(marge).has_point(eigen(p))
 
 
 ## De grond onder Shitea is vlak en loopt eromheen vloeiend over in het landschap (vanuit Terrein.bereken).
 static func vlak(p: Vector2, h: float) -> float:
-	if absf(p.x - MIDDEN.x) > 60.0 or absf(p.y - MIDDEN.y) > 60.0:
+	if p.distance_squared_to(MIDDEN) > 8100.0:
 		return h
-	return lerpf(VLOER, h, smoothstep(0.0, 8.0, Vliegveld.buiten(TERREIN, (p - MIDDEN).rotated(-HOEK))))
+	var q := eigen(p)
+	return lerpf(VLOER, h, smoothstep(0.0, 8.0, minf(Vliegveld.buiten(TERREIN, q), Vliegveld.buiten(TERREIN_OOST, q))))
 
 
 ## De linkerbovenhoek van elk parkeervak: twee rijen, met een looppad in het midden.
@@ -103,3 +109,4 @@ static func vul_autos(spel: Spel) -> void:
 		a.hoek = HOEK + PI * (0.5 if v.y > 10.0 else -0.5)
 		a.hoogte = NAN
 		spel.wagenpark.voeg_toe(a)
+	spel.gebouwen.garage.vul_autos(spel)

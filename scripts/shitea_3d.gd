@@ -23,7 +23,7 @@ func start(spel: Spel) -> void:
 	baan.visibility_range_end = 400.0
 	add_child(baan)
 	_oprit(spel, baan.mesh.surface_get_material(0))
-	# Een gele rand langs het dak, gele hoeken en winkelwagentjes onder een afdakje.
+	# Een gele rand langs het dak, gele hoeken en winkelwagentjes.
 	var h := Shitea.HAL
 	var m := h.get_center()
 	var hoog := Shitea.HOOG
@@ -43,9 +43,6 @@ func start(spel: Spel) -> void:
 	for i in 9:                                              # de karretjes
 		d.append([Vector3(10.0 + i * 0.55, 0.75, -4.2), Vector3(0.45, 0.5, 0.7), Color(0.75, 0.78, 0.82) if i % 2 else Color(0.62, 0.65, 0.7)])
 		d.append([Vector3(10.0 + i * 0.55, 1.05, -3.8), Vector3(0.45, 0.07, 0.07), Shitea.GEEL])
-	d.append([Vector3(12.2, 2.3, -4.2), Vector3(6.0, 0.12, 2.4), Shitea.BLAUW])
-	for x: float in [9.4, 15.0]:
-		d.append([Vector3(x, 1.15, -3.2), Vector3(0.12, 2.3, 0.12), Color(0.8, 0.8, 0.82)])
 	var z := Shitea.ZUIL
 	d.append([Vector3(z.x, 15.0, z.y), Vector3(9.0, 4.4, 1.5), Shitea.BLAUW])
 	add_child(_doos(d))
@@ -57,6 +54,10 @@ func start(spel: Spel) -> void:
 	_label("INGANG", Vector3(0, 5.65, Shitea.INGANG.end.y + 0.2), 1.1, Shitea.BLAUW)
 	_label("Hej! Je komt er zo weer uit. Zeggen ze.", Vector3(0, 4.7, Shitea.INGANG.end.y + 0.2), 0.42, Shitea.BLAUW)
 	_vlaggen()
+	var garage := Garage3D.new()
+	garage.name = "Garage"
+	add_child(garage)
+	garage.start(spel, self)
 
 
 ## De oprit volgt de grond, van het parkeerterrein omlaag naar de weg.

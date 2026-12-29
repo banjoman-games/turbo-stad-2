@@ -4,6 +4,8 @@ extends Node2D
 
 const PX := Wereld2D.PX
 
+var spel: Spel
+
 
 func _ready() -> void:
 	position = Shitea.MIDDEN * PX
@@ -22,6 +24,9 @@ func _ready() -> void:
 			dak.draw_rect(Rect2(p * PX, Vector2(26, 9)), Shitea.GEEL if i % 2 else Shitea.BLAUW)
 			i += 1)
 	add_child(dak)
+	var garage := Garage2D.new()
+	garage.spel = spel
+	add_child(garage)
 
 
 func _draw() -> void:

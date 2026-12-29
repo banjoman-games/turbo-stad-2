@@ -277,7 +277,7 @@ func _process(dt: float) -> void:
 	# Op de grond kantelt de auto mee met de helling; in de lucht wijst de neus in de vliegrichting.
 	var vooruit := Vector3(cos(a.hoek), 0.0, sin(a.hoek))
 	var op_dak := a.hoogte > spel.terrein.hoogte(a.pos) + 0.5
-	var doel_normaal := Vector3.UP if op_dak else spel.terrein.normaal(a.pos)
+	var doel_normaal := Garage.normaal(a.pos) if op_dak else spel.terrein.normaal(a.pos)
 	if a.in_lucht and a.soort != Auto.Soort.HELI:
 		var vlucht := (vooruit * maxf(absf(a.snelheid), 1.0) + Vector3(0, a.vz * 0.6, 0)).normalized()
 		doel_normaal = vlucht.cross(vooruit.cross(Vector3.UP)).normalized() * -1.0
@@ -350,6 +350,8 @@ func _process(dt: float) -> void:
 		kijk = Vector3(volg_pos.x - achteruit.x, volg_hoogte, volg_pos.y - achteruit.y)
 	var cam_xy := volg_pos + achteruit * afstand
 	var cam_y := maxf(volg_hoogte + omhoog * minf(1.0, afstand * gewoon / normaal / 6.0) + 0.8, spel.terrein.hoogte(cam_xy) + (1.0 if spel.te_voet else 1.5))
+	if Garage.binnen(volg_pos, volg_hoogte):       # onder het plafond blijven
+		cam_y = minf(cam_y, volg_hoogte + 2.45)
 	var doel := Vector3(cam_xy.x, cam_y, cam_xy.y)
 	if zelf != 0.0:
 		var midden := Vector3(volg_pos.x, 0.0, volg_pos.y)
