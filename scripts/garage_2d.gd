@@ -56,6 +56,7 @@ func _teken_dak() -> void:
 		_vlak(_dak, v[0], v[1])
 	_vlak(_dak, Garage.HELLING, Color(0.3, 0.31, 0.33))
 	_vlak(_dak, Garage.KANTINE, Shitea.GEEL)
+	_vlak(_dak, Rect2(Garage.VLAK.position, Vector2(0.45, Garage.VLAK.size.y)), Color.WHITE)
 	for r in Garage.VELDEN:
 		for x: float in [r.position.x - 0.2, r.end.x - 0.7]:
 			_dak.draw_rect(Rect2(Vector2(x, r.get_center().y - 2.5) * PX, Vector2(0.9, 5.0) * PX), Color.WHITE, false, 2.0)

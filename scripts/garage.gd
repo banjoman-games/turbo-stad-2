@@ -16,6 +16,8 @@ const INRIT := Vector2(5.5, 17.0)    ## van y tot y open aan de westkant, op de 
 const VELDEN: Array[Rect2] = [Rect2(33.2, -29.0, 24.8, 21.5), Rect2(33.2, -4.5, 24.8, 21.5)]
 const HEK_OPEN := 4.0                ## opening in het hek (aan de kant van de helling)
 const KANTINE := Rect2(59.6, 10.2, 5.8, 7.0)
+const NET := 2.0                     ## het hek om de velden is zoveel keer zo hoog als een gewoon hek
+const WAND := 4.2                    ## de blauwe wand achter de doelen, aan de kant van de winkel
 const DOEL := Vector2(5.0, 2.2)      ## breed, hoog
 const BETON := Color(0.68, 0.68, 0.66)
 const AUTOS := 7                     ## per verdieping
@@ -46,7 +48,7 @@ func _init(g: Gebouwen) -> void:
 		hellingen.append(l)
 	for l in hek_lijnen():
 		var r := Rect2(l[0], Vector2.ZERO).expand(l[1]).grow(0.06)
-		_laag(g, r, DAK, DAK + Hekken.HOOG).klim = true
+		_laag(g, r, DAK, DAK + Hekken.HOOG * NET).klim = true
 	for v in VELDEN:
 		var b := Bal.new()
 		b.veld = v
@@ -74,7 +76,7 @@ static func vloeren() -> Array:
 	return uit
 
 
-## Muurtjes, pilaren en de wand langs de helling: [Rect2, onder, boven, soort] (0 = beton, 1 = blauw).
+## Muurtjes, pilaren en de wand langs de helling: [Rect2, onder, boven, soort] (0 = beton, 1 = blauw, 2 = golfplaat).
 static func muren() -> Array:
 	var uit := []
 	var v := VLAK
@@ -95,6 +97,7 @@ static func muren() -> Array:
 	for x: float in [v.position.x + 0.3, 48.5]:
 		for y in pilaren():
 			uit.append([Rect2(x - 0.25, y - 0.25, 0.5, 0.5), 0.0, DAK - DIK, 0])
+	uit.append([Rect2(v.position.x, v.position.y, 0.3, v.size.y), DAK, DAK + WAND, 2])
 	uit.append([KANTINE, DAK, DAK + 3.0, 1])
 	return uit
 

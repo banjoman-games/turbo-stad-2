@@ -15,7 +15,7 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 	for v in Garage.vloeren():
 		d.append(_blok(v[0], v[1] - Garage.DIK, v[1], Garage.BETON))
 	for m in Garage.muren():
-		d.append(_blok(m[0], m[1], m[2], blauw if m[3] == 1 else Garage.BETON.darkened(0.12)))
+		d.append(_blok(m[0], m[1], m[2], [Garage.BETON.darkened(0.12), blauw, Shitea.GOLF][m[3]]))
 	# Gele strepen op de buitenkant, het dak van de kantine, en de doelen.
 	var v := Garage.VLAK
 	for i in range(1, Garage.LAGEN + 1):
@@ -39,6 +39,17 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 		for x: float in [r.position.x, r.end.x]:                     # lichtmasten
 			d.append(_blok(Rect2(x - 0.08, r.position.y - 0.4, 0.16, 0.16), dak, dak + 8.0, Color(0.6, 0.62, 0.65)))
 			d.append(_blok(Rect2(x - 0.7, r.position.y - 0.5, 1.4, 0.35), dak + 7.6, dak + 8.3, Color(1.0, 0.98, 0.85)))
+	# De blauwe wand: ribbels, een witte rand, en per veld een witte dubbele deur en een spandoek.
+	var wand := dak + Garage.WAND
+	for i in int(v.size.y / 1.2):
+		d.append(_blok(Rect2(v.position.x + 0.28, v.position.y + 0.4 + i * 1.2, 0.1, 0.45), dak, wand, Shitea.GOLF.lightened(0.1)))
+	d.append(_blok(Rect2(v.position.x - 0.05, v.position.y, 0.5, v.size.y), wand, wand + 0.3, wit))
+	for r in Garage.VELDEN:
+		var m := r.get_center().y
+		d.append(_blok(Rect2(v.position.x + 0.3, m + 5.6, 0.14, 2.2), dak, dak + 2.4, wit))
+		d.append(_blok(Rect2(v.position.x + 0.42, m + 6.68, 0.04, 0.04), dak, dak + 2.4, Color(0.4, 0.4, 0.42)))
+		d.append(_blok(Rect2(v.position.x + 0.36, m - 8.6, 0.06, 4.6), dak + 1.1, dak + 2.9, Color(0.96, 0.72, 0.76)))
+		_bord("Samen op\nhoog niveau", Vector3(v.position.x + 0.45, dak + 2.0, m - 6.3), 0.62, Color(0.75, 0.1, 0.2), PI * 0.5)
 	# De overdekte loopgang naar de ingang.
 	d.append(_blok(Rect2(7.0, -6.0, 25.0, 4.0), 3.15, 3.35, blauw))
 	d.append(_blok(Rect2(7.0, -2.1, 25.0, 0.15), 3.05, 3.45, Shitea.GEEL))
@@ -58,7 +69,8 @@ func start(s: Spel, bouwer: Shitea3D) -> void:
 	gras.visibility_range_end = 400.0
 	add_child(gras)
 	var hek := Vliegveld3D.maak_hek(Garage.hek_lijnen())
-	hek.position.y = dak - Vliegveld.HOOGTE
+	hek.scale.y = Garage.NET
+	hek.position.y = dak - Vliegveld.HOOGTE * Garage.NET
 	hek.visibility_range_end = 200.0
 	add_child(hek)
 	_bord("P", Vector3(v.position.x - 0.2, 7.0, 11.2), 3.4, Shitea.GEEL, -PI * 0.5)

@@ -15,6 +15,8 @@ func _ready() -> void:
 	dak.draw.connect(func():
 		var m := Shitea.HAL.get_center() * PX
 		dak.draw_rect(Rect2(Shitea.HAL.position * PX, Shitea.HAL.size * PX), Shitea.GEEL, false, 8.0)
+		dak.draw_rect(Rect2((Shitea.ZUIL - Vector2(4.7, 1.3)) * PX, Vector2(94, 26)), Shitea.BLAUW)
+		dak.draw_rect(Rect2((Shitea.ZUIL - Vector2(4.7, 1.3)) * PX, Vector2(94, 26)), Shitea.GEEL, false, 3.0)
 		dak.draw_set_transform(m, 0.0, Vector2(1.0, 0.38))
 		dak.draw_circle(Vector2.ZERO, 165.0, Shitea.GEEL)
 		dak.draw_set_transform(Vector2.ZERO)

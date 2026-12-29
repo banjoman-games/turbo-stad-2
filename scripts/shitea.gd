@@ -15,6 +15,8 @@ const HOOG := 11.0
 const ZUIL := Vector2(24.5, 23.5)                    ## de hoge reclamezuil
 const OPRIT := Rect2(10.0, 25.5, 8.0, 9.0)
 const BLAUW := Color(0.05, 0.3, 0.7)
+const GOLF := Color(0.05, 0.2, 0.5)                   ## de golfplaat van de gevel: donkerder dan het logo
+const MAST := 2.4                                    ## breedte van de reclamemast
 const GEEL := Color(1.0, 0.82, 0.05)
 const ASFALT := Color(0.27, 0.28, 0.31)
 const WIT := Color(0.9, 0.9, 0.88)
@@ -29,8 +31,8 @@ func _init(g: Gebouwen) -> void:
 	gebouw.hoek = HOEK
 	gebouw.basis = VLOER - 0.6
 	_laag(g, INGANG, VLOER + 6.5, Color(0, 0, 0, 0))
-	_laag(g, HAL, VLOER + HOOG, BLAUW)
-	_laag(g, Rect2(ZUIL - Vector2(0.6, 0.6), Vector2(1.2, 1.2)), VLOER + 17.0, Color(0.75, 0.77, 0.8))
+	_laag(g, HAL, VLOER + HOOG, GOLF)
+	g._in_rooster(g._laag(plek(ZUIL), HOEK, Vector2.ONE * MAST, false, VLOER - 0.6, VLOER + 17.0))      # Shitea3D tekent hem
 	for p in masten():
 		_laag(g, Rect2(p - Vector2(0.1, 0.1), Vector2(0.2, 0.2)), VLOER + 9.0, Color(0.9, 0.9, 0.92))
 	var d := Gebouwen.Deur.new()

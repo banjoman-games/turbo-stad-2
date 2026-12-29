@@ -44,13 +44,14 @@ func start(spel: Spel) -> void:
 		d.append([Vector3(10.0 + i * 0.55, 0.75, -4.2), Vector3(0.45, 0.5, 0.7), Color(0.75, 0.78, 0.82) if i % 2 else Color(0.62, 0.65, 0.7)])
 		d.append([Vector3(10.0 + i * 0.55, 1.05, -3.8), Vector3(0.45, 0.07, 0.07), Shitea.GEEL])
 	var z := Shitea.ZUIL
-	d.append([Vector3(z.x, 15.0, z.y), Vector3(9.0, 4.4, 1.5), Shitea.BLAUW])
+	_mast(d, z)
+	_golfplaat(d, h, hoog - 1.05)
 	add_child(_doos(d))
-	_logo(Vector3(-16.5, 6.0, h.end.y + 0.1), Vector2(15.0, 5.6), 0.0)
-	_logo(Vector3(16.5, 6.0, h.end.y + 0.1), Vector2(15.0, 5.6), 0.0)
-	_logo(Vector3(z.x, 15.0, z.y + 0.8), Vector2(8.2, 3.6), 0.0)
-	_logo(Vector3(z.x, 15.0, z.y - 0.8), Vector2(8.2, 3.6), PI)
-	_logo(Vector3(m.x, 6.0, h.position.y - 0.1), Vector2(18.0, 6.6), PI)
+	_logo(Vector3(-16.5, 6.0, h.end.y + 0.14), Vector2(15.0, 5.6), 0.0)
+	_logo(Vector3(16.5, 6.0, h.end.y + 0.14), Vector2(15.0, 5.6), 0.0)
+	_logo(Vector3(z.x, 17.6, z.y + 1.36), Vector2(8.2, 3.2), 0.0)
+	_logo(Vector3(z.x, 17.6, z.y - 1.36), Vector2(8.2, 3.2), PI)
+	_logo(Vector3(m.x, 6.0, h.position.y - 0.14), Vector2(18.0, 6.6), PI)
 	_label("INGANG", Vector3(0, 5.65, Shitea.INGANG.end.y + 0.2), 1.1, Shitea.BLAUW)
 	_label("Hej! Je komt er zo weer uit. Zeggen ze.", Vector3(0, 4.7, Shitea.INGANG.end.y + 0.2), 0.42, Shitea.BLAUW)
 	_vlaggen()
@@ -58,6 +59,43 @@ func start(spel: Spel) -> void:
 	garage.name = "Garage"
 	add_child(garage)
 	garage.start(spel, self)
+
+
+## De reclamemast: vier stalen poten met schoren en twee rijen borden boven elkaar.
+func _mast(d: Array, z: Vector2) -> void:
+	var staal := Color(0.8, 0.82, 0.85)
+	var r := Shitea.MAST * 0.5 - 0.1
+	for x: float in [-r, r]:
+		for y: float in [-r, r]:
+			d.append([Vector3(z.x + x, 9.8, z.y + y), Vector3(0.2, 19.6, 0.2), staal])
+	for i in 9:
+		var y := 1.0 + i * 1.5
+		for k: float in [-r, r]:
+			d.append([Vector3(z.x, y, z.y + k), Vector3(r * 2.0, 0.1, 0.1), staal])
+			d.append([Vector3(z.x + k, y, z.y), Vector3(0.1, 0.1, r * 2.0), staal])
+			var schuin := Vector2(r * 2.0, 1.5)
+			d.append([Vector3(z.x, y + 0.75, z.y + k), Vector3(schuin.length(), 0.08, 0.08), staal, Vector3(0, 0, schuin.angle() * (1.0 if i % 2 else -1.0))])
+			d.append([Vector3(z.x + k, y + 0.75, z.y), Vector3(0.08, 0.08, schuin.length()), staal, Vector3(schuin.angle() * (1.0 if i % 2 else -1.0), 0, 0)])
+	d.append([Vector3(z.x, 17.6, z.y), Vector3(9.4, 3.6, 2.6), Shitea.BLAUW])
+	d.append([Vector3(z.x, 14.2, z.y), Vector3(9.4, 2.0, 2.6), Color(0.85, 0.86, 0.88)])
+	for k: float in [-1.0, 1.0]:
+		var l := _label("VERDWALEN SINDS 1996", Vector3(z.x, 14.2, z.y + 1.36 * k), 0.72, Shitea.BLAUW)
+		l.rotation.y = 0.0 if k > 0.0 else PI
+
+
+## Staande ribbels op de gevels van de hal.
+func _golfplaat(d: Array, h: Rect2, hoog: float) -> void:
+	var licht := Shitea.GOLF.lightened(0.1)
+	var x := h.position.x + 0.6
+	while x < h.end.x:
+		for z: float in [h.position.y, h.end.y]:
+			d.append([Vector3(x, hoog * 0.5, z), Vector3(0.45, hoog, 0.12), licht])
+		x += 1.2
+	var y := h.position.y + 0.6
+	while y < h.end.y:
+		for q: float in [h.position.x, h.end.x]:
+			d.append([Vector3(q, hoog * 0.5, y), Vector3(0.12, hoog, 0.45), licht])
+		y += 1.2
 
 
 ## De oprit volgt de grond, van het parkeerterrein omlaag naar de weg.
@@ -152,16 +190,17 @@ func _materiaal() -> StandardMaterial3D:
 	return mat
 
 
-## Losse blokken [midden, maat, kleur] in één mesh.
+## Losse blokken [midden, maat, kleur] in één mesh; met een vierde waarde (Vector3) staan ze schuin.
 func _doos(blokken: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var kubus := BoxMesh.new().get_mesh_arrays()
 	for b: Array in blokken:
 		st.set_color(b[2])
+		var draai := Basis.from_euler(b[3]) if b.size() > 3 else Basis.IDENTITY
 		for i: int in kubus[Mesh.ARRAY_INDEX]:
-			st.set_normal(kubus[Mesh.ARRAY_NORMAL][i])
-			st.add_vertex(b[0] + kubus[Mesh.ARRAY_VERTEX][i] * b[1])
+			st.set_normal(draai * kubus[Mesh.ARRAY_NORMAL][i])
+			st.add_vertex(b[0] + draai * (kubus[Mesh.ARRAY_VERTEX][i] * b[1]))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _materiaal()
