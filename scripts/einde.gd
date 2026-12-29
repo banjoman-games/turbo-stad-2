@@ -78,6 +78,8 @@ var _tijd := 0.0                    ## sinds het begin
 var _deel_tijd := 0.0               ## sinds het begin van dit deel
 var _weg := -1.0                    ## >= 0: zo lang zijn we al aan het sluiten
 var _had_3d_uit := false
+var _los := false                   ## alleen de credits, vanuit het hoofdmenu
+var _stond_stil := false            ## was het spel al gepauzeerd?
 var _basis := Transform2D()         ## waar en hoe groot het poppetje wordt getekend
 var _plat := false                  ## klein poppetje: zonder zijkanten
 
@@ -97,11 +99,23 @@ func start(s: Spel) -> void:
 
 
 func toon() -> void:
+	_open(false)
+
+
+## Alleen de echte credits (knop in het hoofdmenu); daarna ben je weer terug in het menu.
+func toon_credits() -> void:
+	_open(true)
+
+
+func _open(los: bool) -> void:
 	if visible:
 		return
+	_los = los
+	layer = 21 if los else 17       # het menu zelf is laag 20
+	_stond_stil = get_tree().paused
 	_tijd = 0.0
 	_weg = -1.0
-	_naar_deel(Deel.TEAM)
+	_naar_deel(Deel.CREDITS if los else Deel.TEAM)
 	_zet_alpha(0.0)
 	visible = true
 	get_tree().paused = true
@@ -128,6 +142,9 @@ func _klaar() -> void:
 	visible = false
 	_muziek.stop()
 	_muziek.stream = null
+	if _los:
+		get_tree().paused = _stond_stil
+		return
 	# Wie de spatiebalk nog vasthoudt, geeft anders meteen turbo.
 	for actie in InputMap.get_actions():
 		if Input.is_action_pressed(actie):
@@ -158,9 +175,16 @@ func _process(dt: float) -> void:
 	elif _deel == Deel.ROL and _deel_tijd >= ROL_TIJD:
 		_naar_deel(Deel.CREDITS)
 	elif _deel == Deel.CREDITS and _deel_tijd >= CREDITS_TIJD:
-		_naar_deel(Deel.CIJFERS)
+		_na_credits()
 	_vuur.queue_redraw()
 	_doek.queue_redraw()
+
+
+func _na_credits() -> void:
+	if _los:
+		_sluit()
+	else:
+		_naar_deel(Deel.CIJFERS)
 
 
 func _zet_alpha(a: float) -> void:
@@ -182,6 +206,8 @@ func _input(event: InputEvent) -> void:
 	elif (event.is_action("ui_accept") or knop == JOY_BUTTON_A) and _deel_tijd > 0.4:     # niet per ongeluk een heel deel overslaan
 		if _deel == Deel.CIJFERS:
 			_sluit()
+		elif _deel == Deel.CREDITS:
+			_na_credits()
 		else:
 			_naar_deel(_deel + 1 as Deel)
 
@@ -321,6 +347,8 @@ func _teken() -> void:
 			_teken_cijfers()
 	if _tijd > WACHT:
 		var hint := "Enter of A: verder spelen" if _deel == Deel.CIJFERS else "Enter of A: verder     Esc: overslaan"
+		if _los:
+			hint = "Enter of A: terug naar het menu"
 		_tekst(hint, Rect2(0, _doek.size.y * 0.985, _doek.size.x, 0), 16, Color(1, 1, 1, 0.65 * minf(1.0, _tijd - WACHT)), 4)
 
 

@@ -159,6 +159,7 @@ func _blad_start() -> void:
 		_knop("Spel laden", _blad_vakken.bind(false))
 	_knop("Nieuw spel", _blad_vakken.bind(true), laatste == 0)
 	_knop("Instellingen", _blad_instellingen)
+	_knop("Credits", func(): main.einde.toon_credits())
 	_knop("Stoppen", get_tree().quit)
 
 

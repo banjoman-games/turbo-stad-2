@@ -306,3 +306,4 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - FPS (Laag/Middel/Hoog, 2D), oud en nieuw om en om gemeten: stap 78 67/56/27, 67 en 68/55/27, 67; stap 79 65/57/28, 67 en 67/56/27, 67. Geen verschil. Geheugen 229-244 MB.
 80. (klaar) Echte credits in het Engels na de eindmissie, tussen de gekke aftiteling en de cijfers: "Created by Benjamin", al het andere door Claude, met dank aan Kenney (automodellen) en Godot. Enter of A = verder, Esc of B = overslaan.
     - Getest: het hele eindscherm van begin tot eind, met foto's. De credits draaien op 60 FPS (3D staat dan uit); aan het rijden zelf is niets veranderd.
+81. (klaar) Knop "Credits" in het hoofdmenu: laat alleen de echte credits zien, daarna ben je terug in het menu. Getest met Enter, Esc, vanzelf aflopen en het gewone eindscherm.
