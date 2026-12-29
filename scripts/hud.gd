@@ -233,6 +233,8 @@ func _process(dt: float) -> void:
 			tekst = spel.hulp.dienst.hint()
 		elif spel.bezorgdienst.hint() != "":
 			tekst = spel.bezorgdienst.hint()
+		elif spel.attracties.hint() != "":
+			tekst = spel.attracties.hint()
 		elif spel.trein:
 			tekst = "%s:  E = uitstappen" % spel.spoor.stations[spel.trein.station].naam if spel.trein.station >= 0 \
 					else "Naar %s   %d km/u" % [spel.spoor.stations[spel.trein.doel].naam, roundi(spel.trein.v * 3.6)]

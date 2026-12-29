@@ -441,9 +441,34 @@ def aftiteling():
     bewaar("einde", np.tanh(l.x * 0.7), 0.75, 1)
 
 
+def kermis():
+    """Draaiorgel: een walsje in C, 16 maten, rondlopend. Kleine toontjes ernaast maken het lekker vals."""
+    maten = 16
+    l = Lied(168, maten * 3)
+    akk = {"C": (48, [60, 64, 67]), "F": (41, [60, 65, 69]), "G": (43, [59, 62, 67]), "a": (45, [60, 64, 69])}
+    schema = "CCGGGGCC" "CCFFGGCC"
+    zin = [[(0, 79, 1), (1, 76, 1), (2, 76, 1)], [(0, 79, 1), (1, 76, 2)], [(0, 77, 1), (1, 74, 1), (2, 74, 1)], [(0, 77, 1), (1, 74, 2)],
+           [(0, 71, 1), (1, 74, 1), (2, 77, 1)], [(0, 83, 1), (1, 81, 1), (2, 79, 1)], [(0, 76, 1), (1, 79, 1), (2, 84, 1)], [(0, 84, 2)],
+           [(0, 84, 1), (1, 79, 1), (2, 76, 1)], [(0, 84, 1), (1, 88, 2)], [(0, 81, 1), (1, 84, 1), (2, 81, 1)], [(0, 77, 3)],
+           [(0, 79, 1), (1, 83, 1), (2, 86, 1)], [(0, 83, 1), (1, 79, 1), (2, 74, 1)], [(0, 76, .5), (.5, 77, .5), (1, 79, 1), (2, 83, 1)], [(0, 84, 2)]]
+    for m in range(maten):
+        bas, noten = akk[schema[m]]
+        l.noot(m * 3, bas, 0.9, "bas", 0.5)
+        for k in (1, 2):
+            for n in noten:
+                l.noot(m * 3 + k, n, 0.5, "fluit", 0.13)
+            l.plaats(m * 3 + k, HAT, 0.3)
+        l.plaats(m * 3, KICK, 0.4)
+        for tel, n, d in zin[m]:
+            l.noot(m * 3 + tel, n, d * 0.92, "fluit", 0.3)
+            l.noot(m * 3 + tel, n + 0.12, d * 0.92, "fluit", 0.16)
+            l.noot(m * 3 + tel, n + 12, d * 0.8, "fluit", 0.1)
+    bewaar("kermis", np.tanh(l.x * 0.7), 0.7, 1)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

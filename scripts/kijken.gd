@@ -72,7 +72,7 @@ func _process(dt: float) -> void:
 		var kracht := clampf((k.length() - DOOD) / (0.95 - DOOD), 0.0, 1.0)
 		if kracht > 0.0:
 			draai(k.normalized() * kracht * kracht * KNUPPEL * dt * Instellingen.kijk_factor())
-	if _rust > WACHT and not spel.te_voet and absf(spel.auto.snelheid) > 3.0:
+	if _rust > WACHT and (not spel.te_voet and absf(spel.auto.snelheid) > 3.0 or spel.attracties.rit == Attracties.Rit.BOTS):
 		var over := exp(-2.5 * dt)
 		spel.kijk *= over
 		kantel *= over

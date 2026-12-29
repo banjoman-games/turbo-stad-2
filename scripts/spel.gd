@@ -73,6 +73,7 @@ var vuilnisdienst: Vuilnisdienst
 var taxidienst: Taxidienst
 var bezorgdienst: Bezorgdienst
 var busdienst: Busdienst
+var attracties: Attracties          ## de kermis
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
@@ -156,6 +157,7 @@ func _init() -> void:
 	bezorgdienst = Bezorgdienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 	bureaus = Politiebureaus.new(self)               # als laatste: een gebouw dat nog nergens voor gebruikt wordt
+	attracties = Attracties.new(self)
 	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 
 
@@ -296,7 +298,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and not speler.slaapt:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and not speler.slaapt:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -323,6 +325,7 @@ func _physics_process(dt: float) -> void:
 		speler.pos = meerit.pos
 		speler.hoogte = meerit.hoogte
 		speler.hoek = meerit.hoek
+	attracties.tik(dt)
 	if gepakt_tijd <= 0.0 and not arrest.bezig():
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
@@ -595,6 +598,9 @@ func bewaar() -> Dictionary:
 	if meerit:                     # of voor de deur van de kazerne
 		var k := Kazerne.plek(Vector2(-7.0, 9.5))
 		voeten = Vector3(k.x, k.y, terrein.hoogte(k) + 0.5)
+	if attracties.rit != Attracties.Rit.NIETS:      # of naast het reuzenrad
+		var k := Kermis.plek(Kermis.RAD_IN)
+		voeten = Vector3(k.x, k.y, Kermis.VLOER)
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -615,6 +621,7 @@ func bewaar() -> Dictionary:
 		"taxi_record": taxidienst.record,
 		"bezorg_record": bezorgdienst.record,
 		"bus_record": busdienst.record,
+		"kermis": attracties.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
@@ -697,6 +704,7 @@ func begin(d: Dictionary) -> void:
 	taxidienst.record = int(d.get("taxi_record", 0))
 	bezorgdienst.record = int(d.get("bezorg_record", 0))
 	busdienst.record = int(d.get("bus_record", 0))
+	attracties.begin(d.get("kermis", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
 	havendienst.vlak = {}
@@ -850,7 +858,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -972,7 +980,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)

@@ -15,6 +15,7 @@ var telefoon := Telefoon.new()
 var winkelscherm := Winkelscherm.new()
 var reisscherm := Reisscherm.new()
 var einde := Einde.new()
+var schiettent := Schiettent.new()
 var trilling := Trilling.new()
 var kijken := Kijken.new()
 var binnen_3d := Binnen3D.new()
@@ -63,6 +64,9 @@ func _ready() -> void:
 	add_child(menu)
 	menu.start(self)
 	telefoon.start(self)
+	schiettent.name = "Schiettent"
+	add_child(schiettent)
+	schiettent.start(spel)
 	add_child(reisscherm)                # als laatste: dan krijgt hij de toetsen als eerste
 	reisscherm.start(spel)
 	einde.name = "Einde"

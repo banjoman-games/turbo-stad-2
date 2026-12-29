@@ -57,7 +57,7 @@ func _init(seed_getal := 2026) -> void:
 
 ## De hoogte uit de formule, met de wegen erin verwerkt. Liever hoogte() gebruiken: die is sneller (cache).
 func bereken(x: float, y: float) -> float:
-	var h := Shitea.vlak(Vector2(x, y), _formule(x, y))
+	var h := Kermis.vlak(Vector2(x, y), Shitea.vlak(Vector2(x, y), _formule(x, y)))
 	return wegen.pas_aan(x, y, h) if wegen else h
 
 

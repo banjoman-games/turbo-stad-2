@@ -65,6 +65,7 @@ var hekken: Hekken
 var kazerne: Kazerne              ## de brandweer
 var garage: Garage                ## de parkeergarage ernaast, met de voetbalvelden
 var shitea: Shitea                ## de meubelhal met zijn parkeerplaats
+var kermis: Kermis                ## de kermis bij Niksveld
 var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
@@ -117,6 +118,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	kazerne = Kazerne.new(self)
 	shitea = Shitea.new(self)
 	garage = Garage.new(self)
+	kermis = Kermis.new(self)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.
