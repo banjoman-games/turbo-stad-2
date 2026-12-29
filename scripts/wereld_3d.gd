@@ -70,7 +70,10 @@ func start(s: Spel) -> void:
 	_natuur.name = "Natuur"
 	add_child(_natuur)
 	_natuur.start(spel.natuur)
-	_naambord("POLITIE", spel.politie.bureau, Color(0.85, 0.92, 1.0), Color(0.05, 0.12, 0.4))
+	var bureaus := Politiebureaus3D.new()
+	bureaus.name = "Politiebureaus"
+	add_child(bureaus)
+	bureaus.start(spel)
 	_naambord("ZIEKENHUIS", spel.gezond.ziekenhuis, Color(1.0, 0.95, 0.95), Color(0.75, 0.08, 0.1))
 	var deur := _naambord("✚ ZIEKENHUIS", spel.gezond.ziekenhuis, Color(1.0, 0.95, 0.95), Color(0.75, 0.08, 0.1))
 	deur.pixel_size = 0.007                  # nog een, klein, boven de deur

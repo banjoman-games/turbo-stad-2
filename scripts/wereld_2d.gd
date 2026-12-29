@@ -44,7 +44,8 @@ func start(s: Spel) -> void:
 	if spel.gebouwen.winkelcentrum:
 		_naam_op_dak("City Platzak", spel.gebouwen.winkelcentrum.pos, 64, Color(0.9, 0.2, 0.35))
 	_naam_op_dak("ZIEKENHUIS", spel.gezond.ziekenhuis.pos, 34, Color(0.85, 0.12, 0.15))
-	_naam_op_dak("POLITIE", spel.politie.bureau.pos, 40, Color(0.15, 0.3, 0.8))
+	for b in spel.bureaus.lijst:
+		_naam_op_dak("POLITIE", b.gebouw.pos, 40 if b == spel.bureaus.lijst[0] else 26, Color(0.15, 0.3, 0.8))
 
 	var winkels := Winkels2D.new()
 	winkels.name = "Winkels"

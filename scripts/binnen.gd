@@ -415,7 +415,7 @@ func _balie(x: float, y: float, breed: float, kleur: Color, tekst: String, regel
 
 func _maak(w: Winkels.Winkel) -> Kamer:
 	kamer = Kamer.new()
-	kamer.naam = w.naam if w else "Politiebureau" if bureau else "Ziekenhuis"
+	kamer.naam = w.naam if w else "Politiebureau " + _spel.bureaus.dichtste(_spel.speler.pos).plaats if bureau else "Ziekenhuis"
 	_rng.seed = hash(kamer.naam)                 # steeds dezelfde mensen
 	if w == null:
 		if bureau:
@@ -689,11 +689,87 @@ func _maak_gadgets() -> void:
 	_punt(Vector2(-2.6, 3.0), "aan het groene spul ruiken", "Mmm, appel. En een beetje sok.")
 
 
-## Drie cellen achterin, de balie van Inspecteur Snor rechts en de uitgang vooraan.
+## Hoe het er per bureau uitziet (Politiebureaus.Stijl) en wat de baas zegt.
+const BUREAUS := {
+	Politiebureaus.Stijl.STAD: {"vloer": Color(0.62, 0.64, 0.66), "muur": Color(0.55, 0.66, 0.8), "tralies": Color(0.24, 0.26, 0.3), "balie": Color(0.25, 0.35, 0.6), "jas": Color(0.12, 0.2, 0.42), "haar": Color(0.35, 0.2, 0.1), "kapsel": 0, "extra": "baard",
+		"poster": "GEZOCHT\nTurbo Tim\n(snel)", "aangifte": ["Uw kat zit in de boom? Dan is hij dus niet weg.", "Gestolen fiets? Welke kleur? Dan rijd ik er misschien op."],
+		"zeg": ["Goedemiddag! Komt u iets aangeven?", "Wie heeft mijn donut opgegeten? WIE?", "Ik hou jou in de gaten. Met mijn snor.", "Ik zoek nog een agent. Kun jij hard rennen?"]},
+	Politiebureaus.Stijl.PET: {"vloer": Color(0.72, 0.56, 0.38), "muur": Color(0.9, 0.86, 0.72), "tralies": Color(0.35, 0.3, 0.25), "balie": Color(0.55, 0.36, 0.2), "jas": Color(0.15, 0.25, 0.6), "haar": Color(0.75, 0.55, 0.25), "kapsel": 1, "extra": "",
+		"poster": "GEZOCHT\nMijn pet\n(blauw)", "aangifte": ["De buurman maakt lawaai? Ik BEN de buurman.", "Uw heg is gestolen? Heel de heg?"],
+		"zeg": ["Zie je die pet op het dak? Die is van mijn moeder.", "Hier gebeurt nooit iets. Heerlijk. Doe jij dat even zo laten?", "Ik ruik koekjes. Nummer 14 bakt weer."]},
+	Politiebureaus.Stijl.VILLA: {"vloer": Color(0.93, 0.9, 0.88), "muur": Color(0.86, 0.62, 0.7), "tralies": Color(0.85, 0.66, 0.2), "balie": Color(0.95, 0.93, 0.9), "jas": Color(0.55, 0.15, 0.4), "haar": Color(0.85, 0.85, 0.85), "kapsel": 2, "extra": "",
+		"poster": "GEZOCHT\nGoede smaak\n(zeldzaam)", "aangifte": ["Uw butler is zoek? Heeft u onder het zilver gekeken?", "Een gewone fiets? Die nemen wij hier niet in behandeling."],
+		"zeg": ["Voeten vegen. Beide.", "Onze tralies zijn verguld. Niet likken, dat deed de vorige.", "De gevangenen krijgen hier kaviaar. Ze smeken om water en brood."]},
+	Politiebureaus.Stijl.HAVEN: {"vloer": Color(0.42, 0.45, 0.47), "muur": Color(0.3, 0.5, 0.56), "tralies": Color(0.55, 0.3, 0.18), "balie": Color(0.8, 0.45, 0.15), "jas": Color(0.1, 0.3, 0.38), "haar": Color(0.2, 0.2, 0.22), "kapsel": 3, "extra": "baard",
+		"poster": "GEZOCHT\nContainer 7\n(vol garnalen)", "aangifte": ["Uw boot is gezonken? Dan weten we waar hij is: beneden.", "Smokkelwaar? Waar? Ik bedoel: hoeveel?"],
+		"zeg": ["Ahoy! Handen boven water!", "Die geur? Bewijsstuk 12. Een kabeljauw. Uit april.", "De laatste die ontsnapte, zwom de verkeerde kant op. Hij stuurt nog kaartjes."]},
+	Politiebureaus.Stijl.WESTERN: {"vloer": Color(0.5, 0.35, 0.22), "muur": Color(0.66, 0.48, 0.3), "tralies": Color(0.2, 0.2, 0.2), "balie": Color(0.42, 0.27, 0.15), "jas": Color(0.6, 0.45, 0.25), "haar": Color(0.6, 0.6, 0.6), "kapsel": 0, "extra": "baard",
+		"poster": "WANTED\nEen koe\n(Bertha)", "aangifte": ["Paard kwijt? Kijk eens onder je. Je zit erop.", "Dit dorp is te klein voor ons allebei. Schuif even op."],
+		"zeg": ["Howdy. Dat betekent: ga zitten.", "Ik ben de snelste van Niksveld. Er woont verder niemand.", "Vroeger had ik een hulpsheriff. Hij was een koe. Hij was beter dan ik."]},
+	Politiebureaus.Stijl.STRAND: {"vloer": Color(0.9, 0.8, 0.55), "muur": Color(0.5, 0.82, 0.88), "tralies": Color(0.75, 0.6, 0.3), "balie": Color(0.95, 0.75, 0.25), "jas": Color(0.95, 0.4, 0.3), "haar": Color(0.95, 0.85, 0.4), "kapsel": 1, "extra": "",
+		"poster": "GEZOCHT\nEen aap\n(gooit noten)", "aangifte": ["Zandkasteel vernield? De zee is al drie keer verhoord.", "Je slipper is weg? Neem een nummer. Dit is nummer 412."],
+		"zeg": ["Relax, je bent gearresteerd.", "De tralies zijn van bamboe. Niet op kauwen, panda's doen dat.", "Insmeren in de cel is verplicht. Vraag maar aan de kreeft. Dat was Henk."]},
+	Politiebureaus.Stijl.SNEEUW: {"vloer": Color(0.8, 0.9, 0.96), "muur": Color(0.7, 0.85, 0.95), "tralies": Color(0.55, 0.75, 0.9), "balie": Color(0.6, 0.8, 0.92), "jas": Color(0.2, 0.35, 0.55), "haar": Color(0.9, 0.9, 0.92), "kapsel": 2, "extra": "baard",
+		"poster": "GEZOCHT\nWarmte\n(wie dan ook)", "aangifte": ["Bevroren tong aan een lantaarnpaal? Zeg eens AAA.", "Uw sneeuwpop is weg? Het was lente. Ik heb de lente laten gaan."],
+		"zeg": ["Bbbb... blijf st-staan!", "De verwarming? Die zit in cel 2. Voor diefstal.", "Hier krijgt iedereen k-koude voeten van. De vorige liet ze hier."]},
+	Politiebureaus.Stijl.WOESTIJN: {"vloer": Color(0.85, 0.7, 0.45), "muur": Color(0.93, 0.78, 0.55), "tralies": Color(0.45, 0.3, 0.15), "balie": Color(0.7, 0.35, 0.2), "jas": Color(0.92, 0.88, 0.75), "haar": Color(0.15, 0.1, 0.08), "kapsel": 3, "extra": "baard",
+		"poster": "GEZOCHT\nWater\n(beloning: dorst)", "aangifte": ["Zand gestolen? Hoeveel had u er geteld?", "Een kameel spuugde op u? Welke hand gaf u hem?"],
+		"zeg": ["Welkom. Er is thee. Er was thee.", "Ontsnappen mag. Naar links is zand. Naar rechts ook.", "Die botten daar? Die wachtte op zijn advocaat."]}}
+
+
+## Wat er alleen op dit bureau staat.
+func _bureau_extra(stijl: int) -> void:
+	var goud := Color(0.95, 0.75, 0.2)
+	match stijl:
+		Politiebureaus.Stijl.PET:                                      # kapstok met petten en een klok
+			_ton(Vector2(-7.0, 4.6), 0.12, 1.9, Color(0.4, 0.26, 0.15))
+			for i in 3:
+				_ton(Vector2(-7.0, 4.6) + Vector2.from_angle(i * TAU / 3.0) * 0.3, 0.45, 1.5 + i * 0.2, Color(0.15, 0.25, 0.65), 1.32 + i * 0.2).botst = false
+			_blok(Vector2(0.6, 1.8), Vector2(3.2, 2.0), 0.03, Color(0.65, 0.25, 0.25)).botst = false
+		Politiebureaus.Stijl.VILLA:                                    # rood kleed en gouden beeld
+			_blok(Vector2(0, 2.4), Vector2(1.8, 5.8), 0.03, Color(0.7, 0.1, 0.18)).botst = false
+			_ton(Vector2(-2.6, 2.0), 0.9, 0.9, Color(0.95, 0.95, 0.93))
+			_ton(Vector2(-2.6, 2.0), 0.45, 1.9, goud, 0.9)
+			_ton(Vector2(-2.6, 2.0), 0.6, 2.3, goud, 1.9)
+			_punt(Vector2(-2.6, 3.2), "beeld bekijken", "\"Commissaris Chic, door Commissaris Chic.\" Het beeld knippert.")
+		Politiebureaus.Stijl.HAVEN:                                    # een net met een vis en een patrouilleboot-stuur
+			_blok(Vector2(-2.4, 1.6), Vector2(1.6, 1.0), 0.8, Color(0.5, 0.38, 0.24))
+			for i in 3:
+				_blok(Vector2(-2.9 + i * 0.5, 1.6), Vector2(0.25, 0.8), 0.95, Color(0.6, 0.7, 0.78), 0.8, 0.2 * i - 0.2).botst = false
+			_punt(Vector2(-2.4, 2.8), "bewijsstuk 12 ruiken", "Je ruikt aan bewijsstuk 12. Bewijsstuk 12 ruikt terug.")
+			_ton(Vector2(1.4, 4.6), 0.8, 1.0, Color(0.85, 0.2, 0.15))
+		Politiebureaus.Stijl.WESTERN:                                  # hooi, een ton en een hulpsheriff
+			_blok(Vector2(-2.4, 1.8), Vector2(1.5, 1.0), 0.9, Color(0.9, 0.76, 0.35))
+			_ton(Vector2(1.6, 4.4), 0.8, 1.1, Color(0.5, 0.33, 0.18))
+			_blok(Vector2(-2.4, 1.8), Vector2(1.0, 0.55), 1.5, Color(0.95, 0.95, 0.92), 0.9)
+			_blok(Vector2(-1.8, 1.8), Vector2(0.4, 0.4), 1.85, Color(0.3, 0.22, 0.18), 1.35)
+			_punt(Vector2(-2.4, 3.0), "hulpsheriff Bertha groeten", "\"Boe.\" Dat betekent: legitimatie, alstublieft.")
+		Politiebureaus.Stijl.STRAND:                                   # opblaaskrokodil, strandbal en een ligstoel
+			_blok(Vector2(-2.2, 2.0), Vector2(2.4, 0.7), 0.4, Color(0.25, 0.7, 0.3))
+			_blok(Vector2(-0.8, 2.0), Vector2(0.7, 0.5), 0.6, Color(0.3, 0.78, 0.35), 0.15)
+			_ton(Vector2(1.6, 4.4), 0.8, 0.8, Color(0.95, 0.35, 0.3))
+			_punt(Vector2(-2.2, 3.2), "krokodil aaien", "Pfffft. Hij liep leeg. Dat is mishandeling van een agent.")
+		Politiebureaus.Stijl.SNEEUW:                                   # pinguïn in de wacht en een wak in de vloer
+			_ton(Vector2(-2.4, 2.0), 1.6, 0.05, Color(0.1, 0.3, 0.5)).botst = false
+			_ton(Vector2(-3.6, 2.4), 0.55, 0.9, Color(0.1, 0.1, 0.13))
+			_blok(Vector2(-3.36, 2.4), Vector2(0.12, 0.35), 0.7, Color(0.95, 0.95, 0.95), 0.15)
+			_blok(Vector2(-3.25, 2.4), Vector2(0.22, 0.12), 0.8, Color(0.95, 0.6, 0.1), 0.7)
+			_punt(Vector2(-2.4, 3.4), "in het wak kijken", "Er zwemt iemand in boeien voorbij. Hij zwaait. Met allebei zijn handen.")
+		Politiebureaus.Stijl.WOESTIJN:                                 # kruiken, kleed en een thermometer
+			_blok(Vector2(-1.6, 2.2), Vector2(3.4, 2.2), 0.03, Color(0.65, 0.18, 0.2)).botst = false
+			_blok(Vector2(-1.6, 2.2), Vector2(2.6, 1.4), 0.04, goud, 0.03).botst = false
+			for i in 3:
+				_ton(Vector2(1.2 + i * 0.7, 4.6), 0.6, 0.7 + i * 0.25, Color(0.75, 0.42, 0.25))
+			_punt(Vector2(1.9, 3.6), "in de kruik kijken", "In de kruik zit een boef. \"Sst! Ik ontsnap al sinds dinsdag.\"")
+
+
+## Drie cellen achterin, de balie van de baas rechts en de uitgang vooraan.
 func _maak_bureau() -> void:
-	_ruimte(Vector2(15, 11), Color(0.62, 0.64, 0.66), Color(0.55, 0.66, 0.8))
+	var b := _spel.bureaus.dichtste(_spel.speler.pos)
+	var i0: Dictionary = BUREAUS[b.stijl]
+	_ruimte(Vector2(15, 11), i0.vloer, i0.muur)
 	var g := _spel.gevangenis
-	var staal := Color(0.24, 0.26, 0.3)
+	var staal: Color = i0.tralies
 	var n := Gevangenis.BUREAU_CELLEN
 	var achter := -kamer.maat.y * 0.5
 	var diep := Gevangenis.BUREAU_DEUR - achter
@@ -703,7 +779,7 @@ func _maak_bureau() -> void:
 		_blok(Vector2(x, achter + diep * 0.5), Vector2(0.1, diep), 2.6, staal, 2.5)
 		for k in 9:
 			_blok(Vector2(x, achter + (k + 0.5) * diep / 9.0), Vector2(0.07, 0.07), 2.5, staal, 0.5)
-	var praat := [["Ik heb alleen een fiets geleend. Van de politie.", "Psst... tegen de tralies duwen helpt!"], ["Is er al soep?", "Ik zit hier voor de rust."], ["Ik ben onschuldig! Een beetje.", "Snor snurkt. De hele nacht."]]
+	var praat := [["Ik heb alleen een fiets geleend. Van de politie.", "Psst... tegen de tralies duwen helpt!"], ["Is er al soep?", "Ik zit hier voor de rust."], ["Ik ben onschuldig! Een beetje.", "%s snurkt. De hele nacht." % b.baas]]
 	for i in n:
 		var c := Gevangenis.bureau_cel(i)
 		_blok(Vector2(c.x - 1.2, achter + 1.3), Vector2(1.0, 2.1), 0.5, Color(0.35, 0.42, 0.6))      # bed
@@ -722,29 +798,31 @@ func _maak_bureau() -> void:
 			_mens(c + Vector2(0.6, -0.2), PI * 0.5, praat[i], Color(0.95, 0.55, 0.15))
 	# De balie
 	var slaapt := g.zit and g.vlucht
-	_blok(Vector2(4.6, 1.2), Vector2(3.4, 0.8), 1.05, Color(0.25, 0.35, 0.6))
-	_blok(Vector2(4.6, 1.2), Vector2(3.5, 0.9), 1.12, Color(0.75, 0.8, 0.88), 1.05)
+	_blok(Vector2(4.6, 1.2), Vector2(3.4, 0.8), 1.05, i0.balie)
+	_blok(Vector2(4.6, 1.2), Vector2(3.5, 0.9), 1.12, (i0.balie as Color).lightened(0.45), 1.05)
 	_blok(Vector2(5.7, 1.2), Vector2(0.45, 0.4), 1.5, Color(0.2, 0.2, 0.24), 1.12)
 	_ton(Vector2(3.6, 1.2), 0.22, 1.32, Color(0.9, 0.9, 0.85), 1.12)                                   # koffie
 	var snor := _mens(Vector2(4.6, 0.2), PI * 0.5, ["Zzzz... nog vijf minuutjes, mam...", "Zzz... handen omhoog... zzz..."] if slaapt \
-			else ["Goedemiddag! Komt u iets aangeven?", "Wie heeft mijn donut opgegeten? WIE?", "Ik hou jou in de gaten. Met mijn snor.", "Ik zoek nog een agent. Kun jij hard rennen?"], Color(0.12, 0.2, 0.42))
-	snor.pop.haar = Color(0.35, 0.2, 0.1)
-	snor.pop.extra = "baard"
+			else i0.zeg, i0.jas)
+	snor.pop.haar = i0.haar
+	snor.pop.kapsel = i0.kapsel
+	snor.pop.extra = i0.extra
 	if not g.zit:
-		_punt(Vector2(4.6, 2.3), "iets aangeven", ["Inspecteur Snor: \"Uw kat zit in de boom? Dan is hij dus niet weg.\"", "Inspecteur Snor: \"Gestolen fiets? Welke kleur? Dan rijd ik er misschien op.\""][_rng.randi() % 2])
-		_punt(Vector2(1.6, 1.4), "politiedienst draaien", "politiedienst")
+		_punt(Vector2(4.6, 2.3), "iets aangeven", "%s: \"%s\"" % [b.baas, i0.aangifte[_rng.randi() % 2]])
+		_punt(Vector2(1.6, 1.4), "politiedienst draaien", "politiedienst" if b.stijl == Politiebureaus.Stijl.STAD else "Een dienst draaien? Dat regelt Inspecteur Snor, in Hoogbouwhausen.")
 	# Prikbord, bankje en donuts
 	_blok(Vector2(7.42, 3.6), Vector2(0.1, 2.4), 2.2, Color(0.7, 0.52, 0.32), 1.0).botst = false
-	_bord("GEZOCHT\nTurbo Tim\n(snel)", Vector2(7.36, 3.6), 1.6, 0.24, Color(1.0, 0.95, 0.8), PI)
+	_bord(i0.poster, Vector2(7.36, 3.6), 1.6, 0.24, Color(1.0, 0.95, 0.8), PI)
+	_bureau_extra(b.stijl)
 	for i in 3:
-		_stoel(Vector2(-6.8, 1.0 + i), 0.0, Color(0.2, 0.3, 0.5))
+		_stoel(Vector2(-6.8, 1.0 + i), 0.0, i0.balie)
 	_ton(Vector2(-4.4, 3.6), 1.1, 0.75, Color(0.62, 0.42, 0.25))
 	for i in 5:
 		_ton(Vector2(-4.4, 3.6) + Vector2.from_angle(i * TAU / 5.0) * 0.3, 0.24, 0.83, Color.from_hsv(i * 0.19, 0.5, 0.95), 0.75).botst = false
 	if not g.zit:
-		_punt(Vector2(-4.4, 2.5), "donut pakken", "Je pakt een donut. Snor kijkt de andere kant op. Expres?")
+		_punt(Vector2(-4.4, 2.5), "donut pakken", "Je pakt een donut. %s kijkt de andere kant op. Expres?" % b.baas)
 	_plant(Vector2(6.8, -0.8))
-	_bord("POLITIEBUREAU", Vector2(0, achter), 2.85, 0.4, Color(0.75, 0.88, 1.0))
+	_bord("BUREAU " + b.plaats.to_upper(), Vector2(0, achter), 2.85, 0.4, Color(0.75, 0.88, 1.0))
 
 
 func _maak_ziekenhuis() -> void:

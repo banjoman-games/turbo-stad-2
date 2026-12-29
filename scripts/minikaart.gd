@@ -111,6 +111,9 @@ func _teken() -> void:
 		for b in [[spel.vuilnisdienst.baas, "F", GroteKaart.FRED], [spel.taxidienst.baas, "X", GroteKaart.TAXI], [spel.havendienst.baas, "M", GroteKaart.HAVEN]]:
 			if b[0].plek[0].distance_to(spel.speler_pos()) < 400.0:
 				teken_letter(_tekens, _plek(b[0].plek[0], true), b[1], b[2])
+	for b in spel.bureaus.lijst:
+		if b.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:
+			teken_letter(_tekens, _plek(b.pos), "B", Color(0.15, 0.3, 0.8))
 	for s in spel.gebouwen.steigers:
 		if s.eind.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(s.eind, true), "H", Color(0.1, 0.25, 0.5))

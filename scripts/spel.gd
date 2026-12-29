@@ -87,6 +87,7 @@ var _lucht_tijd := 0.0             ## hoe lang de auto al vliegt (stuntbonus)
 var lantaarns: Lantaarns
 var fietsplekken: Array = []       ## [plek, hoek]: hier staan fietsen en scooters
 var leenplekken: Array[Vector2] = []   ## hier staan de sneeuwscooters en buggy's
+var bureaus: Politiebureaus         ## alle politiebureaus; het eerste is dat van Inspecteur Snor
 var bureauplek := Vector2.INF       ## hier staat de politieauto bij het bureau
 var bureauhoek := 0.0
 var ambulanceplek := [Vector2.INF, 0.0]   ## en hier een ambulance, bij het ziekenhuis
@@ -148,6 +149,7 @@ func _init() -> void:
 	taxidienst = Taxidienst.new(self)
 	havendienst = Havendienst.new(self)
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
+	bureaus = Politiebureaus.new(self)               # als laatste: een gebouw dat nog nergens voor gebruikt wordt
 
 
 func _ready() -> void:
@@ -164,7 +166,7 @@ func _ready() -> void:
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
-	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	bureaus.vul_autos()
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
 	wagenpark.vul_bureau(vuilnisdienst.baas.plek[0], vuilnisdienst.baas.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(taxidienst.baas.plek[0], taxidienst.baas.plek[1], Auto.Soort.TAXI)
@@ -433,7 +435,7 @@ func vul_aan() -> void:
 	wagenpark.vul_steigers()
 	wagenpark.vul_fietsen(fietsplekken)
 	wagenpark.vul_verre_landen(leenplekken)
-	wagenpark.vul_bureau(bureauplek, bureauhoek)
+	bureaus.vul_autos()
 	wagenpark.vul_bureau(ambulanceplek[0], ambulanceplek[1], Auto.Soort.AMBULANCE)
 	wagenpark.vul_bureau(vuilnisdienst.baas.plek[0], vuilnisdienst.baas.plek[1], Auto.Soort.VUILNIS)
 	wagenpark.vul_bureau(taxidienst.baas.plek[0], taxidienst.baas.plek[1], Auto.Soort.TAXI)
@@ -900,7 +902,7 @@ func wissel_in_uit() -> void:
 
 ## Sta je voor de deur van het ziekenhuis?
 func bij_bureau() -> bool:
-	return te_voet and not reist() and speler.pos.distance_to(politie.bureau_pos) < Winkels.BIJ_DE_DEUR
+	return te_voet and not reist() and bureaus.bij_deur(speler.pos) != null
 
 
 func bij_ziekenhuis() -> bool:

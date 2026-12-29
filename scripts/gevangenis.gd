@@ -29,6 +29,7 @@ var zit := false
 var vlucht := false                 ## de celdeur is opengewrikt
 var cel := 0
 var sterren := 1
+var bureau: Politiebureaus.Bureau   ## en wel hier
 var op_bureau := false              ## je zit op het politiebureau en niet in de gevangenis
 var bureau_deur := Deur.new()       ## van jouw cel op het bureau
 var bewakers: Bewakers
@@ -72,12 +73,13 @@ static func bureau_cel(i: int) -> Vector2:
 	return Vector2((i - (BUREAU_CELLEN - 1) * 0.5) * 4.0, BUREAU_DEUR - 1.8)
 
 
-## Gepakt met zoveel sterren.
-func opsluiten(aantal: int) -> void:
+## Gepakt met zoveel sterren. Zonder `naar`: het dichtstbijzijnde bureau.
+func opsluiten(aantal: int, naar: Politiebureaus.Bureau = null) -> void:
 	sterren = clampi(aantal, 1, Politie.MAX_STERREN)
 	_betrapt = false
 	op_bureau = sterren < Politie.MAX_STERREN
 	if op_bureau:
+		bureau = naar if naar else _spel.bureaus.dichtste(_spel.speler_pos())
 		_naar_bureau()
 		return
 	straf = 15.0 + 9.0 * sterren
@@ -99,11 +101,11 @@ func _naar_bureau() -> void:
 	bureau_deur.laag.pos = Vector2(bureau_cel(cel).x, BUREAU_DEUR)
 	bureau_deur.gaat_open = false
 	bureau_deur.gewrikt = 0.0
-	var p := _spel.politie.bureau_pos
-	_spel.zet_neer(p, (p - _spel.politie.bureau.pos).angle())
+	var p := bureau.pos
+	_spel.zet_neer(p, (p - bureau.gebouw.pos).angle())
 	zit = true
 	_spel.binnen.ga_bureau()
-	_spel.melding.emit("Inspecteur Snor: \"Zo! Cel %d is nog vrij.\"" % (cel + 1))
+	_spel.melding.emit("Bureau %s. %s: \"Zo! Cel %d is nog vrij.\"" % [bureau.plaats, bureau.baas, cel + 1])
 
 
 func _alles_dicht() -> void:
@@ -125,12 +127,12 @@ func betaal_borg() -> void:
 
 ## Netjes vrij: je staat voor de deur of de poort, met je auto erbij.
 func _laat_gaan(tekst: String) -> void:
-	var bureau := op_bureau
+	var van_bureau := op_bureau
 	weg()
 	var a := _spel.auto
-	if bureau:
+	if van_bureau:
 		_spel.binnen.uit()
-		var q := _spel.stoepplek(_spel.politie.bureau_pos)
+		var q := _spel.stoepplek(bureau.pos) if bureau.parkeer[0] != Vector2.INF else bureau.parkeer      # op Palmpje is geen straat
 		if not (a.vliegt or a.vaart) and q[0] != Vector2.INF:
 			a.pos = q[0]
 			a.hoek = q[1]
@@ -235,7 +237,7 @@ func _wrik(d: Deur, s: Poppetje, dt: float) -> void:
 	_spel.geluid.emit("krak", s.pos, 0.8)
 	if not vlucht:
 		vlucht = true
-		_spel.melding.emit("De deur is los! Snor slaapt... sluip naar buiten" if op_bureau else "De deur is los! Sluip naar de poort, uit het licht van de bewakers")
+		_spel.melding.emit("De deur is los! %s slaapt... sluip naar buiten" % bureau.baas if op_bureau else "De deur is los! Sluip naar de poort, uit het licht van de bewakers")
 	else:
 		_spel.politie.hitte = maxf(_spel.politie.hitte, 2.0)
 		_spel.politie.laatst_gezien = s.pos
@@ -258,8 +260,8 @@ func tekst() -> String:
 
 func bewaar() -> Dictionary:
 	if _spel.arrest.bezig():                       # nog in het busje: straks begin je in de cel
-		return {"straf": 60.0, "sterren": _spel.arrest.sterren}
-	return {"straf": straf, "sterren": sterren, "cel": cel, "bureau": op_bureau} if zit else {}
+		return {"straf": 60.0, "sterren": _spel.arrest.sterren, "waar": _spel.bureaus.lijst.find(_spel.arrest._bureau)}
+	return {"straf": straf, "sterren": sterren, "cel": cel, "bureau": op_bureau, "waar": _spel.bureaus.lijst.find(bureau)} if zit else {}
 
 
 ## Na het laden staat de speler al in zijn cel; op de vlucht opslaan = terug achter slot en grendel.
@@ -269,7 +271,8 @@ func begin(d: Dictionary) -> void:
 	if d.is_empty():
 		return
 	# In een oud vak zat je met elk aantal sterren in de gevangenis; dat wordt nu gewoon het bureau.
-	opsluiten(int(d.get("sterren", 1)))
+	var waar := int(d.get("waar", 0))
+	opsluiten(int(d.get("sterren", 1)), _spel.bureaus.lijst[waar] if waar >= 0 and waar < _spel.bureaus.lijst.size() else null)
 	straf = clampf(d.get("straf", 15.0), 1.0, straf)
 
 

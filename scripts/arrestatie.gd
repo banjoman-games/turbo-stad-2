@@ -15,6 +15,7 @@ const PRAAT := ["Agent: \"Niet met de sirene meezingen achterin!\"", "Agent: \"R
 	"Naast je zit een man. \"Ik zit hier voor een verkeersbordje. Ik had het nodig als dienblad.\"", "Agent: \"Gordel om. Boeven zonder gordel krijgen ook nog een bon.\"",
 	"Naast je zit niemand. Er ligt wel een schoen. Je vraagt maar niets.", "Agent: \"Zijn we er al? Nee. En wie dat nog één keer vraagt, gaat lopen.\"", "Op de muur staat gekrast: 'Hier zat Klaas Kluns. Al vier keer.'"]
 
+var _bureau: Politiebureaus.Bureau  ## hier gaat de rit heen
 var staat := Staat.NIETS
 var sterren := 1
 var bus: Auto                       ## het politiebusje
@@ -85,6 +86,7 @@ func stop() -> void:
 		_spel.meerit = null
 	bus = null
 	_b = null
+	_bureau = null
 
 
 func tik(dt: float) -> void:
@@ -115,16 +117,18 @@ func _wordt_donker(straks: Staat, tekst: String) -> void:
 
 func _opsluiten() -> void:
 	var hoeveel := sterren
+	var naar := _bureau
 	stop()
 	_spel.politie.wis()
-	_spel.gevangenis.opsluiten(hoeveel)
+	_spel.gevangenis.opsluiten(hoeveel, naar)
 
 
 # ---------------------------------------------------------------- de rit
 
 func _in_het_busje() -> bool:
 	var naar_cel := sterren >= Politie.MAX_STERREN
-	var doel := Gevangenis.plek(Vector2(0, Gevangenis.MAAT.y * 0.5 + 6.0)) if naar_cel else _spel.politie.bureau_pos
+	_bureau = _spel.bureaus.dichtste(_spel.speler_pos())      # waar je gepakt bent, niet waar het busje straks is
+	var doel := Gevangenis.plek(Vector2(0, Gevangenis.MAAT.y * 0.5 + 6.0)) if naar_cel else _bureau.pos
 	var r := _zoek_rit(doel)
 	if r.is_empty():
 		return false
@@ -209,4 +213,4 @@ func hint() -> String:
 
 
 func tekst() -> String:
-	return "Op weg naar %s" % ("Gevangenis De Kromme Tralie" if sterren >= Politie.MAX_STERREN else "het politiebureau") if staat == Staat.RIT else ""
+	return "Op weg naar %s" % ("Gevangenis De Kromme Tralie" if sterren >= Politie.MAX_STERREN else "bureau " + _bureau.plaats) if staat == Staat.RIT else ""
