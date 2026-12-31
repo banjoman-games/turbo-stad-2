@@ -545,9 +545,27 @@ def kermis():
     bewaar("kermis", np.tanh(l.x * 0.7), 0.7, 1)
 
 
+def hondenshow():
+    """Tromgeroffel: steeds sneller en harder, met een klap op het eind."""
+    sec = 2.3
+    x = np.zeros(int(sec * SR))
+    rng = np.random.default_rng(92)
+    p = 0.0
+    while p < sec - 0.25:
+        n = int(0.09 * SR)
+        a = int(p * SR)
+        slag = (rng.standard_normal(n) * 0.5 + np.sin(2 * np.pi * 185 * np.arange(n) / SR)) * np.exp(-np.arange(n) / SR * 45)
+        x[a:a + n] += slag[:len(x) - a] * (0.35 + 0.65 * (p / sec) ** 1.5) * rng.uniform(0.8, 1.1)
+        p += 0.055 - 0.018 * p / sec
+    a = int((sec - 0.24) * SR)
+    t = np.arange(len(x) - a) / SR
+    x[a:] += (rng.standard_normal(len(t)) * 0.9 + 1.4 * np.sin(2 * np.pi * 90 * t)) * np.exp(-t * 16)
+    bewaar("roffel", np.tanh(x), 0.5)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

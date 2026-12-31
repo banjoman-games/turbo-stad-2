@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var hondenshow := Hondenshow3D.new()
+	hondenshow.name = "Hondenshow"
+	add_child(hondenshow)
+	hondenshow.start(spel)
 	var kermis := Kermis3D.new()
 	kermis.name = "Kermis"
 	add_child(kermis)

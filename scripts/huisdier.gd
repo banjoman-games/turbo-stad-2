@@ -184,7 +184,7 @@ func tik(dt: float) -> void:
 		kunst = ""
 		return
 	dier.staat = Dieren.Staat.LOOP
-	if _doe_kunst(dier, dt) or _graaf(dt):
+	if _doe_kunst(dier, dt) or _spel.optreden.stuurt() or _graaf(dt):      # in de hondenshow beweegt Optreden hem
 		return
 	if _spel.reist():                              # hij wacht netjes bij de attractie
 		_zit(dt)
@@ -370,7 +370,7 @@ func _graaf(dt: float) -> bool:
 # ---------------------------------------------------------------- aaien en kunstjes
 
 func _bij_je() -> bool:
-	return dier != null and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
+	return dier != null and not _spel.optreden.bezig() and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
 			and not _spel.speler.in_lucht and dier.pos.distance_to(_spel.speler.pos) < AAI and absf(dier.hoogte - _spel.speler.hoogte) < 1.0
 
 
@@ -383,6 +383,24 @@ func doe() -> bool:
 		return false
 	_geef_aai(dier, _spel.speler.pos)
 	return true
+
+
+## Een kunstje op verzoek (de hondenshow). Geeft terug hoe lang het duurt.
+func toon_kunst(wat: String) -> float:
+	kunst = wat
+	_kunst_t = 0.0
+	_kunst_hoek = dier.hoek
+	_wacht = 0.0
+	_praat(dier, 0.7)
+	return KUNSTJES.filter(func(k): return k[1] == wat)[0][3]
+
+
+## De hondenshow is klaar: vanaf hier loopt hij weer zelf met je mee.
+func los() -> void:
+	_sporen.clear()
+	_klem = 0.0
+	_dichtst = INF
+	_wacht = 0.0
 
 
 func hint_binnen() -> String:

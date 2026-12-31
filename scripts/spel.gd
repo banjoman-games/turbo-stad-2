@@ -51,6 +51,7 @@ var speler := Poppetje.new()
 var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
+var optreden: Optreden             ## meedoen met de hondenshow
 var verkeer: Verkeer
 var stoplichten: Stoplichten
 var buslijn: Buslijn
@@ -175,6 +176,7 @@ func _init() -> void:
 	dierendienst = Dierendienst.new(self)
 	races = Races.new(self)
 	huisdier = Huisdier.new(self)                    # kiest ook een gebouw dat nog vrij is
+	optreden = Optreden.new(self)
 
 
 func _ready() -> void:
@@ -330,6 +332,7 @@ func _physics_process(dt: float) -> void:
 	voetgangers.tik(dt)
 	dieren.tik(dt)
 	huisdier.tik(dt)
+	optreden.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -702,6 +705,7 @@ func bewaar() -> Dictionary:
 		"race": {"gewonnen": races.gewonnen, "overwinningen": races.record, "ronde": races.beste_ronde},
 		"kermis": attracties.bewaar(),
 		"huisdieren": huisdier.bewaar(),
+		"hondenshow": optreden.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -791,6 +795,7 @@ func begin(d: Dictionary) -> void:
 	dierendienst.record = int(d.get("dier_record", 0))
 	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
+	optreden.begin(d.get("hondenshow", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -957,7 +962,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen

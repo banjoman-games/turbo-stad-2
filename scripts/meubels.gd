@@ -25,6 +25,10 @@ const LIJST := {
 	"beker1": {"naam": "BRONZEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er zit nog limonade in. Van de vorige winnaar.", "Brons. De kleur van een geroosterde boterham."]},
 	"beker2": {"naam": "ZILVEREN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je ziet jezelf erin. Met een heel dikke neus.", "Zilver! Vera heeft hem nog gepoetst. Met spuug."]},
 	"beker3": {"naam": "GOUDEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["GOUD! Van binnen is het chocola.", "Hij glimt zo hard dat de buren een zonnebril dragen."]},
+	# En bij de hondenshow (Optreden).
+	"bot1": {"naam": "BRONZEN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er staan tandafdrukken in. Niet van jou, hopelijk.", "Brons. Smaakt naar deurklink, zegt je huisdier."]},
+	"bot2": {"naam": "ZILVEREN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je huisdier wil hem begraven. In het tapijt.", "Zilver! De Barones heeft ook zo'n bot. In haar soep."]},
+	"bot3": {"naam": "GOUDEN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["De GOUDEN BOT! Prinses Fifi heeft een week gehuild.", "Hij glimt. Je huisdier ziet zichzelf en blaft terug."]},
 }
 const KLEUR := Shitea.BLAUW
 
@@ -347,6 +351,15 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			_deel(u, Vector2(0, 0), Vector2(0.4, 0.4), 1.0 + h, 1.22 + h, metaal.lightened(0.1), true)
 			for y: float in [-0.25, 0.25]:
 				_deel(u, Vector2(0, y), Vector2(0.06, 0.1), 0.98 + h, 1.18 + h, metaal.darkened(0.1))
+		"bot1", "bot2", "bot3":
+			var metaal: Color = {"bot1": Color(0.8, 0.5, 0.26), "bot2": Color(0.82, 0.85, 0.9), "bot3": goud}[id]
+			var h: float = {"bot1": 0.0, "bot2": 0.12, "bot3": 0.26}[id]
+			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.6 + h, Color(0.42, 0.16, 0.5))
+			_deel(u, Vector2(0.28, 0), Vector2(0.02, 0.36), 0.25, 0.42, metaal)
+			_deel(u, Vector2(0, 0), Vector2(0.12, 0.14), 0.7 + h, 1.12 + h, metaal)
+			for y: float in [-0.09, 0.09]:                 # de knobbels van het bot
+				_deel(u, Vector2(0, y), Vector2(0.16, 0.17), 0.6 + h, 0.76 + h, metaal.lightened(0.1))
+				_deel(u, Vector2(0, y), Vector2(0.16, 0.17), 1.06 + h, 1.22 + h, metaal.lightened(0.1))
 	for d in u:
 		d.pos = p + d.pos.rotated(hoek)
 		d.hoek += hoek
