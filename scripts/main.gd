@@ -20,6 +20,8 @@ var trilling := Trilling.new()
 var kijken := Kijken.new()
 var binnen_3d := Binnen3D.new()
 var binnen_2d := Binnen2D.new()
+var spook_3d := Spook3D.new()          ## in het spookhuis
+var spook_2d := Spook2D.new()
 
 
 func _ready() -> void:
@@ -40,6 +42,11 @@ func _ready() -> void:
 	binnen_2d.name = "Binnen2D"
 	add_child(binnen_2d)
 	binnen_2d.start(spel)
+	for n: Node in [spook_3d, spook_2d]:
+		n.trilling = trilling
+		add_child(n)
+		n.start(spel)
+	spook_3d.kijken = kijken
 	hud.start(spel)
 	spel.melding.connect(hud.melding)
 	spel.verplaatst.connect(_toon_weergave)
@@ -131,13 +138,16 @@ func _toon_weergave() -> void:
 	spel.van_boven = not in_3d
 	kijken.in_3d = in_3d
 	kijken.recht()
-	var binnen := spel.binnen.kamer != null        # binnen tekenen we de straat niet
-	if binnen:
+	var spook := spel.spook.bezig
+	var binnen := spel.binnen.kamer != null and not spook      # binnen tekenen we de straat niet
+	if binnen or spook:
 		wereld_3d.zet_actief(false)
 		wereld_2d.zet_actief(false)
 	binnen_3d.zet_actief(in_3d and binnen)
 	binnen_2d.zet_actief(not in_3d and binnen)
-	if not binnen:
+	spook_3d.zet_actief(in_3d and spook)
+	spook_2d.zet_actief(not in_3d and spook)
+	if not binnen and not spook:
 		wereld_3d.zet_actief(in_3d)
 		wereld_2d.zet_actief(not in_3d)
 	hud.zet_weergave("3D" if in_3d else "2D")

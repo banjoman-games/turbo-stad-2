@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -129,7 +129,8 @@ func _process(dt: float) -> void:
 		if _hard(x.pos) > sirene:
 			sirene = _hard(x.pos)
 			hoog = {Auto.Soort.AMBULANCE: 1.18, Auto.Soort.BRANDWEER: 0.8}.get(x.soort, 1.0)
-	speel = speel and spel.binnen.kamer == null
+	_zet("orgel", 0.3 if speel and spel.spook.bezig else 0.0, dt)       # in het spookhuis
+	speel = speel and spel.binnen.kamer == null and not spel.spook.bezig
 	_zet("sirene", sirene * 0.35 if speel else 0.0, dt, hoog)
 
 	# Rotor van de politieheli, of van je eigen heli.
@@ -176,9 +177,9 @@ func _process(dt: float) -> void:
 	var buiten := clampf((spel.speler_pos().distance_to(Terrein.STAD_MIDDEN) - 120.0) / 150.0, 0.15, 1.0)
 	buiten = minf(buiten, clampf((spel.speler_pos().distance_to(Terrein.HAVENSTAD) - 120.0) / 150.0, 0.15, 1.0))
 	var rustig := (1.0 - k.regen) * (1.0 - k.sneeuw_dek) * buiten
-	if spel.binnen.kamer:                        # binnen hoor je buiten maar zachtjes
+	if spel.binnen.kamer or spel.spook.bezig:    # binnen hoor je buiten maar zachtjes
 		rustig = 0.0
-	_zet("regen", k.regen * (0.1 if spel.binnen.kamer else 0.3), dt)
+	_zet("regen", k.regen * (0.1 if spel.binnen.kamer or spel.spook.bezig else 0.3), dt)
 	_zet("vogels", (1.0 - k.nacht()) * rustig * 0.3, dt)
 	_zet("krekels", k.nacht() * rustig * 0.22, dt)
 

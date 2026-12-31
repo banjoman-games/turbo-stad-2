@@ -10,6 +10,7 @@ var spel: Spel
 var _wiel := Node3D.new()
 var _slinger := Node3D.new()           ## de Show Time...
 var _schijf := Node3D.new()            ## ...en wat daar onderaan draait
+var _dakspook: MeshInstance3D           ## zweeft boven het spookhuis
 var _knipper: Array[Node3D] = []       ## twee keer dezelfde lampjes: om en om aan
 var _bakjes: MultiMesh
 var _gasten: MultiMesh
@@ -40,6 +41,7 @@ func start(s: Spel) -> void:
 	_kraam(d, l, Kermis.SCHIET, 1.0, Kermis.ROOD, 3.2)
 	_kraam(d, l, Kermis.SPIN, -1.0, Kermis.ROZE, 3.0)
 	_spullen(d)
+	_spookhuis(d, l)
 	add_child(_mesh(blokken(d), verf()))
 	add_child(_mesh(blokken(l), _lampen))
 	_label("KERMIS", Vector3(0, 6.75, Kermis.POORT + 0.36), 1.5, Kermis.GEEL)
@@ -67,6 +69,9 @@ func _process(_dt: float) -> void:
 	var s := spel.attracties
 	_wiel.rotation.z = s.draai
 	_slinger.rotation.z = s.slinger()
+	var nu := Time.get_ticks_msec() * 0.001
+	_dakspook.position.y = 9.3 + sin(nu * 1.3) * 0.5
+	_dakspook.rotation.y = PI + sin(nu * 0.7) * 0.5
 	_schijf.rotation.y = s.schijf()
 	var knip := int(Time.get_ticks_msec() / 350.0) % 2
 	for i in _knipper.size():
@@ -238,6 +243,57 @@ func _kraam(d: Array, l: Array, r: Rect2, kant: float, kleur: Color, hoog: float
 		d.append([Vector3(voor + kant * 0.55, hoog - 0.15, y), Vector3(1.25, 0.1, 1.0), k, Vector3(0, 0, -kant * 0.42)])
 		_lamp(l, Vector3(voor + kant * 1.1, hoog - 0.55, y), i)
 	d.append([Vector3(voor + kant * 1.1, hoog + 0.55, m.y), Vector3(0.08, 1.1, r.size.y - 0.4), Color(0.55, 0.1, 0.3)])
+
+
+## Een scheef paars huis met ogen, tanden en een groot spook op het dak. De voorkant kijkt naar -x.
+func _spookhuis(d: Array, l: Array) -> void:
+	var r := Kermis.SPOOK
+	var m := r.get_center()
+	var x := r.position.x
+	var paars := Color(0.3, 0.17, 0.38)
+	var donker := Color(0.13, 0.09, 0.18)
+	var oranje := Color(1.0, 0.6, 0.12)
+	d.append([Vector3(m.x, 3.0, m.y), Vector3(r.size.x, 6.0, r.size.y), paars])
+	for i in 9:                                    # planken op de gevel, niet allemaal even recht
+		d.append([Vector3(x - 0.06, 3.0, r.position.y + 0.48 + i * 0.955), Vector3(0.1, 6.0, 0.86), paars.lightened(0.05 * (i % 3)), Vector3(0.012 * (i % 3 - 1), 0, 0)])
+	for i in 7:
+		d.append([Vector3(r.position.x + 1.0 + i * 2.0, 3.0, r.position.y - 0.05), Vector3(1.8, 6.0, 0.1), paars.lightened(0.05 * (i % 3))])
+		d.append([Vector3(r.position.x + 1.0 + i * 2.0, 3.0, r.end.y + 0.05), Vector3(1.8, 6.0, 0.1), paars.lightened(0.05 * (i % 3))])
+	for i in 5:                                    # het dak
+		d.append([Vector3(m.x, 6.25 + i * 0.5, m.y), Vector3(r.size.x + 0.8 - i * 0.9, 0.55, r.size.y + 0.8 - i * 1.7), donker.lightened(0.04 * (i % 2))])
+	for z: float in [r.position.y + 0.9, r.end.y - 0.9]:      # twee torentjes, een beetje scheef
+		var k := signf(z - m.y) * 0.05
+		d.append([Vector3(x + 0.7, 4.2, z), Vector3(1.9, 8.4, 1.9), paars.darkened(0.15), Vector3(k, 0, 0)])
+		for i in 5:
+			d.append([Vector3(x + 0.7, 8.6 + i * 0.55, z + k * 4.0), Vector3(2.4 - i * 0.48, 0.6, 2.4 - i * 0.48), donker, Vector3(k, 0, 0)])
+		l.append([Vector3(x - 0.3, 7.0, z), Vector3(0.1, 0.9, 0.6), oranje])
+		d.append([Vector3(x - 0.36, 7.0, z), Vector3(0.05, 0.95, 0.08), donker])
+	for kant: float in [-1.0, 1.0]:                # twee boze ogen
+		l.append([Vector3(x - 0.14, 5.0, m.y + kant * 1.45), Vector3(0.08, 0.8, 1.3), oranje, Vector3(kant * 0.3, 0, 0)])
+		d.append([Vector3(x - 0.2, 4.95, m.y + kant * 1.2), Vector3(0.06, 0.6, 0.3), Color.BLACK])
+	for z: float in [Kermis.SPOOK_IN.y, Kermis.SPOOK_UIT.y]:  # in en uit, met tanden
+		d.append([Vector3(x - 0.13, 1.35, z), Vector3(0.12, 2.7, 2.2), Color(0.04, 0.02, 0.05)])
+		for i in 5:
+			d.append([Vector3(x - 0.24, 2.5, z - 0.88 + i * 0.44), Vector3(0.1, 0.5, 0.26), Kermis.WIT])
+		_lamp(l, Vector3(x - 0.3, 3.0, z - 1.2), 1)
+		_lamp(l, Vector3(x - 0.3, 3.0, z + 1.2), 3)
+	d.append([Vector3(x - 0.3, 3.65, m.y), Vector3(0.12, 1.1, 7.2), donker])
+	var t := Transform3D(Basis(Vector3.UP, PI), Vector3(x - 1.3, 0.1, Kermis.SPOOK_IN.y))         # een karretje staat klaar
+	for b: Array in Spook3D.kar():
+		d.append([t * b[0], b[1], b[2], Vector3(0, PI, 0)])
+	for z: float in [r.position.y + 0.3, m.y]:     # pompoenen
+		d.append([Vector3(x - 0.7, 0.3, z), Vector3(0.7, 0.6, 0.7), Color(0.95, 0.45, 0.08)])
+		l.append([Vector3(x - 1.06, 0.25, z), Vector3(0.03, 0.12, 0.4), Color(1.0, 0.9, 0.3)])
+		for kant: float in [-0.16, 0.16]:
+			l.append([Vector3(x - 1.06, 0.42, z + kant), Vector3(0.03, 0.12, 0.12), Color(1.0, 0.9, 0.3)])
+	_label("SPOOKHUIS", Vector3(x - 0.38, 3.65, m.y), 1.15, Color(0.6, 1.0, 0.4)).rotation.y = -PI * 0.5
+	var spook := Spook3D._laken(1.5)
+	for kant: float in [-1.0, 1.0]:
+		spook.append([Vector3(0.55, 2.2, kant * 0.25), Vector3(0.05, 0.36, 0.26), Color.BLACK])
+	spook.append([Vector3(0.56, 1.6, 0), Vector3(0.05, 0.5, 0.36), Color.BLACK])
+	_dakspook = _mesh(blokken(spook), verf())
+	_dakspook.position = Vector3(m.x - 1.0, 9.3, m.y)
+	add_child(_dakspook)
 
 
 func _spullen(d: Array) -> void:

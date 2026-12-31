@@ -130,6 +130,7 @@ func thuis(huis: Winkels.Winkel) -> void:
 
 ## Weer naar buiten, met je rug naar de deur. Mag altijd aangeroepen worden.
 func uit() -> void:
+	_spel.spook.stop()
 	if kamer == null:
 		return
 	var inbraak := _spel.inbraak.binnen()

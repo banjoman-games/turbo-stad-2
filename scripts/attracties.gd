@@ -43,10 +43,11 @@ const BAZEN := [
 	[Vector2(20.4, -2.0), 1.6, Color(0.15, 0.4, 0.85), ["Botsen mag! Alleen hier, hè?", "Rijbewijs? Haha! Nee joh!", "Ik ben Bonkie Bots. Mijn nek zit scheef."]],
 	[Vector2(-24.6, 14.6), 0.4, Color(0.95, 0.7, 0.1), ["Schiet de eendjes om! Ze zijn van blik!", "Iedereen wint! Behalve de meesten.", "Ik ben Kurk Kees. Die ene eend lacht jou uit."]],
 	[Vector2(22.6, 5.6), 2.6, Color(0.98, 0.5, 0.75), ["Suikerspin! Bijna zonder spin!", "Zoet Zoetje, aangenaam. Geen hand geven, ik plak."]],
-	[Vector2(-44.8, 7.4), 1.4, Color(0.5, 0.2, 0.75), ["IT'S SHOW TIME! Wie durft?", "Leg je kunstgebit maar in dit bakje.", "Ik ben Showmaster Sjors. Zelf ga ik er niet in, hoor!", "Vijfentwintig meter hoog. Je oma was er gisteren vier keer in."]]]
+	[Vector2(-44.8, 7.4), 1.4, Color(0.5, 0.2, 0.75), ["IT'S SHOW TIME! Wie durft?", "Leg je kunstgebit maar in dit bakje.", "Ik ben Showmaster Sjors. Zelf ga ik er niet in, hoor!", "Vijfentwintig meter hoog. Je oma was er gisteren vier keer in."]],
+	[Vector2(8.2, 17.6), 3.0, Color(0.3, 0.12, 0.4), ["Kom binnen... als je DURFT! Of als je zes euro hebt.", "Ik ben Griezel Gerda. De spoken zijn echt, de spinnenwebben zijn gewoon stof.", "Er mist hier iemand zijn hoofd. Niet vragen hoe.", "Gisteren kwam er een meneer uit met wit haar. Hij ging er ook zo in."]]]
 ## Bezoekers: [eigen plek, kijkrichting]
 const BEZOEKERS := [[Vector2(-3.0, 4.0), -2.2], [Vector2(-4.0, 3.2), 0.7], [Vector2(8.0, -2.2), -1.5], [Vector2(11.0, -2.4), -1.7], [Vector2(-19.0, -5.0), -1.2],
-	[Vector2(-24.0, 6.0), 3.1], [Vector2(14.0, 9.0), 0.0], [Vector2(15.2, 9.2), 3.1], [Vector2(6.0, 14.0), -1.9], [Vector2(-8.0, 13.0), -2.5]]
+	[Vector2(-24.0, 6.0), 3.1], [Vector2(14.0, 9.0), 0.0], [Vector2(15.2, 9.2), 3.1], [Vector2(6.0, 12.0), 1.2], [Vector2(-8.0, 13.0), -2.5]]
 const KIJKERS := [[Vector2(-54.0, 8.6), -1.2], [Vector2(-38.5, 6.0), -2.6], [Vector2(-39.4, 7.4), -2.4]]       ## bij de Show Time
 const KREETJES := ["Kijk mama, zonder handen!", "Ik ben nog duizelig.", "Nog één keertje!", "Mijn oliebol is gevallen...", "Hoger! Hoger!"]
 const KNUFFELS := ["Eend Eduard", "Kameel Kamiel", "Frikandel Frits", "Inspecteur Beer", "De Sok van Oma", "Gouden Gans Greet"]
@@ -121,14 +122,14 @@ func begin(d: Dictionary) -> void:
 
 # ---------------------------------------------------------------- de knop E
 
-## Waar sta je bij? 0 = niets, 1 = rad, 2 = botsauto's, 3 = schiettent, 4 = suikerspin, 5 = Show Time.
+## Waar sta je bij? 0 = niets, 1 = rad, 2 = botsauto's, 3 = schiettent, 4 = suikerspin, 5 = Show Time, 6 = spookhuis.
 func bij() -> int:
 	var s := _spel.speler
 	if not _spel.te_voet or _spel.reist() or s.in_lucht or absf(s.hoogte - Kermis.VLOER) > 1.0 or s.pos.distance_squared_to(Kermis.MIDDEN) > 4900.0:
 		return 0
 	var q := Kermis.eigen(s.pos)
-	var plekken := [Kermis.RAD_IN, Kermis.BAAN_IN, Kermis.SCHIET_IN, Kermis.SPIN_IN, Kermis.SHOW_IN]
-	for i in 5:
+	var plekken := [Kermis.RAD_IN, Kermis.BAAN_IN, Kermis.SCHIET_IN, Kermis.SPIN_IN, Kermis.SHOW_IN, Kermis.SPOOK_IN]
+	for i in 6:
 		if q.distance_to(plekken[i]) < BIJ:
 			return i + 1
 	return 0
@@ -153,6 +154,8 @@ func hint() -> String:
 			return "E = suikerspin eten (%s)" % Winkels.euro(PRIJS_SPIN)
 		5:
 			return "E = in de Show Time (%s)" % Winkels.euro(PRIJS_SHOW) if show < 0.0 else "Show Time: de volgende rit is over %d s" % ceili(SHOW_TIJD - show)
+		6:
+			return "E = het spookhuis in (%s)" % Winkels.euro(Spookrit.PRIJS)
 	return ""
 
 
@@ -180,7 +183,7 @@ func doe() -> bool:
 	if _spel.politie.sterren() > 0:
 		_spel.melding.emit("\"Eerst die agenten kwijtraken! Dit is een nette kermis\"")
 		return true
-	if not _spel.betaal([PRIJS_RAD, PRIJS_BOTS, PRIJS_SCHIET, PRIJS_SPIN, PRIJS_SHOW][waar - 1]):
+	if not _spel.betaal([PRIJS_RAD, PRIJS_BOTS, PRIJS_SCHIET, PRIJS_SPIN, PRIJS_SHOW, Spookrit.PRIJS][waar - 1]):
 		_spel.melding.emit("Je hebt niet genoeg geld. Zelfs niet voor een halve")
 		return true
 	match waar:
@@ -195,6 +198,8 @@ func doe() -> bool:
 			_spel.gezond.leven = minf(Gezondheid.MAX, _spel.gezond.leven + 40.0)
 			_spel.geluid.emit("geld", _spel.speler.pos, 0.6)
 			_spel.melding.emit("Mmm! " + SPINNEN[_rng.randi() % SPINNEN.size()])
+		6:
+			_spel.spook.start()
 		5:
 			rit = Rit.SHOW
 			show = -3.0

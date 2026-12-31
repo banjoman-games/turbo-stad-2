@@ -226,7 +226,9 @@ func _process(dt: float) -> void:
 		var klaar := spel.spoor.instap(spel.speler.pos, spel.speler.hoogte)
 		var perron := spel.spoor.station_bij(spel.speler.pos, spel.speler.hoogte)
 		var halte := spel.buslijn.halte_bij(spel.speler.pos)
-		if spel.binnen.kamer:
+		if spel.spook.bezig:
+			tekst = spel.spook.hint()
+		elif spel.binnen.kamer:
 			tekst = spel.binnen.hint()
 		elif spel.arrest.bezig():
 			tekst = spel.arrest.hint()

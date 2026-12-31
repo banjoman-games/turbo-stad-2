@@ -29,6 +29,8 @@ func werk_bij(spel: Spel, hint: String) -> void:
 
 
 static func _bij_a(spel: Spel) -> String:
+	if spel.spook.bezig:
+		return ""
 	if spel.binnen.kamer:
 		return "springen"
 	if spel.te_voet:

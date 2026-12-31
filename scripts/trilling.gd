@@ -27,6 +27,9 @@ func start(s: Spel) -> void:
 	spel.treindienst.schok.connect(func(v: float):          # het stootblok
 		tril(v / 10.0, 0.3)
 		schud(v / 15.0))
+	spel.spook.schrik.connect(func(v: float):
+		tril(v / 10.0, 0.2)
+		schud(v / 12.0))
 	spel.attracties.botste.connect(func(v: float):          # botsauto's
 		tril(v / 12.0, 0.15)
 		schud(v / 40.0))

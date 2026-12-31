@@ -27,6 +27,10 @@ const SCHIET_IN := Vector2(-24.8, 10.0)
 const SPIN := Rect2(24.0, 5.0, 4.0, 6.0)             ## suikerspin, open naar -x
 const SPIN_IN := Vector2(22.8, 8.0)
 
+const SPOOK := Rect2(10.0, 13.4, 14.0, 8.6)          ## het spookhuis, de voorkant kijkt naar -x (Spookrit)
+const SPOOK_IN := Vector2(7.2, 15.6)
+const SPOOK_UIT := Vector2(7.4, 19.8)
+
 const SHOW := Vector2(-49.0, -1.0)                   ## de Show Time: een slinger met een draaiende schijf
 const SHOW_AS := 16.5                                ## zo hoog zit de as
 const SHOW_ARM := 13.0                               ## van de as tot de schijf
@@ -57,7 +61,7 @@ func _init(g: Gebouwen) -> void:
 ## Waar je tegenaan botst: [Rect2, onder, boven].
 static func muren() -> Array:
 	var b := BAAN
-	var uit := [[SCHIET, 0.0, 3.2], [SPIN, 0.0, 3.0],
+	var uit := [[SPOOK, 0.0, 8.0], [SCHIET, 0.0, 3.2], [SPIN, 0.0, 3.0],
 		[Rect2(b.position.x - 0.4, b.position.y - 0.4, b.size.x + 0.8, 0.4), 0.0, 0.7],
 		[Rect2(b.position.x - 0.4, b.end.y, b.size.x + 0.8, 0.4), 0.0, 0.7],
 		[Rect2(b.position.x - 0.4, b.position.y, 0.4, b.size.y), 0.0, 0.7],
@@ -127,5 +131,6 @@ static func vlakken() -> Array:
 	uit.append([Rect2(RAD_IN - Vector2(3.0, 1.0), Vector2(6.0, 2.0)), GEEL, 1])
 	uit.append([Rect2(BAAN_IN - Vector2(2.0, 1.0), Vector2(4.0, 2.0)), GEEL, 1])
 	uit.append([Rect2(SCHIET_IN - Vector2(0.8, 3.0), Vector2(1.6, 6.0)), GEEL, 1])
+	uit.append([Rect2(SPOOK_IN - Vector2(0.8, 1.4), Vector2(1.6, 2.8)), GEEL, 1])
 	uit.append([Rect2(SPIN_IN - Vector2(0.8, 2.0), Vector2(1.6, 4.0)), GEEL, 1])
 	return uit

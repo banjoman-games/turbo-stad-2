@@ -80,6 +80,7 @@ var races: Races                    ## racen op het circuit
 var attracties: Attracties          ## de kermis
 var zwempret: Zwempret              ## het zwembad
 var achtrit: Achtbaanrit            ## de achtbaan
+var spook: Spookrit                 ## het spookhuis op de kermis
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
@@ -166,6 +167,7 @@ func _init() -> void:
 	attracties = Attracties.new(self)
 	zwempret = Zwempret.new(self)
 	achtrit = Achtbaanrit.new(self)
+	spook = Spookrit.new(self)
 	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 	treindienst = Treindienst.new(self)
 	verblijven = Verblijven.new(self)
@@ -284,6 +286,10 @@ func _physics_process(dt: float) -> void:
 		wissel_in_uit()
 	if vers and mag_sturen() and Input.is_action_just_pressed("spring"):
 		hup()
+	if spook.bezig:                            # in het spookhuis staat de straat ook stil
+		spook.tik(dt)
+		klimaat.tik(dt)
+		return
 	if binnen.kamer:                           # de straat staat stil zolang je binnen bent
 		binnen.tik(dt)
 		klimaat.tik(dt)
@@ -540,6 +546,49 @@ func wissel_poppetje(id: String) -> void:
 		melding.emit("%s loopt ergens in %s. Een eigen huis koop je bij een W op de kaart" % [team.naam(id), Gebieden.naam(speler.pos)])
 
 
+## Waarom kun je nu niet snel naar huis? "" = het kan.
+func niet_naar_huis() -> String:
+	var huis := bezit.huis_van(team.wie)
+	if huis == null:
+		return "koop eerst een huis"
+	if zit_vast():
+		return "je zit vast"
+	if missies.actief or hulp.dienst.bezig():
+		return "eerst dit afmaken"
+	if politie.sterren() > 0:
+		return "eerst de politie kwijt"
+	if inbraak.binnen():
+		return "eerst dit huis uit"
+	if binnen.kamer and binnen.winkel == huis:
+		return "je bent er al"
+	if spook.bezig or reist():
+		return "eerst uitstappen"
+	if speler.in_lucht if te_voet else auto.in_lucht:
+		return "eerst landen"
+	return ""
+
+
+## Snel reizen (telefoon): je staat meteen in je eigen huis. Reed je, dan staat je auto voor de deur.
+func naar_huis() -> void:
+	if niet_naar_huis() != "":
+		return
+	var huis := bezit.huis_van(team.wie)
+	var a := auto
+	var mee := not te_voet and not a.vliegt and not a.vaart and not a.is_kapot() and VerreLanden.van(a.pos) == VerreLanden.van(huis.pos)
+	zet_neer(huis.pos, 0.0)
+	mee = mee and bezit.zet_klaar(a, huis)
+	klimaat.uur += 0.5
+	if klimaat.uur >= 24.0:
+		klimaat.uur -= 24.0
+		klimaat.dag += 1
+	if VerreLanden.van(huis.pos) != klimaat.land:
+		klimaat.naar_land(VerreLanden.van(huis.pos))
+	vul_aan()
+	_vul_omgeving()
+	binnen.thuis(huis)
+	melding.emit("Thuis! Je auto staat voor de deur" if mee else "Oost west, thuis best!")
+
+
 ## Zit je in de cel op het bureau of in de gevangenis?
 func zit_vast() -> bool:
 	return gevangenis.zit or arrest.bezig()
@@ -651,6 +700,7 @@ func bewaar() -> Dictionary:
 		"kermis": attracties.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
+		"spookhuis": spook.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
@@ -739,6 +789,7 @@ func begin(d: Dictionary) -> void:
 	attracties.begin(d.get("kermis", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
+	spook.begin(d.get("spookhuis", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
 	havendienst.vlak = {}
@@ -881,6 +932,9 @@ func _stap_in(a: Auto) -> void:
 
 
 func wissel_in_uit() -> void:
+	if spook.bezig:
+		spook.doe()
+		return
 	if binnen.kamer:
 		binnen.doe()
 		return
@@ -1142,7 +1196,7 @@ func wil_boost() -> bool:
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
 	var s := binnen.loper if binnen.kamer else speler
-	if s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+	if spook.bezig or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return
 	s.vz = SPRING
 	s.in_lucht = true

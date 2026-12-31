@@ -41,7 +41,7 @@ func start(m: Node) -> void:
 	_toestel.offset_right = -30.0
 	_toestel.offset_top = -310.0
 	_toestel.offset_bottom = 310.0
-	_lijst.add_theme_constant_override("separation", 9)
+	_lijst.add_theme_constant_override("separation", 7)
 	_toestel.add_child(_lijst)
 
 
@@ -94,9 +94,20 @@ func _blad_begin() -> void:
 	else:
 		_grote_knop("Volgende missie", _blad_volgende)
 	_knop("Alle missies", _blad_missies, m.actief != null)
+	var dicht := spel.niet_naar_huis()
+	var h := _knop("Snel naar huis" if dicht == "" else "Naar huis: " + dicht, func():
+		sluit()
+		spel.naar_huis())
+	h.disabled = dicht != ""
+	h.visible = m.actief == null                 # dan kan het toch niet, en zo past alles
 	_knop("Mijn team", _blad_team)
-	_knop("Rugzak", _blad_rugzak)
-	_knop("Scorebord", _blad_scores)
+	var naast := HBoxContainer.new()             # twee knoppen naast elkaar, anders past het niet
+	naast.add_theme_constant_override("separation", 9)
+	_lijst.add_child(naast)
+	_ouder = naast
+	_knop("Rugzak", _blad_rugzak).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_knop("Scorebord", _blad_scores).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ouder = _lijst
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
 		var b := _knop("Wegenwacht bellen (%s)" % Winkels.euro(WEGENWACHT), func():
 			if spel.betaal(WEGENWACHT):
@@ -291,6 +302,7 @@ func scores() -> Array:
 		["Dierentuin", spel.dierendienst.record, "dier in één dienst", "dieren in één dienst", "Oppasser Zoë (O op de kaart)"],
 		["Circuit", spel.races.record, "race gewonnen", "races gewonnen", "Racebaas Vera (Q op de kaart)"],
 		["Schiettent", spel.attracties.schiet_record, "eend in één beurt", "eenden in één beurt", "de kermis (R op de kaart)"],
+		["Spookhuis", spel.spook.record, "spook bang in één rit", "spoken bang in één rit", "de kermis (R op de kaart)"],
 		["Wildwaterbaan", spel.zwempret.eend_record, "badeendje in één keer", "badeendjes in één keer", "het zwembad (L op de kaart)"],
 		["Duikplank", floori(spel.zwempret.duik_record), "punt van de jury", "punten van de jury", "het zwembad (L op de kaart)"],
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],

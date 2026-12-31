@@ -214,6 +214,26 @@ def zwembad():
     bewaar("water", x, 0.5)
 
 
+def spookhuis():
+    t = tijd(1.9)                                  # oeoeoeOEOEoe, met een beetje galm
+    x = roep([210, 330, 390, 340, 230], [320, 460, 620, 480, 330], 1.9, 0.12) * (1 + 0.35 * np.sin(2 * np.pi * 5 * t))
+    for na, hard in ((0.13, 0.5), (0.27, 0.3)):
+        k = int(na * SR)
+        x[k:] += x[:-k].copy() * hard
+    bewaar("spook", x, 0.65)
+    b = roep([170, 235, 225, 170], [350, 520, 480, 360], 0.5, 0.08)       # een mens roept BOE
+    b[:int(0.03 * SR)] += ruis(0.03, 80, 400) * np.abs(b).max()
+    bewaar("boeh", np.tanh(np.concatenate([b, np.zeros(int(0.3 * SR))]) * 2.5), 0.8)
+    l = Lied(92, 32)                               # een griezelorgel in d klein
+    for m, (bas, noten) in enumerate([(38, (62, 65, 69)), (37, (61, 64, 69)), (36, (60, 65, 69)), (35, (59, 62, 68)), (34, (58, 62, 65)), (33, (57, 61, 64)), (38, (57, 62, 65)), (33, (57, 61, 67))]):
+        l.noot(m * 4, bas, 3.8, "accordeon", 0.3)
+        for n in noten:
+            l.noot(m * 4, n, 3.7, "vlak", 0.2)
+        for k, n in enumerate((noten[0], noten[1], noten[2], noten[1] + 12)):
+            l.noot(m * 4 + k, n + 12, 0.8, "accordeon", 0.09)
+    bewaar("orgel", np.tanh(l.x * 0.8), 0.6, 1)
+
+
 def achtbaan():
     n = int(1.0 * SR)                              # de ketting: acht tikken per seconde, rondlopend
     x = 0.1 * ruis(1.0, 80, 500)[:n]
@@ -527,7 +547,7 @@ def kermis():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

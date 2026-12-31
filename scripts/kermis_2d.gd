@@ -100,12 +100,32 @@ func _teken_boven() -> void:
 		_boven.draw_string_outline(ThemeDB.fallback_font, Vector2(-60, 6), t[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 5, Color(0.3, 0.05, 0.1))
 		_boven.draw_string(ThemeDB.fallback_font, Vector2(-60, 6), t[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Kermis.GEEL)
 	_boven.draw_set_transform(Vector2.ZERO)
+	_teken_spookhuis()
 	_teken_show()
 	for t in Kermis.TAFELS:                        # parasols
 		_vlak(_boven, Rect2(t - Vector2(1.2, 1.2), Vector2(2.4, 2.4)), Kermis.ROOD)
 		_vlak(_boven, Rect2(t - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Kermis.GEEL)
 	_vlak(_boven, Rect2(-5.7, Kermis.POORT - 0.5, 11.4, 1.0), Color(0.55, 0.1, 0.3))
 	_boven.draw_string(ThemeDB.fallback_font, Vector2(-57, Kermis.POORT * PX + 5), "KERMIS", HORIZONTAL_ALIGNMENT_CENTER, 114, 13, Kermis.GEEL)
+
+
+func _teken_spookhuis() -> void:
+	var r := Kermis.SPOOK
+	_vlak(_boven, r, Color(0.3, 0.17, 0.38))
+	for i in 4:
+		_vlak(_boven, r.grow_individual(-i * 0.5, -i * 1.0, -i * 0.5, -i * 1.0), Color(0.16, 0.11, 0.22).lightened(i * 0.05))
+	for y: float in [r.position.y + 0.9, r.end.y - 0.9]:
+		_vlak(_boven, Rect2(r.position.x - 0.4, y - 1.1, 2.2, 2.2), Color(0.24, 0.13, 0.32))
+	for y: float in [Kermis.SPOOK_IN.y, Kermis.SPOOK_UIT.y]:
+		_vlak(_boven, Rect2(r.position.x - 0.3, y - 1.1, 0.5, 2.2), Color.BLACK)
+	_vlak(_boven, Rect2(r.position.x - 2.2, Kermis.SPOOK_IN.y - 0.6, 1.8, 1.2), Color(0.45, 0.15, 0.6))
+	var c := r.get_center() * PX
+	_boven.draw_string_outline(ThemeDB.fallback_font, c + Vector2(-60, 24), "SPOOKHUIS", HORIZONTAL_ALIGNMENT_CENTER, 130, 18, 5, Color(0.1, 0.02, 0.15))
+	_boven.draw_string(ThemeDB.fallback_font, c + Vector2(-60, 24), "SPOOKHUIS", HORIZONTAL_ALIGNMENT_CENTER, 130, 18, Color(0.6, 1.0, 0.4))
+	var q := c + Vector2(4, -10 + sin(Time.get_ticks_msec() * 0.0013) * 4.0)
+	_boven.draw_circle(q, 10.0, Color(0.93, 0.95, 1.0))
+	for x: float in [-3.5, 3.5]:
+		_boven.draw_circle(q + Vector2(x, 2), 2.0, Color.BLACK)
 
 
 ## De Show Time van bovenaf: de schijf schuift heen en weer, wordt groter als hij hoog is en plat als hij schuin hangt.
