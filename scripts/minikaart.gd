@@ -106,6 +106,8 @@ func _teken() -> void:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
 		if spel.gezond.ziekenhuis_pos.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(spel.gezond.ziekenhuis_pos, true), "Z", Color(0.8, 0.1, 0.15))
+		if Dierentuin.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(Dierentuin.MIDDEN, true), "O", Dierentuin.LETTER)
 		if Kermis.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Kermis.MIDDEN, true), "R", Kermis.LETTER)
 		if Kazerne.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

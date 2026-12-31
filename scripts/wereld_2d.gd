@@ -34,6 +34,7 @@ func start(s: Spel) -> void:
 	var shitea := Shitea2D.new()
 	shitea.spel = spel
 	add_child(shitea)
+	add_child(Dierentuin2D.new())
 	var kermis := Kermis2D.new()
 	kermis.spel = spel
 	add_child(kermis)

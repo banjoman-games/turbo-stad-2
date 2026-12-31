@@ -7,7 +7,7 @@ extends Node3D
 ## UV2.y = kleurnummer (0 = de kleur van het dier zelf, anders PALET).
 
 const PALET: Array[Color] = [Color.WHITE, Color(0.1, 0.1, 0.11), Color(0.95, 0.94, 0.9), Color(0.95, 0.6, 0.12), Color(0.95, 0.68, 0.66),
-	Color(0.16, 0.42, 0.25), Color(0.32, 0.22, 0.14), Color(0.35, 0.37, 0.42)]
+	Color(0.16, 0.42, 0.25), Color(0.32, 0.22, 0.14), Color(0.35, 0.37, 0.42), Color(0.5, 0.26, 0.1)]
 const ZWART := 1
 const WIT := 2
 const ORANJE := 3
@@ -15,11 +15,12 @@ const ROZE := 4
 const GROEN := 5
 const BRUIN := 6
 const GRIJS := 7
+const MANEN := 8
 const MAX := 24
-const HOOG := [0.75, 0.48, 0.3, 0.4, 0.5, 1.5, 1.0, 1.7, 0.83, 2.2]      ## per Dieren.Soort, van poot tot rug (m)
+const HOOG := [0.75, 0.48, 0.3, 0.4, 0.5, 1.5, 1.0, 1.7, 0.83, 2.2, 2.6, 2.7, 1.1, 0.9]      ## per Dieren.Soort, van poot tot rug (m)
 const SHADER := """
 shader_type spatial;
-uniform vec3 palet[8] : source_color;
+uniform vec3 palet[9] : source_color;
 
 void vertex() {
 	float hoek = sin(INSTANCE_CUSTOM.x) * INSTANCE_CUSTOM.y;
@@ -116,6 +117,10 @@ static func _pas(soort: int) -> float:
 	match soort:
 		Dieren.Soort.KOE, Dieren.Soort.HERT, Dieren.Soort.KAMEEL:
 			return 3.2
+		Dieren.Soort.OLIFANT, Dieren.Soort.GIRAF:
+			return 2.3
+		Dieren.Soort.LEEUW:
+			return 4.0
 		Dieren.Soort.DUIF, Dieren.Soort.PINGUIN:
 			return 11.0
 	return 6.0
@@ -140,7 +145,7 @@ func _werk_ballonnen_bij() -> void:
 			_ballonnen[d] = l
 		_ballonnen[d].text = d.roep
 		_ballonnen[d].modulate = Color(1.0, 0.35, 0.45) if d.roep == "♥" else Color.WHITE
-		_ballonnen[d].position = Vector3(d.pos.x, d.hoogte + (2.6 if d.soort == Dieren.Soort.KAMEEL else 1.9 if d.soort in [Dieren.Soort.KOE, Dieren.Soort.HERT] else 1.2), d.pos.y)
+		_ballonnen[d].position = Vector3(d.pos.x, d.hoogte + (4.9 if d.soort == Dieren.Soort.GIRAF else 3.2 * d.maat if d.soort == Dieren.Soort.OLIFANT else 2.6 if d.soort == Dieren.Soort.KAMEEL else 1.9 if d.soort in [Dieren.Soort.KOE, Dieren.Soort.HERT] else 1.2), d.pos.y)
 
 
 # ---------------------------------------------------------------- modellen (neus naar +x)
@@ -240,6 +245,59 @@ func _model(nr: int) -> Mesh:
 				_blok(st, Vector3(0.07, 0.1, 0.06), Vector3(1.14, 2.36, z * 0.1), 0)
 				_blok(st, Vector3(0.06, 0.06, 0.02), Vector3(1.4, 2.23, z * 0.14), ZWART)
 			_blok(st, Vector3(0.05, 0.6, 0.05), Vector3(-0.83, 1.2, 0), BRUIN, 1.0, Vector2(-0.83, 1.5))
+		Dieren.Soort.OLIFANT:
+			_poten(st, 0.85, 0.45, 1.25, 0.48, 0)
+			_blok(st, Vector3(2.5, 1.45, 1.5), Vector3(0, 1.85, 0), 0)
+			_blok(st, Vector3(1.9, 0.25, 1.15), Vector3(-0.05, 2.65, 0), 0)
+			_blok(st, Vector3(1.05, 1.1, 1.0), Vector3(1.6, 2.25, 0), 0)
+			_blok(st, Vector3(0.36, 1.0, 0.36), Vector3(2.2, 1.7, 0), 0, 0.6, Vector2(2.2, 2.2))        # slurf, die zwaait mee
+			_blok(st, Vector3(0.28, 0.8, 0.28), Vector3(2.3, 0.85, 0), 0, 0.6, Vector2(2.2, 2.2))
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.14, 1.15, 0.85), Vector3(1.35, 2.2, z * 0.85), GRIJS)
+				_blok(st, Vector3(0.6, 0.12, 0.12), Vector3(2.3, 1.72, z * 0.33), WIT)
+				_blok(st, Vector3(0.04, 0.12, 0.1), Vector3(2.13, 2.45, z * 0.36), ZWART)
+			_blok(st, Vector3(0.07, 0.9, 0.07), Vector3(-1.28, 1.75, 0), GRIJS, 1.0, Vector2(-1.28, 2.2))
+		Dieren.Soort.GIRAF:
+			_poten(st, 0.62, 0.25, 1.7, 0.18, 0)
+			_blok(st, Vector3(1.6, 0.75, 0.7), Vector3(0, 2.05, 0), 0)
+			_blok(st, Vector3(0.38, 2.1, 0.34), Vector3(0.85, 3.2, 0), 0)
+			_blok(st, Vector3(0.7, 0.36, 0.36), Vector3(1.1, 4.35, 0), 0)
+			_blok(st, Vector3(0.14, 0.24, 0.34), Vector3(1.48, 4.28, 0), WIT)
+			_blok(st, Vector3(0.1, 1.9, 0.12), Vector3(0.63, 3.3, 0), MANEN)
+			for z: float in [-1.0, 1.0]:                                                               # vlekken, hoorntjes, ogen
+				for q: Array in [[-0.5, 2.15, 0.36], [-0.05, 1.95, 0.42], [0.42, 2.18, 0.36], [-0.3, 1.8, 0.22]]:
+					_blok(st, Vector3(q[2], q[2] * 0.8, 0.03), Vector3(q[0], q[1], z * 0.35), MANEN)
+				for i in 4:
+					_blok(st, Vector3(0.24, 0.26, 0.03), Vector3(0.82 + (i % 2) * 0.08, 2.65 + i * 0.44, z * 0.17), MANEN)
+				_blok(st, Vector3(0.06, 0.26, 0.06), Vector3(0.95, 4.65, z * 0.1), MANEN)
+				_blok(st, Vector3(0.12, 0.1, 0.2), Vector3(0.88, 4.48, z * 0.25), 0)
+				_blok(st, Vector3(0.08, 0.08, 0.02), Vector3(1.22, 4.43, z * 0.185), ZWART)
+			_blok(st, Vector3(0.06, 0.8, 0.06), Vector3(-0.83, 1.95, 0), MANEN, 1.0, Vector2(-0.83, 2.35))
+		Dieren.Soort.LEEUW:
+			_poten(st, 0.48, 0.2, 0.55, 0.17, 0)
+			_blok(st, Vector3(1.35, 0.5, 0.5), Vector3(0, 0.8, 0), 0)
+			_blok(st, Vector3(0.42, 0.92, 0.9), Vector3(0.68, 1.05, 0), MANEN)
+			_blok(st, Vector3(0.3, 0.7, 0.68), Vector3(0.86, 1.06, 0), MANEN)
+			_blok(st, Vector3(0.36, 0.42, 0.42), Vector3(1.02, 1.08, 0), 0)
+			_blok(st, Vector3(0.2, 0.2, 0.26), Vector3(1.26, 0.98, 0), WIT)
+			_blok(st, Vector3(0.04, 0.08, 0.13), Vector3(1.37, 1.05, 0), ZWART)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.1, 0.16, 0.16), Vector3(0.95, 1.42, z * 0.24), 0)
+				_blok(st, Vector3(0.03, 0.07, 0.07), Vector3(1.205, 1.18, z * 0.12), ZWART)
+			_blok(st, Vector3(0.07, 0.6, 0.07), Vector3(-0.7, 0.65, 0), 0, 1.0, Vector2(-0.7, 0.95))
+			_blok(st, Vector3(0.14, 0.2, 0.14), Vector3(-0.7, 0.32, 0), MANEN, 1.0, Vector2(-0.7, 0.95))
+		Dieren.Soort.AAP:
+			for z: float in [-1.0, 1.0]:                                                               # korte benen, lange armen
+				_blok(st, Vector3(0.13, 0.34, 0.12), Vector3(-0.16, 0.17, z * 0.13), 0, z, Vector2(-0.16, 0.34))
+				_blok(st, Vector3(0.11, 0.6, 0.1), Vector3(0.18, 0.3, z * 0.2), 0, -z, Vector2(0.18, 0.6))
+			_blok(st, Vector3(0.5, 0.34, 0.34), Vector3(0, 0.52, 0), 0, 0.0)
+			_blok(st, Vector3(0.3, 0.32, 0.32), Vector3(0.28, 0.82, 0), 0)
+			_blok(st, Vector3(0.05, 0.22, 0.26), Vector3(0.44, 0.79, 0), ROZE)
+			_blok(st, Vector3(0.08, 0.1, 0.18), Vector3(0.48, 0.73, 0), ROZE)
+			for z: float in [-1.0, 1.0]:
+				_blok(st, Vector3(0.06, 0.13, 0.09), Vector3(0.28, 0.85, z * 0.2), ROZE)
+				_blok(st, Vector3(0.02, 0.05, 0.05), Vector3(0.47, 0.85, z * 0.06), ZWART)
+			_blok(st, Vector3(0.06, 0.55, 0.06), Vector3(-0.3, 0.75, 0), 0, 0.8, Vector2(-0.28, 0.5))
 	return st.commit()
 
 

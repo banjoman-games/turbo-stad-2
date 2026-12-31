@@ -8,7 +8,7 @@ extends RefCounted
 signal geaaid(d: Dier)
 signal omgereden(d: Dier)
 
-enum Soort {HOND, KAT, DUIF, EEND, MEEUW, KOE, SCHAAP, HERT, PINGUIN, KAMEEL}
+enum Soort {HOND, KAT, DUIF, EEND, MEEUW, KOE, SCHAAP, HERT, PINGUIN, KAMEEL, OLIFANT, GIRAF, LEEUW, AAP}
 enum Staat {RUST, LOOP, VLUCHT, VLIEG, VOLG, ROL}
 
 ## loop/ren = snelheid (m/s), bang = zo dichtbij mag een poppetje komen (0 = niet bang), groep = zoveel bij elkaar,
@@ -34,6 +34,15 @@ const GEGEVENS := {
 		"kleuren": [Color(0.13, 0.14, 0.18)]},
 	Soort.KAMEEL: {"naam": "kameel", "loop": 1.0, "ren": 6.0, "bang": 0.0, "groep": 2, "zwaar": 0.7, "geluid": "kameel", "roep": ["Bruuuh!", "Ptoe!"], "aai": "Bah, hij spuugt!",
 		"kleuren": [Color(0.8, 0.62, 0.38), Color(0.72, 0.53, 0.31)]},
+	# Alleen in de dierentuin (Verblijven, Dierendienst):
+	Soort.OLIFANT: {"naam": "olifant", "loop": 0.8, "ren": 5.5, "bang": 0.0, "groep": 1, "zwaar": 0.9, "geluid": "tetter", "roep": ["Tetteretet!", "Toeoeoet!"], "aai": "De olifant kriebelt terug. Met zijn neus",
+		"kleuren": [Color(0.56, 0.56, 0.6), Color(0.5, 0.49, 0.52)]},
+	Soort.GIRAF: {"naam": "giraf", "loop": 0.9, "ren": 6.0, "bang": 0.0, "groep": 1, "zwaar": 0.8, "geluid": "", "roep": ["...", "Smak smak"], "aai": "Je kunt net bij zijn knie",
+		"kleuren": [Color(0.94, 0.76, 0.36), Color(0.9, 0.7, 0.32)]},
+	Soort.LEEUW: {"naam": "leeuw", "loop": 0.9, "ren": 6.0, "bang": 0.0, "groep": 1, "zwaar": 0.6, "geluid": "brul", "roep": ["ROAAAR!", "Grrrr...", "Gaaaap"], "aai": "Hij spint! Heel, heel hard",
+		"kleuren": [Color(0.85, 0.64, 0.32), Color(0.8, 0.58, 0.28)]},
+	Soort.AAP: {"naam": "aap", "loop": 1.4, "ren": 6.0, "bang": 0.0, "groep": 1, "zwaar": 0.1, "geluid": "oehoe", "roep": ["Oe oe aa aa!", "Oehoe!", "Banaan?"], "aai": "De aap aait jou ook. En pikt je horloge. En geeft het terug",
+		"kleuren": [Color(0.42, 0.27, 0.16), Color(0.32, 0.2, 0.13)]},
 }
 const CONTROLE := 8                 ## botsen en grondhoogte: elke 8e tik, om de beurt
 const VOLG_TIJD := 40.0             ## zo lang loopt een geaaide hond met je mee (s)
@@ -65,7 +74,9 @@ class Dier:
 	var worp := Vector2.ZERO        ## zo vliegt hij weg na een aanrijding (m/s)
 	var blijft := 0.0               ## > 0: verstijfd van schrik, hij springt niet meer weg
 	var vriend := 0.0               ## zo lang liep hij nog met je mee
-	var blok := false               ## staat stil waar Treindienst hem neerzet
+	var blok := false               ## Treindienst of Dierendienst zet hem neer en beweegt hem
+	var hok := -1                   ## nummer van zijn verblijf in de dierentuin (-1 = vrij)
+	var haast := 0.0                ## > 0: hij krijgt eten en loopt wat sneller
 	var vast := false               ## hoort bij een missie: verdwijnt niet als je ver weg bent
 
 	func in_lucht() -> bool:
@@ -200,7 +211,7 @@ func _tik_een(d: Dier, dt: float, controle: bool) -> void:
 		d.roep_tijd -= dt
 		if d.roep_tijd <= 0.0:
 			d.roep = ""
-	if d.blok:
+	if d.blok and d.staat != Staat.ROL:
 		return
 	if d.staat == Staat.VLIEG:
 		_vlieg(d, dt)
@@ -234,7 +245,8 @@ func _tik_een(d: Dier, dt: float, controle: bool) -> void:
 	var wens := 0.0
 	match d.staat:
 		Staat.LOOP:
-			wens = g.loop
+			wens = g.loop * (1.6 if d.haast > 0.0 else 1.0)
+			d.haast -= dt
 		Staat.VLUCHT:
 			wens = g.ren
 		Staat.VOLG:
@@ -261,6 +273,16 @@ func _tik_een(d: Dier, dt: float, controle: bool) -> void:
 
 ## Niet door muren of bomen, eenden op het water en de rest op het land. Op de weg lopen ze liever niet.
 func _controleer(d: Dier) -> void:
+	if d.hok >= 0:                                 # in de dierentuin: tussen de hekken
+		var binnen := Dierentuin.klem(d.pos, d.hok)
+		if binnen != d.pos:
+			d.pos = binnen
+			d.doel = (Dierentuin.klem(d.thuis, d.hok) - d.pos).angle() + _rng.randf_range(-0.6, 0.6)
+		var stoot := _spel.gebouwen.botsing(d.pos, 0.6, Dierentuin.VLOER)
+		if stoot != Vector2.ZERO:
+			d.pos += stoot
+			d.doel = stoot.angle() + _rng.randf_range(-1.2, 1.2)
+		return
 	var h := _spel.terrein.hoogte(d.pos)
 	var terug := Vector2.from_angle(d.hoek) * d.snelheid * CONTROLE / 60.0 * 1.2
 	var fout := h > -0.25 if d.soort == Soort.EEND else h < 0.3
@@ -437,7 +459,7 @@ func aaibaar() -> Dier:
 	var beste_d := AAI_AFSTAND
 	for d in lijst:
 		var ver := d.pos.distance_to(_spel.speler.pos)
-		if ver < beste_d and GEGEVENS[d.soort].has("aai") and d.staat != Staat.VLUCHT and d.staat != Staat.ROL and absf(d.hoogte - _spel.speler.hoogte) < 1.0:
+		if ver < beste_d and not d.blok and GEGEVENS[d.soort].has("aai") and d.staat != Staat.VLUCHT and d.staat != Staat.ROL and absf(d.hoogte - _spel.speler.hoogte) < 1.0:
 			beste = d
 			beste_d = ver
 	return beste

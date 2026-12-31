@@ -284,6 +284,7 @@ func scores() -> Array:
 		["Shitea", spel.bezorgdienst.record, "meubel in één dienst", "meubels in één dienst", "Jan Doos (J op de kaart)"],
 		["Bus", spel.busdienst.record, "halte in één dienst", "haltes in één dienst", "Buschauffeur Bertus (1 op de kaart)"],
 		["Trein", spel.treindienst.record, "station in één dienst", "stations in één dienst", "Machinist Truus (N op de kaart)"],
+		["Dierentuin", spel.dierendienst.record, "dier in één dienst", "dieren in één dienst", "Oppasser Zoë (O op de kaart)"],
 		["Schiettent", spel.attracties.schiet_record, "eend in één beurt", "eenden in één beurt", "de kermis (R op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]

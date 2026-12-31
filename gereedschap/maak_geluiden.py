@@ -183,6 +183,16 @@ def dieren():
     bewaar("toet", np.tanh(roep([240, 330, 300], [800, 1200, 900], 0.4, 0.15) * 1.5), 0.5)
     t = tijd(1.1)
     bewaar("kameel", roep([95, 130, 120, 80], [350, 600, 500, 300], 1.1, 0.25) * (1 + 0.5 * np.sin(2 * np.pi * 16 * t)), 0.55)
+    dierentuin()
+
+
+def dierentuin():
+    bewaar("tetter", np.tanh(roep([420, 640, 720, 690, 520], [900, 1700, 2000, 1800, 1200], 0.9, 0.2) * 2.2), 0.5)
+    t = tijd(1.3)
+    bewaar("brul", np.tanh(roep([85, 120, 110, 75], [280, 620, 480, 260], 1.3, 0.45) * (1 + 0.6 * np.sin(2 * np.pi * 27 * t)) * 2), 0.6)
+    oe = roep([310, 420, 380], [500, 700, 600], 0.17, 0.1)
+    aa = roep([620, 820, 700], [1100, 1500, 1300], 0.15, 0.15)
+    bewaar("oehoe", achter_elkaar(oe, oe * 1.1, aa, aa * 0.9), 0.45)
 
 
 # ---------------------------------------------------------------- muziek
@@ -468,7 +478,7 @@ def kermis():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

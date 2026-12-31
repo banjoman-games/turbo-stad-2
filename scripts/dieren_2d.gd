@@ -118,3 +118,34 @@ func _teken_dier(op: Node2D, d: Dieren.Dier, p: Vector2) -> void:
 				op.draw_circle(Vector2(x, 0), 1.2, BRUIN)
 			op.draw_rect(Rect2(8, -1.1, 4, 2.2), k)
 			op.draw_rect(Rect2(11, -1.4, 5, 2.8), k.lightened(0.08))
+		Dieren.Soort.OLIFANT:
+			op.draw_line(Vector2(-12, 0), Vector2(-17, zwaai * 2.0), k.darkened(0.3), 1.2)
+			op.draw_rect(Rect2(-12.5, -7.5, 25, 15), k)
+			op.draw_rect(Rect2(-9.5, -5.5, 19, 11), k.lightened(0.06))
+			for y: float in [-1.0, 1.0]:
+				op.draw_colored_polygon(PackedVector2Array([Vector2(12, y * 4), Vector2(15.5, y * 5), Vector2(12.5, y * 12.5), Vector2(10, y * 11)]), k.darkened(0.2))
+				op.draw_rect(Rect2(20, y * 3.3 - 0.6, 6, 1.2), WIT)
+			op.draw_rect(Rect2(11, -5, 10.5, 10), k)
+			op.draw_line(Vector2(21, 0), Vector2(27, zwaai), k.darkened(0.08), 3.4)
+		Dieren.Soort.GIRAF:
+			op.draw_rect(Rect2(-8, -3.5, 16, 7), k)
+			for q: Vector2 in [Vector2(-5, -1.5), Vector2(-1, 1.6), Vector2(2.5, -1.4), Vector2(5.5, 1.2), Vector2(-5.5, 2.2)]:
+				op.draw_rect(Rect2(q - Vector2(1.4, 1.1), Vector2(2.8, 2.2)), Color(0.5, 0.26, 0.1))
+			op.draw_rect(Rect2(6.5, -2.2, 5, 4.4), k.lightened(0.05))
+			op.draw_rect(Rect2(8.5, -2.6, 9, 5.2), k.lightened(0.12))
+			for y: float in [-1.2, 1.2]:
+				op.draw_circle(Vector2(10, y), 0.9, Color(0.5, 0.26, 0.1))
+		Dieren.Soort.LEEUW:
+			op.draw_line(Vector2(-6.5, 0), Vector2(-12, zwaai * 2.0), k, 1.0)
+			op.draw_circle(Vector2(-12, zwaai * 2.0), 1.2, Color(0.5, 0.26, 0.1))
+			op.draw_rect(Rect2(-7, -2.6, 13.5, 5.2), k)
+			op.draw_circle(Vector2(8, 0), 5.0, Color(0.5, 0.26, 0.1))
+			op.draw_rect(Rect2(7.5, -2.1, 4.8, 4.2), k)
+			op.draw_rect(Rect2(12, -1.3, 1.8, 2.6), WIT)
+		Dieren.Soort.AAP:
+			op.draw_polyline(PackedVector2Array([Vector2(-2.6, 0), Vector2(-5, zwaai), Vector2(-6, 2.5)]), k, 0.9)
+			for y: float in [-1.0, 1.0]:
+				op.draw_line(Vector2(1.5, y * 1.8), Vector2(4.2 + zwaai * y, y * 2.6), k, 1.2)
+			op.draw_rect(Rect2(-3, -1.8, 5.5, 3.6), k)
+			op.draw_circle(Vector2(2.8, 0), 2.0, k.lightened(0.05))
+			op.draw_rect(Rect2(3.6, -1.2, 1.3, 2.4), Color(0.95, 0.68, 0.66))

@@ -74,6 +74,8 @@ var taxidienst: Taxidienst
 var bezorgdienst: Bezorgdienst
 var busdienst: Busdienst
 var treindienst: Treindienst
+var verblijven: Verblijven          ## de dieren in de dierentuin
+var dierendienst: Dierendienst
 var attracties: Attracties          ## de kermis
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
@@ -161,6 +163,8 @@ func _init() -> void:
 	attracties = Attracties.new(self)
 	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 	treindienst = Treindienst.new(self)
+	verblijven = Verblijven.new(self)
+	dierendienst = Dierendienst.new(self)
 
 
 func _ready() -> void:
@@ -329,6 +333,8 @@ func _physics_process(dt: float) -> void:
 		speler.hoogte = meerit.hoogte
 		speler.hoek = meerit.hoek
 	attracties.tik(dt)
+	verblijven.tik(dt)
+	dierendienst.tik(dt)
 	if gepakt_tijd <= 0.0 and not arrest.bezig():
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
@@ -625,6 +631,7 @@ func bewaar() -> Dictionary:
 		"bezorg_record": bezorgdienst.record,
 		"bus_record": busdienst.record,
 		"trein_record": treindienst.record,
+		"dier_record": dierendienst.record,
 		"kermis": attracties.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
@@ -709,6 +716,7 @@ func begin(d: Dictionary) -> void:
 	bezorgdienst.record = int(d.get("bezorg_record", 0))
 	busdienst.record = int(d.get("bus_record", 0))
 	treindienst.record = int(d.get("trein_record", 0))
+	dierendienst.record = int(d.get("dier_record", 0))
 	attracties.begin(d.get("kermis", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
@@ -912,7 +920,7 @@ func wissel_in_uit() -> void:
 			if politiedienst.bezig():
 				missies.stop()
 			binnen.ga_bureau()
-	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast() or busdienst.baas.naast() or treindienst.baas.naast():
+	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast() or busdienst.baas.naast() or treindienst.baas.naast() or dierendienst.baas.naast():
 		if politie.sterren() > 0:
 			melding.emit("\"Raak eerst die agenten maar kwijt!\"")
 		elif taxidienst.baas.naast():
@@ -925,6 +933,8 @@ func wissel_in_uit() -> void:
 			busdienst.begin()
 		elif treindienst.baas.naast():
 			treindienst.begin()
+		elif dierendienst.baas.naast():
+			dierendienst.begin()
 		else:
 			vuilnisdienst.begin()
 	elif te_voet:
@@ -932,6 +942,8 @@ func wissel_in_uit() -> void:
 		var dier := dieren.aaibaar()
 		if a:
 			_stap_in(a)
+		elif verblijven.doe():
+			pass
 		elif dier:
 			dieren.aai(dier)
 		elif speler.zwemt:

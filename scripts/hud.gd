@@ -233,6 +233,8 @@ func _process(dt: float) -> void:
 			tekst = spel.hulp.dienst.hint()
 		elif spel.bezorgdienst.hint() != "":
 			tekst = spel.bezorgdienst.hint()
+		elif spel.dierendienst.hint() != "":
+			tekst = spel.dierendienst.hint()
 		elif spel.attracties.hint() != "":
 			tekst = spel.attracties.hint()
 		elif spel.trein and spel.treindienst.bezig():
@@ -270,6 +272,10 @@ func _process(dt: float) -> void:
 			tekst = "E = busdienst rijden (lijn 1)"
 		elif spel.treindienst.baas.naast():
 			tekst = "E = treindienst rijden"
+		elif spel.dierendienst.baas.naast():
+			tekst = "E = ontsnapte dieren vangen"
+		elif not a and spel.verblijven.hint() != "":
+			tekst = spel.verblijven.hint()
 		elif a:
 			tekst = ("E = opstappen" if a.tweewieler else "E = instappen") if a.van_speler else "E = %s stelen" % a.naam()
 		elif spel.gebouwen.klimbaar(spel.speler.pos + spel.speler.vooruit() * 1.2, spel.speler.hoogte):

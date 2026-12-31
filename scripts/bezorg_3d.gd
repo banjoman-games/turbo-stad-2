@@ -47,7 +47,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var s := spel.speler
-	_doos.visible = s.draagt > 0 and spel.te_voet
+	_doos.visible = spel.bezorgdienst.draagt() > 0 and spel.te_voet
 	if _doos.visible:
 		var p := s.pos + s.vooruit() * 0.52
 		_doos.position = Vector3(p.x, s.hoogte + 0.85 * s.vorm.y + 0.02 * sin(s.stap * 4.0), p.y)

@@ -31,7 +31,7 @@ func _draw() -> void:
 		var n := ceili(delen.size() * float(w[4]))
 		_teken(delen.slice(0, n) if n > 0 else Bezorg3D.doos(), w[1], w[2])
 	var s := spel.speler
-	if s.draagt > 0 and spel.te_voet:
+	if spel.bezorgdienst.draagt() > 0 and spel.te_voet:
 		_teken(Bezorg3D.doos(), s.pos + s.vooruit() * 0.52, s.hoek)
 
 
