@@ -117,13 +117,20 @@ func _teken_boven() -> void:
 	var k := spel.kamperen
 	_vlak(_boven, Rect2(-3.0, 11.9, 6.0, 0.5), Camping.HOUT.lightened(0.12))
 	_tekst(_boven, Vector2(0, 14.6), "CAMPING", 14, Color(1.0, 0.9, 0.55))
-	if k.fase == Kamperen.Fase.MONSTER:            # Minnie van boven: een kop met ogen en bulten
-		var op := smoothstep(0.0, 1.8, k.tijd)
-		var m := (Camping.VISPLEK + Vector2(0, -5.2 + smoothstep(2.6, 3.4, k.tijd) * 1.8)) * PX
+	if k.fase == Kamperen.Fase.MONSTER:            # het Monster van Vlog Ness van boven: bulten, petje en selfiestick
+		var op := smoothstep(0.0, 1.6, k.tijd) * (1.0 - smoothstep(Kamperen.VLOG_TIJD - 0.9, Kamperen.VLOG_TIJD, k.tijd))
+		var om := smoothstep(Kamperen.OMDRAAI - 0.6, Kamperen.OMDRAAI + 0.2, k.tijd)
 		var groen := Color(0.25, 0.6, 0.42, op)
+		_boven.draw_set_transform((Camping.VISPLEK + Vector2(0, -7.5)) * PX, PI * (1.0 - om))      # +y = zijn neus
 		for i in 3:
-			_boven.draw_circle(m - Vector2(0, 14.0 + i * 20.0), 9.0 - i * 1.5, groen.darkened(0.1 + i * 0.05))
-		_boven.draw_rect(Rect2(m - Vector2(7, 10), Vector2(14, 21)), groen)
+			_boven.draw_circle(Vector2(0, -14.0 - i * 13.0), 9.0 - i * 1.5, groen.darkened(0.1 + i * 0.05))
+		_boven.draw_line(Vector2(-6, 0), Vector2(-20, 20), Color(0.15, 0.15, 0.17, op), 1.5)
+		_boven.draw_rect(Rect2(-29, 19, 18, 4), Color(0.08, 0.08, 0.1, op))
+		_boven.draw_rect(Rect2(-28, 18, 16, 2), Color(0.45, 0.75, 0.95, op))
+		_boven.draw_rect(Rect2(-7, -10, 14, 21), groen)
+		_boven.draw_rect(Rect2(-7, -11, 14, 12), Color(0.85, 0.15, 0.2, op))
+		_boven.draw_rect(Rect2(-5, -17, 10, 6), Color(0.7, 0.1, 0.15, op))
 		for x: float in [-4.0, 4.0]:
-			_boven.draw_circle(m + Vector2(x, 2), 2.6, Color(1, 1, 1, op))
-			_boven.draw_circle(m + Vector2(x, 3), 1.2, Color(0, 0, 0, op))
+			_boven.draw_circle(Vector2(x, 4), 2.6, Color(1, 1, 1, op))
+			_boven.draw_circle(Vector2(x, 5), 1.2, Color(0, 0, 0, op))
+		_boven.draw_set_transform(Vector2.ZERO)

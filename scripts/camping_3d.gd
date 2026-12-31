@@ -1,7 +1,7 @@
 class_name Camping3D
 extends Node3D
 ## De camping in 3D. Alles wat stilstaat is één mesh; los zijn het vuur, jouw tent, de hengel met dobber, de
-## marshmallow, de vangst en Minnie. De mensen tekent Voetgangers3D.
+## marshmallow, de vangst en het Monster van Vlog Ness. De mensen tekent Voetgangers3D.
 
 const ZIE := 330.0
 const DRAAI := [0.0, 0.0, PI]                         ## de ingang van je tent, per plek
@@ -19,7 +19,7 @@ var _marsh: MeshInstance3D
 var _marsh_verf := StandardMaterial3D.new()
 var _vangst := {}                                      ## vorm -> MeshInstance3D
 var _vangst_verf := StandardMaterial3D.new()
-var _minnie: Node3D
+var _monster: Node3D
 
 
 func start(s: Spel) -> void:
@@ -244,7 +244,7 @@ func _losse_delen() -> void:
 		n.visible = false
 		add_child(n)
 		_vangst[naam] = n
-	_minnie = Node3D.new()
+	_monster = Node3D.new()
 	var groen := Color(0.25, 0.6, 0.42)
 	var l := []
 	for i in 7:                                    # een lange nek, een vriendelijke kop en twee bulten
@@ -254,10 +254,21 @@ func _losse_delen() -> void:
 	for x: float in [-0.12, 0.72]:
 		l.append([Vector3(x, 6.4, 0.6), Vector3(0.42, 0.5, 0.42), Color.WHITE])
 		l.append([Vector3(x, 6.42, 0.83), Vector3(0.18, 0.24, 0.06), Color(0.05, 0.05, 0.08)])
-	l.append([Vector3(0.3, 6.35, -0.2), Vector3(0.9, 0.16, 0.5), Color(0.95, 0.35, 0.6)])      # met een strik
-	_minnie.add_child(_mesh(l))
-	_minnie.visible = false
-	add_child(_minnie)
+	# Een petje achterstevoren, en een vin met een selfiestick. Op het scherm zie je hem zelf, met jou achter zich.
+	l.append_array([[Vector3(0.3, 6.84, 0.1), Vector3(1.4, 0.45, 1.5), Color(0.85, 0.15, 0.2)], [Vector3(0.3, 6.68, -0.95), Vector3(1.0, 0.1, 0.8), Color(0.85, 0.15, 0.2)],
+		[Vector3(-1.0, 3.5, 0.6), Vector3(1.5, 0.45, 0.6), groen, Vector3(0, 0, -0.5)], [Vector3(-2.0, 4.75, 1.45), Vector3(0.12, 2.6, 0.12), Color(0.15, 0.15, 0.17), Vector3(0.6, 0, 0.25)],
+		[Vector3(-2.3, 6.3, 2.2), Vector3(2.5, 1.6, 0.14), Color(0.08, 0.08, 0.1)]])
+	_monster.add_child(_mesh(l))
+	l = []
+	l.append_array([[Vector3(-2.3, 6.3, 2.11), Vector3(2.3, 1.4, 0.06), Color(0.45, 0.75, 0.95)],
+		[Vector3(-2.3, 5.85, 2.07), Vector3(2.3, 0.5, 0.05), Color(0.2, 0.4, 0.75)],
+		[Vector3(-1.85, 6.1, 2.04), Vector3(0.55, 1.0, 0.05), groen], [Vector3(-1.85, 6.65, 2.04), Vector3(0.6, 0.18, 0.05), Color(0.85, 0.15, 0.2)],
+		[Vector3(-1.98, 6.42, 2.01), Vector3(0.13, 0.15, 0.05), Color.WHITE], [Vector3(-1.72, 6.42, 2.01), Vector3(0.13, 0.15, 0.05), Color.WHITE],
+		[Vector3(-2.85, 5.95, 2.03), Vector3(0.24, 0.32, 0.05), Color(0.98, 0.78, 0.15)], [Vector3(-2.85, 6.2, 2.03), Vector3(0.2, 0.2, 0.05), Color(0.95, 0.78, 0.65)],
+		[Vector3(-3.25, 6.85, 2.03), Vector3(0.16, 0.16, 0.05), Color(1.0, 0.1, 0.1)]])
+	_monster.add_child(_mesh(l, fel))              # het scherm geeft zelf licht
+	_monster.visible = false
+	add_child(_monster)
 
 
 func _label(tekst: String, plek: Vector3, groot: float, kleur: Color) -> Label3D:
@@ -344,11 +355,12 @@ func _process(_dt: float) -> void:
 		_marsh_verf.albedo_color = Color(1.0, 0.98, 0.94).lerp(Color(0.85, 0.55, 0.2), clampf(k.gaar, 0.0, 1.0)).lerp(Color(0.08, 0.06, 0.05), clampf((k.gaar - 1.0) * 3.5, 0.0, 1.0))
 		_marsh_verf.emission_enabled = k.brandt
 		_marsh_verf.emission = Color(1.0, 0.45, 0.1) * (1.0 + sin(nu * 20.0) * 0.3)
-	_minnie.visible = k.fase == Kamperen.Fase.MONSTER
-	if _minnie.visible:
-		var op := smoothstep(0.0, 1.8, k.tijd)
-		_minnie.position = _p(Camping.VISPLEK + Vector2(-0.6, -7.4 + smoothstep(2.6, 3.4, k.tijd) * 2.4), -Camping.VLOER - 0.7 - 7.0 * (1.0 - op))
-		_minnie.rotation = Vector3(smoothstep(2.6, 3.4, k.tijd) * 0.3, sin(nu * 1.5) * 0.12, 0)
+	_monster.visible = k.fase == Kamperen.Fase.MONSTER
+	if _monster.visible:
+		var op := smoothstep(0.0, 1.6, k.tijd) * (1.0 - smoothstep(Kamperen.VLOG_TIJD - 0.9, Kamperen.VLOG_TIJD, k.tijd))
+		_monster.position = _p(Camping.VISPLEK + Vector2(-0.4, -8.0), -Camping.VLOER - 3.0 - 7.5 * (1.0 - op) + sin(nu * 1.7) * 0.08)
+		var om := smoothstep(Kamperen.OMDRAAI - 0.6, Kamperen.OMDRAAI + 0.2, k.tijd)      # eerst zie je alleen zijn rug
+		_monster.rotation = Vector3(0, PI * (1.0 - om) + sin(nu * 1.5) * 0.1, 0)
 
 
 ## Het pad van de weg naar de poort volgt de grond.

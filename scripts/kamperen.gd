@@ -15,7 +15,7 @@ const GOUD_VAN := 0.72               ## vanaf hier is een marshmallow goudbruin.
 const GOUD_TOT := 1.05               ## ...en vanaf hier te donker
 const VLAM := 1.3
 const BAK_TIJD := 7.0
-const MONSTER_NA := 6                ## zoveel soorten moet je gevangen hebben voordat Minnie nieuwsgierig wordt
+const MONSTER_NA := 6                ## zoveel soorten moet je gevangen hebben voordat het Monster van Vlog Ness komt filmen
 
 ## naam, vorm (3D/2D), kleur, kg van-tot, zo vaak draaien, kans, prijs, wat je leest. Een id nooit veranderen (opslag).
 const VANGST := {
@@ -36,7 +36,12 @@ const VANGST := {
 	"kist": ["een SCHATKIST", "kist", Color(0.55, 0.35, 0.15), 18.0, 25.0, 12, 1.2, 2500, "Vol gouden munten! En een briefje: 'Van mij. Groetjes, de piraat'."]}
 const DROMEN := ["Je droomt dat je een marshmallow bent. Je wordt wakker zonder kussen.", "Je droomt over een vis die jou vangt. Hij gooit je terug. Te klein.", "Je hebt geslapen als een roos. Met prikkels: er lag een dennenappel in je slaapzak.",
 	"Vannacht snurkte er een beer. O nee. Dat was de buurman.", "Je wordt wakker met een mier op je neus. Hij heeft zijn hele familie bij zich."]
-const HARM := ["Welkom! De douche is koud, maar de soep ook.", "Harm Haring is de naam. Ja, zoals van een tent.", "Regen? Nee hoor. Dat is dauw. Heel veel dauw.", "Heb je Minnie al gezien? Ze is verlegen. En zo groot als een bus."]
+## Wat het monster in zijn vlog zegt: [na zoveel seconden, tekst]. Bij OMDRAAI kijkt hij achterom.
+const OMDRAAI := 8.4
+const VLOG_TIJD := 13.0
+const VLOG := [[1.6, "Yoooo jongens! Welkom terug bij Vlog Ness!"], [4.4, "Jongens, kijk eens wat ik heb gevonden: een hoopje mensen!"], [8.6, "WOW. Het beweegt! Lach eens naar de camera!"], [11.0, "Vergeet niet te liken. En nu... DUIKEN!"]]
+const VLOG_WEER := [[1.6, "Jongens, jullie vroegen erom: deel twee!"], [4.4, "Daar is het weer: dat hoopje mens met die hengel!"], [8.6, "Zwaai eens! Zo schattig. Mag ik het houden, mam?"], [11.0, "Mijn batterij is nat. Doeiii!"]]
+const HARM := ["Welkom! De douche is koud, maar de soep ook.", "Harm Haring is de naam. Ja, zoals van een tent.", "Regen? Nee hoor. Dat is dauw. Heel veel dauw.", "Heb je Vlog Ness al gezien? Hij is zo groot als een bus en hij filmt ALLES."]
 const GASTEN := ["En toen... was het toiletpapier OP! Boeoeoe!", "Mijn luchtbed praat. Het zegt steeds psssss.", "Wij gaan elk jaar. Elk jaar zeggen we: nooit meer.", "Mijn worstje is in het vuur gevallen. Vaarwel, worstje."]
 ## [plek, kijkrichting (eigen), shirt]
 const MENSEN := [[Camping.BAAS, -0.9, Color(0.15, 0.5, 0.28)], [Vector2(-3.9, -4.6), 0.1, Color(0.85, 0.3, 0.3)], [Vector2(2.9, -3.4), 3.0, Color(0.3, 0.45, 0.85)], [Vector2(11.4, -4.3), 1.6, Color(0.95, 0.6, 0.15)], [Vector2(11.4, 2.4), 2.8, Color(0.6, 0.4, 0.7)]]
@@ -46,7 +51,7 @@ var tijd := 0.0
 var tent := -1                       ## op welke plek jouw tent staat (-1 = nog niet), bewaard
 var slagen := 0                      ## zoveel haringen zitten erin, bewaard
 var gevangen := {}                   ## id -> zwaarste (kg), bewaard
-var monster := false                 ## Minnie al gezien, bewaard
+var monster := false                 ## het Monster van Vlog Ness al gezien, bewaard
 var gouden := 0                      ## zoveel goudbruine marshmallows, bewaard
 var gaar := 0.0                      ## marshmallow: 0 = wit, 1 = goudbruin, meer = zwart
 var brandt := false
@@ -60,7 +65,8 @@ var klop := 0.0                      ## > 0: de hamer slaat net
 var _wissel := 0.0
 var _beet_na := 5.0
 var _geslapen := false
-var _kusje := false
+var _zin := 0                        ## zoveel heeft het monster al gezegd
+var _klik := false
 var _laatst := Vector2.INF
 var _mensen: Array[Voetganger] = []
 var _praat := 3.0
@@ -344,8 +350,9 @@ func _kies_vis() -> String:
 
 
 func _aan_de_haak() -> void:
-	if gevangen.size() >= MONSTER_NA and _rng.randf() < (0.04 if monster else 0.25):
-		_kusje = false
+	if gevangen.size() >= MONSTER_NA and _rng.randf() < (0.06 if monster else 0.3):
+		_zin = 0
+		_klik = false
 		_zet(Fase.MONSTER)
 		_spel.geluid.emit("brul", _spel.speler.pos, 0.8)
 		_spel.melding.emit("Dit is een GROTE... een HELE grote...", true)
@@ -399,27 +406,32 @@ func _na_de_vangst() -> void:
 	_spel.verdien(roundi(v[7] * (clampf(kilo / v[4], 0.4, 1.0) if v[1] == "vis" else 1.0)), "Harm koopt %s" % v[0])
 
 
-## Het Monster van Minder. Ze is heel lief. En heel nat.
+## Het Monster van Vlog Ness. Hij komt boven met zijn rug naar je toe, want hij is aan het filmen. Jij staat erop.
 func _tik_monster() -> void:
-	if tijd > 3.2 and not _kusje:
-		_kusje = true
-		_spel.melding.emit("Minnie, het Monster van Minder, geeft je een kusje", true)
-		_spel.geluid.emit("beh", _spel.speler.pos, 0.7)
-	if tijd < 5.0:
+	var zinnen := VLOG if not monster else VLOG_WEER
+	while _zin < zinnen.size() and tijd > zinnen[_zin][0]:
+		_spel.melding.emit("Vlog Ness: \"%s\"" % zinnen[_zin][1], true)
+		_zin += 1
+	if tijd > OMDRAAI + 0.8 and not _klik:         # nog even samen op de foto
+		_klik = true
+		_spel.geluid.emit("klik", _spel.speler.pos, 1.0)
+	if tijd < VLOG_TIJD:
 		return
 	var eerst := not monster
 	monster = true
 	_stop()
 	var s := _spel.speler
-	s.pos = Camping.plek(Camping.VISPLEK + Vector2(3.6, -1.0))      # en dan lig je in het water
+	s.pos = Camping.plek(Camping.VISPLEK + Vector2(3.6, -1.0))      # hij duikt weg, en de golf neemt jou mee
 	s.in_lucht = true
 	s.hoogte = Camping.VLOER + 1.0
 	s.vz = 2.0
 	_spel.geluid.emit("plons", s.pos, 1.0)
-	_spel.melding.emit("PLONS! Dat was een natte kus")
+	_spel.melding.emit("PLONS! Wat een golf. Dat staat nu ook op internet")
 	if eerst:
-		_spel.missies.uitslag.emit("MINNIE!", "Je hebt het Monster van Minder gezien!", true)
-		_spel.verdien(5000, "van de krant, voor je verhaal")
+		_spel.missies.uitslag.emit("VLOG NESS!", "Je staat in de vlog van het Monster van Vlog Ness!", true)
+		_spel.verdien(5000, "want de vlog heeft een miljoen kijkers")
+	else:
+		_spel.verdien(250, "van de reclame in de vlog")
 
 
 # ---------------------------------------------------------------- marshmallows
