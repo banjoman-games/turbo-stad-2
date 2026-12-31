@@ -595,9 +595,29 @@ def wintersport():
     bewaar("slurp", ruis(0.9, 500, 2500)[:len(t)] * (0.5 + 0.5 * np.sin(2 * np.pi * (14 + 12 * t) * t)) * np.sin(np.pi * t / t[-1]), 0.5)
 
 
+def oudjaar():
+    t = tijd(0.9)                                  # fieeeuw
+    f = 700 + 1500 * t / t[-1]
+    bewaar("pijl", (np.sin(2 * np.pi * np.cumsum(f) / SR + 3 * np.sin(2 * np.pi * 17 * t)) * 0.5 + 0.8 * ruis(0.9, 1500, 6000)[:len(t)]) * np.sin(np.pi * np.minimum(1, t / t[-1])) ** 0.7, 0.4)
+    t = tijd(1.6)                                  # BOEM, met een echo tussen de flats
+    x = ruis(1.6, 60, 900)[:len(t)] * uitsterven(1.6, 9)[:len(t)] + 1.3 * np.sin(2 * np.pi * 58 * t) * uitsterven(1.6, 8)[:len(t)]
+    k = int(0.28 * SR); x[k:] += 0.35 * x[:-k]
+    bewaar("vuurwerk", np.tanh(x * 1.8), 0.85)
+    t = tijd(2.4)                                  # geknetter
+    x = ruis(2.4, 60, 900)[:len(t)] * uitsterven(2.4, 9)[:len(t)] * 1.2
+    for _ in range(90):
+        i = int((0.25 + 1.9 * rng.random() ** 1.2) * SR); n = int(0.012 * SR)
+        x[i:i + n] += rng.normal(0, 0.45, n) * np.exp(-np.arange(n) / (0.003 * SR)) * (1.2 - i / SR / 2.4)
+    bewaar("knetter", np.tanh(x * 1.5), 0.8)
+    t = tijd(3.0)                                  # de klok slaat twaalf uur
+    bewaar("bong", sum(np.sin(2 * np.pi * 196 * r * t) * a * np.exp(-t * d) for r, a, d in [(0.5, .5, .9), (1, 1, 1.3), (1.2, .5, 1.8), (1.5, .35, 2.2), (2, .5, 2.6), (2.76, .3, 4), (4.1, .2, 6)]), 0.7)
+    t = tijd(0.3)                                  # hap!
+    bewaar("hap", ruis(0.3, 500, 4500)[:len(t)] * (np.exp(-((t - 0.05) / 0.018) ** 2) + 0.7 * np.exp(-((t - 0.17) / 0.03) ** 2)) + 0.4 * np.sin(2 * np.pi * 130 * t) * uitsterven(0.3, 20)[:len(t)], 0.7)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

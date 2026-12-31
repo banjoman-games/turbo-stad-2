@@ -116,6 +116,8 @@ func _teken() -> void:
 			teken_letter(_tekens, _plek(Dierentuin.MIDDEN, true), "O", Dierentuin.LETTER)
 		if Camping.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Camping.MIDDEN, true), "Δ", Camping.LETTER)
+		if Knalplein.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(Knalplein.MIDDEN, true), "★", Knalplein.LETTER)
 		if Hondenshow.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Hondenshow.MIDDEN, true), "Y", Hondenshow.LETTER)
 		if Achtbaan.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

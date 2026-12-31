@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var oudjaar := Oudjaar3D.new()
+	oudjaar.name = "Oudjaar"
+	add_child(oudjaar)
+	oudjaar.start(spel)
 	var kamelen := Kamelen3D.new()
 	kamelen.name = "Kamelen"
 	add_child(kamelen)
@@ -232,6 +236,12 @@ func _pas_instellingen_toe() -> void:
 		4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}[Instellingen.schaduw_lagen]
 
 
+var _schijn := Color.WHITE              ## het gewone licht van de omgeving
+var _schijn_sterk := 0.45
+var _flitst := false
+var _opkijken := 0.0
+
+
 func zet_actief(aan: bool) -> void:
 	visible = aan
 	_camera.current = aan
@@ -263,8 +273,10 @@ func _werk_licht_bij() -> void:
 		kracht = 0.16 * smoothstep(0.0, 0.3, -hoog)
 	var grijs := k.bewolking * 0.85
 	_zon.light_energy = ZON_KRACHT * kracht * (1.0 - 0.75 * grijs) * (ZON_SCHADUW_CORRECTIE if Instellingen.schaduwen else 1.0)
-	_env.ambient_light_color = Color(0.75, 0.8, 0.9).lerp(Color(0.4, 0.5, 0.85), n)
-	_env.ambient_light_energy = lerpf(0.45 + 0.17 * grijs, 0.3, n)
+	_schijn = Color(0.75, 0.8, 0.9).lerp(Color(0.4, 0.5, 0.85), n)
+	_schijn_sterk = lerpf(0.45 + 0.17 * grijs, 0.3, n)
+	_env.ambient_light_color = _schijn
+	_env.ambient_light_energy = _schijn_sterk
 	var horizon := Color(0.7, 0.8, 0.9).lerp(Color(0.98, 0.6, 0.38), rood * 0.75).lerp(Color(0.05, 0.07, 0.16), n * (1.0 - rood * 0.4))
 	horizon = horizon.lerp(Color(0.62, 0.66, 0.7).lerp(Color(0.06, 0.07, 0.11), n), grijs)
 	if k.land == VerreLanden.Land.ZANDBAK:       # daar is mist een zandstorm
@@ -303,6 +315,11 @@ func _process(dt: float) -> void:
 	if _licht_tijd <= 0.0:
 		_licht_tijd = 0.5
 		_werk_licht_bij()
+	if spel.oudjaar.flits > 0.0 or _flitst:       # vuurwerk kleurt de straat
+		_flitst = spel.oudjaar.flits > 0.0
+		_env.ambient_light_color = _schijn.lerp(spel.oudjaar.flits_kleur, spel.oudjaar.flits * 0.7)
+		_env.ambient_light_energy = _schijn_sterk + 0.55 * spel.oudjaar.flits * spel.klimaat.nacht()
+	_opkijken = move_toward(_opkijken, 1.0 if spel.te_voet and spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein(32.0) else 0.0, dt * 0.6)
 	var a := spel.auto
 	var volg_pos := spel.speler_pos()
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
@@ -440,7 +457,7 @@ func _process(dt: float) -> void:
 	else:
 		_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0))
 	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
-	_camera.look_at(kijk + Vector3.UP * plek.z)
+	_camera.look_at(kijk + Vector3.UP * (plek.z + 2.2 * smoothstep(0.0, 1.0, _opkijken)))      # op het Knalplein kijk je naar boven
 	# De vulkaan barst uit: alles schudt een beetje.
 	var schud := spel.kraak.uitbarsting * clampf(1.0 - volg_pos.distance_to(Eilanden.HOED) / 350.0, 0.0, 1.0) * 0.12
 	var t2 := Time.get_ticks_msec() * 0.001

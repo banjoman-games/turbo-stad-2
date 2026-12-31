@@ -35,6 +35,9 @@ func start(s: Spel) -> void:
 	shitea.spel = spel
 	add_child(shitea)
 	add_child(Dierentuin2D.new())
+	var oudjaar := Oudjaar2D.new()
+	oudjaar.spel = spel
+	add_child(oudjaar)
 	var kamelen := Kamelen2D.new()
 	kamelen.spel = spel
 	add_child(kamelen)
@@ -233,7 +236,9 @@ func _process(dt: float) -> void:
 		_speler_node.z_index = 1 if hoog > 4.0 else 0
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 1.5 if spel.skien.racet() or spel.slee.rit > 0 or spel.kamelen.rit > 0 else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	if spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein():
+		_camera.position.y += 17.0 * PX            # het vuurwerk knalt achter de klok
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.4 if spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein() else 1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 1.5 if spel.skien.racet() or spel.slee.rit > 0 or spel.kamelen.rit > 0 else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_camera.offset = trilling.duw() * 12.0 / _camera.zoom.x             # 12 pixels op het scherm
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)

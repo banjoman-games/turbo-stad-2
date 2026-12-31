@@ -181,12 +181,12 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.skien.tekst() if spel.skien.racet() else spel.sneeuwballen.tekst() if spel.sneeuwballen.bezig() else spel.slee.tekst() if spel.slee.racet() else spel.kamelen.tekst() if spel.kamelen.racet() else spel.piramide.tekst() if spel.piramide.binnen() else spel.hulp.dienst.tekst()
+	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.skien.tekst() if spel.skien.racet() else spel.sneeuwballen.tekst() if spel.sneeuwballen.bezig() else spel.slee.tekst() if spel.slee.racet() else spel.kamelen.tekst() if spel.kamelen.racet() else spel.oudjaar.tekst() if spel.oudjaar.bezig() else spel.piramide.tekst() if spel.piramide.binnen() else spel.hulp.dienst.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
 	# Al een tijdje niets te doen? Dan komt er een berichtje binnen.
-	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.skien.racet() or spel.sneeuwballen.bezig() or spel.slee.racet() or spel.kamelen.racet() or spel.piramide.binnen() or spel.politie.sterren() > 0 or not spel.bediening:
+	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.skien.racet() or spel.sneeuwballen.bezig() or spel.slee.racet() or spel.kamelen.racet() or spel.oudjaar.bezig() or spel.piramide.binnen() or spel.politie.sterren() > 0 or not spel.bediening:
 		_sms_tijd = 45.0
 	else:
 		_sms_tijd -= dt
@@ -250,6 +250,8 @@ func _process(dt: float) -> void:
 			tekst = spel.dierendienst.hint()
 		elif spel.skien.rit != Skien.Rit.NIETS or spel.skien.hint() != "":
 			tekst = spel.skien.hint()
+		elif spel.oudjaar.hint() != "":
+			tekst = spel.oudjaar.hint()
 		elif spel.kamelen.rit != Kamelen.Rit.NIETS or spel.kamelen.hint() != "":
 			tekst = spel.kamelen.hint()
 		elif spel.slee.rit != Slee.Rit.NIETS or spel.slee.hint() != "":

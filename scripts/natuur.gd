@@ -67,7 +67,7 @@ func gebied(p: Vector2) -> int:
 	var land := VerreLanden.van(p)
 	if land != VerreLanden.Land.THUIS:
 		return _gebied_ver(land, p)
-	if Hondenshow.op_terrein(p, 2.5) or Camping.op_terrein(p, 1.5):
+	if Knalplein.op_terrein(p, 2.0) or Hondenshow.op_terrein(p, 2.5) or Camping.op_terrein(p, 1.5):
 		return Gebied.HAVEN                 # het showveld en de camping: hier groeit niets
 	if p.distance_to(Terrein.STAD_MIDDEN) < Terrein.STAD_STRAAL:
 		return Gebied.PARK if _gebouwen.is_park(p) else Gebied.TUIN

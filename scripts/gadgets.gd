@@ -8,6 +8,7 @@ const LIJST := {
 	"parachute": {"naam": "Parachute", "prijs": 450, "max": 9, "op": true, "uitleg": "Val je? Druk op E en je zweeft veilig naar beneden. Eén keer te gebruiken."},
 	"pleisters": {"naam": "Pleisterdoos", "prijs": 15, "max": 9, "op": true, "uitleg": "Plakt alles: 60 leven erbij. Eén keer te gebruiken."},
 	"peper": {"naam": "Superhete peper", "prijs": 3, "max": 9, "op": true, "uitleg": "HEET! Eet hem op en er komt vuur uit je mond. Niet op auto's of broeken blazen... die vliegen in brand!"},
+	"vuurpijl": {"naam": "Vuurpijl", "prijs": 10, "max": 20, "op": true, "uitleg": "FIEEEUW... BOEM! Elke pijl is een verrassing. Op het Knalplein kun je oud en nieuw vieren."},
 	"rookbom": {"naam": "Rookbom", "prijs": 35, "max": 9, "op": true, "uitleg": "PFFF! In de rook ziet de politie je niet. Eén keer te gebruiken."},
 	"veren": {"naam": "Springschoenen", "prijs": 329, "max": 1, "op": false, "uitleg": "BOING! Spring meters hoog, en je valt ook zachter."},
 	"schaatsen": {"naam": "Rolschaatsen", "prijs": 139, "max": 1, "op": false, "uitleg": "Op straat ren je veel harder. In het gras heb je er niks aan."},
@@ -124,6 +125,9 @@ func gebruik() -> void:
 			vuur = VUUR_TIJD
 			_heet.clear()
 			_spel.melding.emit("HEET! HEET! HEET!")
+		"vuurpijl":
+			if _spel.oudjaar.steek_af():
+				_maak_op("vuurpijl")
 		"rookbom":
 			_maak_op("rookbom")
 			rook = ROOK_TIJD

@@ -387,3 +387,11 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Twee regels op het scorebord, werkt in 3D en 2D, wordt bewaard.
     - Getest met een script: race 15 controles, los rijden en opslaan 18, piramide 118, slee 19 + 13, huisdier 87, skiën 17, sneeuwballen 14, hondenshow 16, dierentuin 8, 3 vaste controles. De rest van de wereld is gelijk gebleven. Een robot die goed stuurt en springt wint alle bekers en ligt steeds voorop, een robot die niets doet wordt vierde. Nog niet door een mens gespeeld.
     - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 81/69/42, 79 (stap 97: 82/68/42, 78). Tijdens de race 127/105/71, 2D 122 (dezelfde plek zonder race en baan 142/119/76, 2D 178). Geheugen 272-289 MB (4-5 MB meer).
+99. (klaar) Oud en nieuw op het Knalplein (★ op de kaart, in Rijtjesdorp).
+    - Karel Knal begint het feest: de klok springt naar één minuut voor middernacht en de grote klok telt af. Op de echte 31 december en 1 januari is het in het spel elke nacht vanzelf feest.
+    - Sluit in die minuut acht lonten aan (E). Soms schiet er een los. Hoe meer lonten, hoe groter de show. € 100 per lont, en € 1.500 extra voor alle acht.
+    - Om twaalf uur: twaalf klokslagen, springende mensen, het nieuwe jaartal in de lucht, bollen, ringen, gouden wilgen, harten en lachende gezichten. Het vuurwerk kleurt de straat, en ook in de rest van de stad zie je pijlen.
+    - Oliebollen bij Ollie (€ 3): meestal lekker, soms met te veel gist (BOING) of peper (vuur). Eetwedstrijd tegen Bolle Bart en Oma Rollator, drie klassen: € 250, € 750 en € 2.000.
+    - Vuurpijlen als gadget (€ 10 bij Gekke Gerrit; de eerste drie krijg je van Karel). Twee regels op het scorebord, vijf nieuwe geluiden, wordt bewaard.
+    - Getest met een script: oud en nieuw 130 controles, huisdier 87, piramide 118, kamelen los 18, slee los 13, hondenshow 16, dierentuin 8, 3 vaste controles. Verder dan 85 m van het plein is de wereld gelijk gebleven. Nog niet door een mens gespeeld; de geluiden zijn niet beluisterd.
+    - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 85/67/42, 76 (stap 98: 81/69/42, 79). Tijdens het vuurwerk 89/77/53, 2D 67 (dezelfde plek zonder plein en feest 103/85/58, 2D 113). Geheugen 274-296 MB (2-7 MB meer).
