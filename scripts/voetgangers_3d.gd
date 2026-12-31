@@ -128,12 +128,17 @@ func _process(_dt: float) -> void:
 				y += 0.05
 			else:
 				y += 0.2
+		var bukt := spel.huisdier.kracht.bukt(v)
+		if bukt:
+			b = b * Basis(Vector3.BACK, -0.5)
 		var kleur := v.shirt
 		var snel := absf(v.snelheid)
 		var uitslag := 0.0 if snel < 0.2 else 0.35 + minf(snel / 5.5, 1.0) * 0.6
 		if v.staat == Voetganger.Staat.BOOS or v.in_lucht:
 			uitslag = 0.8
-		var pas := v.stap * Poppetje3D.PAS + (v.tijd * 14.0 if v.staat == Voetganger.Staat.BOOS else 0.0)
+		elif bukt:
+			uitslag = 0.35
+		var pas := v.stap * Poppetje3D.PAS + (v.tijd * 14.0 if v.staat == Voetganger.Staat.BOOS else v.tijd * 7.0 if bukt else 0.0)
 		var getallen := [b.x.x, b.y.x, b.z.x, v.pos.x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, v.pos.y,
 			kleur.r, kleur.g, kleur.b, 1.0, fposmod(pas, TAU), uitslag, v.broek_nr + 8 * v.huid_nr + 64 * v.haar_nr, 0.0]
 		for k in 20:

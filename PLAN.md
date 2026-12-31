@@ -357,3 +357,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Verder een receptie met Campingbaas Harm, gasten, caravan, wc, waslijn en een roeibootje. Werkt in 3D en 2D.
     - Getest met een script: 90 controles goed (alle vangsten, tent, slapen, opslaan tijdens het slapen, oud opslagvak, van de weg naar de steiger lopen, terugzwemmen), hondenshow 41, huisdier 86, kermis 16, drie vaste controles. De rest van de wereld is precies gelijk gebleven. Nog niet door een mens gespeeld, dus het vissen kan te makkelijk of te moeilijk zijn (`BEET_TIJD` in `kamperen.gd`).
     - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: stap 92 79/64/38, 72; stap 93 81/63/40, 74. Op de camping 106/94/58, 2D 113 (dezelfde plek zonder camping 119/98/60, 2D 142). Geheugen 258-277 MB (2-4 MB meer).
+94. (klaar) Elk diersoort een eigen kracht tegen de politie. Het gaat vanzelf als je te voet bent, sterren hebt en er een agent dichtbij komt.
+    - Hond: bijt een agent in zijn broek. Die rent rondjes, de broek scheurt en hij vlucht in zijn rode onderbroek. De hond komt trots terug met een stuk broek.
+    - Kat: gaat op haar rug liggen en twee tot vier agenten moeten haar aaien ("Boef? Welke boef?"). Jij kunt intussen wegrennen.
+    - Pinguïn: glijdt op zijn buik langs de agenten en laat een ijsbaan achter waarop iedereen uitglijdt.
+    - Daarna moet het dier even uitrusten (een halve minuut of iets langer). Meer hartjes = langer bezig, korter rusten, meer agenten bij de kat. Uitleg op de telefoon bij Huisdier, beetgenomen agenten op het scorebord. Het scorebord paste niet meer op het scherm en heeft nu bladzijden.
+    - Getest met een script: 51 controles, twee keer met ander toeval (bijten, aaien, ijs, instappen, thuis laten, opslaan, geen sterren meer, oud opslagvak, zonder dier word je nog gewoon gepakt), huisdier 86, camping 90, dierentuin 8, hondenshow 16. De rest van de wereld is gelijk gebleven. Nog niet door een mens gespeeld, dus de politie kan nu te makkelijk zijn (`RUST` in `dierkracht.gd`).
+    - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: stap 93 78/64/39, 72; stap 94 76/63/39, 75. Geheugen 261-278 MB (1 MB meer).

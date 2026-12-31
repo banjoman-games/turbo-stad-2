@@ -44,6 +44,7 @@ var winkel: Winkels.Winkel
 var opgegraven := 0
 var kunst := ""                      ## welk kunstje hij nu doet
 var graaft := 0.0                    ## > 0: nog zoveel seconden
+var kracht: Dierkracht               ## wat hij tegen de politie doet
 var _kunst_t := 0.0
 var _kunst_hoek := 0.0
 var _aai := 0.0
@@ -61,6 +62,7 @@ var _spel: Spel
 
 func _init(spel: Spel) -> void:
 	_spel = spel
+	kracht = Dierkracht.new(spel, self)
 	var beste: Gebouwen.Gebouw = null              # een huis bij het begin, dat nog nergens voor gebruikt wordt
 	for g in spel.gebouwen.gebouwen:
 		if g.deur and g.soort in [Gebouwen.Soort.HUIS, Gebouwen.Soort.FLAT] and (beste == null or g.pos.distance_to(spel.wegen.start_pos) < beste.pos.distance_to(spel.wegen.start_pos)) \
@@ -73,11 +75,13 @@ func _init(spel: Spel) -> void:
 # ---------------------------------------------------------------- gegevens
 
 func bewaar() -> Dictionary:
-	return {"lijst": lijst.duplicate(true), "mee": mee, "opgegraven": opgegraven}
+	return {"lijst": lijst.duplicate(true), "mee": mee, "opgegraven": opgegraven, "beet": kracht.beet}
 
 
 func begin(d: Dictionary) -> void:
 	_weg()
+	kracht.opnieuw()
+	kracht.beet = int(d.get("beet", 0))
 	binnen = null
 	lijst.clear()
 	for q in d.get("lijst", []):
@@ -145,6 +149,7 @@ func _maak(id: String) -> Dieren.Dier:
 
 ## Uit de wereld (niet kwijt: hij komt vanzelf weer tevoorschijn).
 func _weg() -> void:
+	kracht.stop()
 	if dier:
 		_spel.dieren.lijst.erase(dier)
 	dier = null
@@ -181,10 +186,11 @@ func tik(dt: float) -> void:
 		_instap = 0.0
 		_spring_naar()
 	if dier.staat == Dieren.Staat.ROL:             # omver: hij staat zo weer op
+		kracht.stop()
 		kunst = ""
 		return
 	dier.staat = Dieren.Staat.LOOP
-	if _doe_kunst(dier, dt) or _spel.optreden.stuurt() or _graaf(dt):      # in de hondenshow beweegt Optreden hem
+	if kracht.tik(dt) or _doe_kunst(dier, dt) or _spel.optreden.stuurt() or _graaf(dt):      # in de hondenshow beweegt Optreden hem
 		return
 	if _spel.reist():                              # hij wacht netjes bij de attractie
 		_zit(dt)
@@ -291,6 +297,7 @@ func _zit(dt: float) -> void:
 
 func _in_de_auto(dt: float) -> void:
 	var a := _spel.auto
+	kracht.stop()
 	kunst = ""
 	graaft = 0.0
 	dier.staat = Dieren.Staat.RUST
@@ -370,7 +377,7 @@ func _graaf(dt: float) -> bool:
 # ---------------------------------------------------------------- aaien en kunstjes
 
 func _bij_je() -> bool:
-	return dier != null and not _spel.optreden.bezig() and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
+	return dier != null and kracht.fase == Dierkracht.Fase.NIETS and not _spel.optreden.bezig() and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
 			and not _spel.speler.in_lucht and dier.pos.distance_to(_spel.speler.pos) < AAI and absf(dier.hoogte - _spel.speler.hoogte) < 1.0
 
 

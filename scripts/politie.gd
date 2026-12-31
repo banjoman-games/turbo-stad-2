@@ -23,6 +23,7 @@ class Wagen:
 	var achteruit := 0.0
 	var pogingen := 0
 	var agent: Voetganger           ## uitgestapt om je te voet te pakken
+	var rust := 0.0                  ## zo lang stapt er niemand uit (Dierkracht)
 	var denk := 0.0                 ## wanneer hij weer een route zoekt
 	var doel := Vector2.ZERO        ## waar de route heen gaat
 
@@ -271,9 +272,17 @@ func _naar_huis() -> void:
 	wagens.clear()
 
 
+## Deze agent heeft even genoeg gehad: zo lang stapt er niemand anders uit zijn auto.
+func even_niet(v: Voetganger, seconden: float) -> void:
+	for w in wagens:
+		if w.agent == v:
+			w.rust = seconden
+
+
 # ---------------------------------------------------------------- rijden
 
 func _rijd(w: Wagen, dt: float) -> void:
+	w.rust -= dt
 	var a := w.auto
 	var speler := _spel.speler_pos()
 	var d := a.pos.distance_to(speler)
@@ -284,14 +293,14 @@ func _rijd(w: Wagen, dt: float) -> void:
 		return
 	if w.agent:
 		a.snelheid = move_toward(a.snelheid, 0.0, 12.0 * dt)
-		var bezig: bool = w.agent.staat in [Voetganger.Staat.AGENT, Voetganger.Staat.LIGT, Voetganger.Staat.BOOS, Voetganger.Staat.BRAND]
+		var bezig: bool = w.agent.staat in [Voetganger.Staat.AGENT, Voetganger.Staat.LIGT, Voetganger.Staat.BOOS, Voetganger.Staat.BRAND, Voetganger.Staat.GEBETEN, Voetganger.Staat.AAIT]
 		if w.agent.weg_ermee or not bezig or not _spel.voetgangers.mensen.has(w.agent):
 			w.agent = null
 		return
 	# Jij te voet en dichtbij? Dan stapt de agent uit.
 	if _spel.te_voet and w.ziet and d < 14.0:
 		a.snelheid = move_toward(a.snelheid, 0.0, 25.0 * dt)
-		if absf(a.snelheid) < 1.0:
+		if absf(a.snelheid) < 1.0 and w.rust <= 0.0:
 			w.agent = _spel.voetgangers.agent(a)
 		_verplaats(w, dt, 0.0, 1.0, 0.0)
 		return

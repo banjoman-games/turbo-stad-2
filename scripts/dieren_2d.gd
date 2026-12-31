@@ -32,6 +32,10 @@ func _teken(op: Node2D, vliegend: bool) -> void:
 	if spel == null:
 		return
 	var font := ThemeDB.fallback_font
+	var kracht := spel.huisdier.kracht
+	if not vliegend:
+		for y in kracht.ijs:                       # de ijsbaan van je pinguïn
+			op.draw_circle(y.pos * PX, Dierkracht.IJS_STRAAL * PX * clampf(y.tijd / 2.0, 0.05, 1.0), Color(0.72, 0.9, 1.0))
 	for d in spel.dieren.lijst:
 		if d.in_lucht() != vliegend or d.pos.distance_squared_to(focus) > bereik * bereik:
 			continue
@@ -41,6 +45,9 @@ func _teken(op: Node2D, vliegend: bool) -> void:
 			op.draw_set_transform(p + Vector2(2, 2) + Vector2.ONE * ver * 1.5, d.hoek)
 			op.draw_rect(Rect2(-1.5, -6, 3, 12), Color(0, 0, 0, 0.18))
 		_teken_dier(op, d, p)
+		if kracht.buit > 0.0 and d == spel.huisdier.dier and not d.mee:      # een stuk broek
+			op.draw_set_transform(p, d.hoek)
+			op.draw_rect(Rect2(6.5 * d.maat, -2, 2.5, 4), Voetganger.BROEKEN[1].lightened(0.2))
 		op.draw_set_transform(Vector2.ZERO)
 		if d.roep != "":
 			var breed := font.get_string_size(d.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

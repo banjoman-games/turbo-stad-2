@@ -3,6 +3,7 @@ extends CanvasLayer
 ## De telefoon (toets T): missies kiezen, je gegevens bekijken en opslaan. Het spel staat dan stil.
 
 const WEGENWACHT := 125
+const SCORES_PER_BLAD := 6
 const BRONS_ZILVER_GOUD := [3, 6, 10]        ## vanaf zoveel ritten in een dienst krijg je die medaille
 const MEDAILLES := [Color(0.75, 0.8, 0.9), Color(0.87, 0.56, 0.32), Color(0.82, 0.86, 0.92), Color(1.0, 0.82, 0.2)]
 const TITELS := ["Groentje", "Harde werker", "Alleskunner", "Topper van de stad", "Bijna een legende"]
@@ -266,25 +267,32 @@ func _blad_rugzak() -> void:
 
 
 ## Je beste diensten, met medailles.
-func _blad_scores() -> void:
+## Er zijn te veel records voor een scherm: SCORES_PER_BLAD per bladzijde.
+func _blad_scores(blad := 0) -> void:
 	_nieuw_blad("Scorebord", _blad_begin)
 	var goud := 0
 	var hoogste := 0
-	for r: Array in scores():
+	var alle := scores()
+	var bladen := ceili(float(alle.size()) / SCORES_PER_BLAD)
+	for i in alle.size():
+		var r: Array = alle[i]
 		var n: int = r[1]
 		var m := medaille(n)
 		goud += 1 if m == 3 else 0
 		hoogste += m
+		if i / SCORES_PER_BLAD != blad:
+			continue
 		_tekst("%s%s" % [r[0], ["", ":  brons", ":  zilver", ":  GOUD!"][m]], 17, MEDAILLES[m])
 		_tekst("%d %s" % [n, r[2] if n == 1 else r[3]] if n > 0 else "Begin bij %s" % r[4], 13)
 		if r[0] == "Circuit" and spel.races.beste_ronde > 0.0:
 			_tekst("Snelste ronde: %s" % Races.klok(spel.races.beste_ronde), 13)
 		if r[0] == "Wildwaterbaan" and spel.zwempret.snel_record > 0:
 			_tekst("De Broekverliezer: %d km/u" % spel.zwempret.snel_record, 13)
-	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == scores().size() else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
+	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == alle.size() else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
 	_tekst(titel, 18, Color(0.78, 0.6, 1.0))
 	_tekst("Brons vanaf %d, zilver vanaf %d, goud vanaf %d" % BRONS_ZILVER_GOUD, 14, Color(0.65, 0.72, 0.85))
-	_knop("Terug", _blad_begin, true)
+	_knop("Meer records (%d van %d)" % [blad + 1, bladen], _blad_scores.bind((blad + 1) % bladen))
+	_knop("Terug", _blad_begin)
 
 
 ## [naam, record, enkelvoud, meervoud, waar je begint]
@@ -303,6 +311,7 @@ func scores() -> Array:
 		["Wildwaterbaan", spel.zwempret.eend_record, "badeendje in één keer", "badeendjes in één keer", "het zwembad (L op de kaart)"],
 		["Duikplank", floori(spel.zwempret.duik_record), "punt van de jury", "punten van de jury", "het zwembad (L op de kaart)"],
 		["Vissen", spel.kamperen.gevangen.size(), "soort gevangen", "soorten gevangen", "de camping (Δ op de kaart)"],
+		["Huisdier", spel.huisdier.kracht.beet, "agent beetgenomen", "agenten beetgenomen", "het asiel (♥ op de kaart)"],
 		["Hondenshow", spel.optreden.record, "show gewonnen", "shows gewonnen", "Omroeper Kees (Y op de kaart)"],
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
@@ -355,6 +364,7 @@ func _blad_huisdier(id := "") -> void:
 	_tekst("Vriendschap:  " + "♥".repeat(n) + "♡".repeat(5 - n), 19, Color(1.0, 0.5, 0.6))
 	var kan := Huisdier.KUNSTJES.filter(func(k): return q.vriend >= k[0]).map(func(k): return k[2])
 	_tekst("Kan: " + ", ".join(kan) if not kan.is_empty() else "Aai hem met E, dan leert hij kunstjes", 16)
+	_tekst("Kracht: %s" % Dierkracht.UITLEG[Huisdier.DIEREN[id][0]], 16)
 	if h.opgegraven > 0:
 		_tekst("Opgegraven: %d dingen" % h.opgegraven if h.opgegraven > 1 else "Opgegraven: 1 ding", 16)
 	if spel.zit_vast():

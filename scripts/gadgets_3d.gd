@@ -3,6 +3,10 @@ extends Node3D
 ## De wolk van een rookbom, en een schaduwvlek op de grond onder iemand die valt of zweeft.
 
 var spel: Spel
+var _ijs: Array[MeshInstance3D] = []
+var _ijs_verf := StandardMaterial3D.new()
+var _buit := MeshInstance3D.new()
+var _ijs_te_zien := false
 var _rook := CPUParticles3D.new()
 var _vlek := MeshInstance3D.new()
 var _stof := CPUParticles3D.new()    ## als je over de grond rolt
@@ -98,6 +102,16 @@ func start(s: Spel) -> void:
 	_vlek.mesh = plat
 	_vlek.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_vlek)
+	_ijs_verf.albedo_color = Color(0.72, 0.9, 1.0)
+	_ijs_verf.roughness = 0.15
+	var lap := BoxMesh.new()
+	lap.size = Vector3(0.06, 0.22, 0.3)
+	var stof := StandardMaterial3D.new()
+	stof.albedo_color = Voetganger.BROEKEN[1].lightened(0.15)
+	_buit.mesh = lap
+	_buit.material_override = stof
+	_buit.visible = false
+	add_child(_buit)
 
 
 func _vlak(billboard: BaseMaterial3D.BillboardMode) -> QuadMesh:
@@ -139,8 +153,43 @@ func _process(_dt: float) -> void:
 	while nr < BROEKEN and _broeken[nr].visible:
 		_broeken[nr].visible = false
 		nr += 1
+	_dierenkracht()
 	var hoog := g.ruimte() if spel.te_voet and s.in_lucht else 0.0
 	_vlek.visible = hoog > 1.0
 	if _vlek.visible:
 		_vlek.position = Vector3(s.pos.x, s.hoogte - hoog + 0.15, s.pos.y)
 		_vlek.scale = Vector3.ONE * ((3.5 if s.parachute else 1.4) + minf(hoog, 60.0) * 0.05)
+
+
+## Het ijs van de pinguïn, en het stuk broek in de bek van de hond.
+func _dierenkracht() -> void:
+	var k := spel.huisdier.kracht
+	if k.ijs.is_empty() and k.buit <= 0.0 and not _ijs_te_zien:
+		return
+	_ijs_te_zien = not k.ijs.is_empty() or k.buit > 0.0
+	while _ijs.size() < k.ijs.size():
+		var schijf := CylinderMesh.new()
+		schijf.top_radius = Dierkracht.IJS_STRAAL
+		schijf.bottom_radius = Dierkracht.IJS_STRAAL + 0.1
+		schijf.height = 0.06
+		schijf.radial_segments = 11
+		schijf.rings = 0
+		var mi := MeshInstance3D.new()
+		mi.mesh = schijf
+		mi.material_override = _ijs_verf
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_ijs.append(mi)
+	for i in _ijs.size():
+		_ijs[i].visible = i < k.ijs.size()
+		if _ijs[i].visible:
+			var y := k.ijs[i]
+			_ijs[i].position = Vector3(y.pos.x, y.hoogte + 0.05 + i * 0.004, y.pos.y)      # niet precies even hoog: dat flikkert
+			_ijs[i].rotation.y = i * 1.3
+			_ijs[i].scale = Vector3.ONE * clampf(y.tijd / 2.0, 0.05, 1.0)
+	var d := spel.huisdier.dier
+	_buit.visible = k.buit > 0.0 and d != null and not d.mee
+	if _buit.visible:
+		var p := d.pos + Vector2.from_angle(d.hoek) * 0.66 * d.maat
+		_buit.position = Vector3(p.x, d.hoogte + 0.56 * d.maat, p.y)
+		_buit.rotation.y = -d.hoek

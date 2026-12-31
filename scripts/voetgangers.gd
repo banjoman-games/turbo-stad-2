@@ -291,6 +291,12 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 			# Jij weer in een auto, of te ver weg: hij gaat terug (en verdwijnt).
 			if not _spel.te_voet or naar.length() > 45.0 or _spel.politie.sterren() == 0:
 				v.weg_ermee = true
+		Voetganger.Staat.GEBETEN:                  # je hond hangt aan zijn broek
+			_spel.huisdier.kracht.gebeten(v, dt)
+			controle = controle or _teller % 2 == 0
+		Voetganger.Staat.AAIT:                     # hij moet je kat aaien
+			_spel.huisdier.kracht.aait(v, dt)
+			controle = controle or _teller % 2 == 0
 		Voetganger.Staat.WERK:
 			_spel.boeren.werk(v, dt)
 		Voetganger.Staat.BOER:
@@ -343,7 +349,7 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		v.hoogte = lerpf(v.hoogte, v.grond, 0.25)
 
 	# Loopt de speler tegen hem aan, dan stapt hij opzij.
-	if _spel.te_voet and not v.staat in [Voetganger.Staat.LIGT, Voetganger.Staat.BOEF, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
+	if _spel.te_voet and not v.staat in [Voetganger.Staat.LIGT, Voetganger.Staat.GEBETEN, Voetganger.Staat.AAIT, Voetganger.Staat.BOEF, Voetganger.Staat.AGENT, Voetganger.Staat.BOER]:
 		var weg := v.pos - _spel.speler.pos
 		var d := weg.length()
 		if d < 0.75 and absf(v.hoogte - _spel.speler.hoogte) < 1.5:
@@ -417,7 +423,7 @@ func _auto_gevaar(a: Auto, snelheid: Vector2) -> void:
 			continue
 		var vooruit := weg.dot(voor)
 		var opzij := weg.dot(voor.orthogonal())
-		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and not v.staat in [Voetganger.Staat.VLUCHT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER, Voetganger.Staat.BRAND]:
+		if vooruit > 0.0 and vooruit < v_auto * v.oplettend + 2.0 and absf(opzij) < a.breedte * 0.5 + 1.2 and not v.staat in [Voetganger.Staat.VLUCHT, Voetganger.Staat.AGENT, Voetganger.Staat.BOER, Voetganger.Staat.BRAND, Voetganger.Staat.GEBETEN, Voetganger.Staat.AAIT]:
 			v.staat = Voetganger.Staat.VLUCHT
 			v.tijd = 0.9
 			v.vlucht = voor.orthogonal() * (1.0 if opzij >= 0.0 else -1.0)
