@@ -99,6 +99,13 @@ func _teken() -> void:
 		_tekenaar.draw_line(_spel.spoor.punten[i], _spel.spoor.punten[i + 5], Color.WHITE, 5.5)
 	_tekenaar.draw_rect(Vliegveld.BAAN.grow(2.0), Color(0.2, 0.2, 0.22))
 	_tekenaar.draw_dashed_line(Vliegveld.BAAN.get_center() - Vector2(0, 160), Vliegveld.BAAN.get_center() + Vector2(0, 160), Color.WHITE, 3.0, 16.0)
+	if gebied.has_point(Circuit.MIDDEN):
+		var baan := PackedVector2Array()
+		for p in Circuit.lijn:
+			baan.append(Circuit.plek(p))
+		baan.append(baan[0])
+		_tekenaar.draw_polyline(baan, Color(0.95, 0.95, 0.95), 17.0)
+		_tekenaar.draw_polyline(baan, Color(0.2, 0.2, 0.22), 12.0)
 	for land in VerreLanden.LANDEN:
 		_tekenaar.draw_rect(VerreLanden.vlak(land, VerreLanden.BAAN), Color(0.2, 0.2, 0.22))
 	for e in _spel.gebouwen.erven.lijst:

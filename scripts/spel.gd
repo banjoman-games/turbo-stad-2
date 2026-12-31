@@ -76,6 +76,7 @@ var busdienst: Busdienst
 var treindienst: Treindienst
 var verblijven: Verblijven          ## de dieren in de dierentuin
 var dierendienst: Dierendienst
+var races: Races                    ## racen op het circuit
 var attracties: Attracties          ## de kermis
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
@@ -165,6 +166,7 @@ func _init() -> void:
 	treindienst = Treindienst.new(self)
 	verblijven = Verblijven.new(self)
 	dierendienst = Dierendienst.new(self)
+	races = Races.new(self)
 
 
 func _ready() -> void:
@@ -335,6 +337,7 @@ func _physics_process(dt: float) -> void:
 	attracties.tik(dt)
 	verblijven.tik(dt)
 	dierendienst.tik(dt)
+	races.tik(dt)
 	if gepakt_tijd <= 0.0 and not arrest.bezig():
 		politie.tik(dt)
 	if gepakt_tijd > 0.0:
@@ -632,6 +635,7 @@ func bewaar() -> Dictionary:
 		"bus_record": busdienst.record,
 		"trein_record": treindienst.record,
 		"dier_record": dierendienst.record,
+		"race": {"gewonnen": races.gewonnen, "overwinningen": races.record, "ronde": races.beste_ronde},
 		"kermis": attracties.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
@@ -717,6 +721,7 @@ func begin(d: Dictionary) -> void:
 	busdienst.record = int(d.get("bus_record", 0))
 	treindienst.record = int(d.get("trein_record", 0))
 	dierendienst.record = int(d.get("dier_record", 0))
+	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
@@ -920,7 +925,7 @@ func wissel_in_uit() -> void:
 			if politiedienst.bezig():
 				missies.stop()
 			binnen.ga_bureau()
-	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast() or busdienst.baas.naast() or treindienst.baas.naast() or dierendienst.baas.naast():
+	elif vuilnisdienst.baas.naast() or taxidienst.baas.naast() or havendienst.baas.naast() or bezorgdienst.baas.naast() or busdienst.baas.naast() or treindienst.baas.naast() or dierendienst.baas.naast() or races.baas.naast():
 		if politie.sterren() > 0:
 			melding.emit("\"Raak eerst die agenten maar kwijt!\"")
 		elif taxidienst.baas.naast():
@@ -935,6 +940,8 @@ func wissel_in_uit() -> void:
 			treindienst.begin()
 		elif dierendienst.baas.naast():
 			dierendienst.begin()
+		elif races.baas.naast():
+			races.begin()
 		else:
 			vuilnisdienst.begin()
 	elif te_voet:
@@ -1590,7 +1597,7 @@ func _tik_auto(dt: float) -> void:
 		var v := auto.vooruit() * (auto.lengte * 0.5)
 		var helling := (grond(auto.pos + v) - grond(auto.pos - v)) / auto.lengte
 		auto.snelheid -= ZWAARTEKRACHT * helling * HELLING_INVLOED * dt
-		auto.op_weg = auto.terrein or wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos)
+		auto.op_weg = auto.terrein or wegen.afstand_tot_weg(auto.pos) < 0.5 or Vliegveld.VLAK.has_point(auto.pos) or VerreLanden.op_vliegveld(auto.pos) or Circuit.op_asfalt(auto.pos)
 		auto.tik(dt, gas, rem, sturen, not auto.vliegt and wil_boost())
 		_blijf_op_land(oud)
 	if botsen:
@@ -1760,7 +1767,7 @@ func _bots() -> void:
 		if heel and auto.is_kapot() and not te_voet and not Ontploffing.kan(auto):
 			melding.emit("Kapot! Bel de Wegenwacht (T = telefoon)")
 	if not te_voet:
-		gezond.pijn((hardste - PIJN_KLAP) * 1.6)
+		gezond.pijn((hardste - PIJN_KLAP) * (0.2 if auto.taai else 1.6))      # in een race heb je een helm en gordels
 	if auto.tweewieler and hardste > VAL_KLAP and not te_voet:
 		_val_eraf()
 

@@ -45,10 +45,15 @@ func _draw() -> void:
 		var heel := 1.0 - spel.auto.schade / Auto.KAPOT
 		var kleur := Color(0.35, 0.75, 0.95) if heel > 0.5 else Color(0.95, 0.65, 0.15) if heel > 0.2 else Color(0.95, 0.35, 0.1)
 		_balk(hoek - Vector2(0, 28), heel, kleur, "Kapot!" if heel <= 0.0 else spel.auto.naam().capitalize())
+		var banden := spel.races.balk()
+		if not banden.is_empty():
+			_balk(hoek - Vector2(0, 56), banden[0], banden[1], banden[2])
 
 
 func _extra() -> Array:
 	var b := spel.inbraak.balk()
+	if b.is_empty():
+		b = spel.races.balk()
 	return [] if b.is_empty() else [roundi(b[0] * 100.0), b[2]]
 
 

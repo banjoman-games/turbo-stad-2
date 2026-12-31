@@ -131,6 +131,10 @@ func start(s: Spel) -> void:
 	shitea.name = "Shitea"
 	add_child(shitea)
 	shitea.start(spel)
+	var circuit := Circuit3D.new()
+	circuit.name = "Circuit"
+	add_child(circuit)
+	circuit.start(spel)
 	var dierentuin := Dierentuin3D.new()
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)

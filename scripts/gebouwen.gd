@@ -67,6 +67,7 @@ var garage: Garage                ## de parkeergarage ernaast, met de voetbalvel
 var shitea: Shitea                ## de meubelhal met zijn parkeerplaats
 var kermis: Kermis                ## de kermis bij Niksveld
 var dierentuin: Dierentuin        ## De Beestenboel in Verstopwoud
+var circuit: Circuit              ## Circuit Bochtvoort bij Niksveld
 var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
 var spoor: Spoor                  ## het treinviaduct hoort bij de botsingen
 var bord_pos := Vector2.ZERO      ## midden van de gevel met de ingang van City Platzak
@@ -121,6 +122,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	garage = Garage.new(self)
 	kermis = Kermis.new(self)
 	dierentuin = Dierentuin.new(self)
+	circuit = Circuit.new(self)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.

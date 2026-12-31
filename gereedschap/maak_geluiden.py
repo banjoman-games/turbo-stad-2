@@ -186,6 +186,21 @@ def dieren():
     dierentuin()
 
 
+def circuit():
+    for naam, f, sec in (("piep", 620, 0.28), ("startpiep", 1240, 0.75)):
+        t = tijd(sec)
+        x = np.sign(np.sin(2 * np.pi * f * t)) * 0.4 + np.sin(2 * np.pi * f * t)
+        bewaar(naam, x * np.minimum(1, t * 200) * np.minimum(1, (sec - t) * 40), 0.4)
+    sec = 3.2                                      # het publiek: ruis met de klank van "aaah", en wat fluitjes
+    t = tijd(sec)
+    x = ruis(sec, 500, 1500, False)[:len(t)] + 0.6 * ruis(sec, 900, 2600, False)[:len(t)]
+    x *= np.minimum(1, t * 4) * np.minimum(1, (sec - t) / 1.6) * (1 + 0.25 * np.sin(2 * np.pi * 6 * t))
+    for s in (0.5, 1.3, 1.9):
+        k = (t - s) / 0.3
+        x += np.where((k > 0) & (k < 1), np.sin(2 * np.pi * (1900 + 500 * np.sin(np.pi * np.clip(k, 0, 1))) * t), 0) * 0.35 * np.max(np.abs(x))
+    bewaar("juich", x, 0.5)
+
+
 def dierentuin():
     bewaar("tetter", np.tanh(roep([420, 640, 720, 690, 520], [900, 1700, 2000, 1800, 1200], 0.9, 0.2) * 2.2), 0.5)
     t = tijd(1.3)
@@ -478,7 +493,7 @@ def kermis():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

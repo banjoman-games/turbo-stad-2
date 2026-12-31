@@ -21,6 +21,10 @@ const LIJST := {
 	"botje": {"naam": "BÖTJE", "wat": "vorige klant", "prijs": 66, "maat": Vector2(0.7, 0.7), "zeg": ["Hij zocht de uitgang. Hij was er bijna.", "Hij heeft het bonnetje nog in zijn hand. Ruilen kan dus."]},
 	"blub": {"naam": "BLÜB", "wat": "aquarium", "prijs": 249, "maat": Vector2(0.6, 1.5), "zeg": ["Er zit één vis in. Gisteren waren het er vier.", "De vis kijkt tevreden. Iets te tevreden."]},
 	"snurk": {"naam": "SNÜRK", "wat": "doodskist met kussens", "prijs": 444, "maat": Vector2(2.2, 1.0), "zeg": ["Slaapt als een roos. Een heel stille roos.", "Van een vampier geweest. Hij wilde iets met meer licht."]},
+	# Niet te koop: te winnen bij Races.
+	"beker1": {"naam": "BRONZEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er zit nog limonade in. Van de vorige winnaar.", "Brons. De kleur van een geroosterde boterham."]},
+	"beker2": {"naam": "ZILVEREN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je ziet jezelf erin. Met een heel dikke neus.", "Zilver! Vera heeft hem nog gepoetst. Met spuug."]},
+	"beker3": {"naam": "GOUDEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["GOUD! Van binnen is het chocola.", "Hij glimt zo hard dat de buren een zonnebril dragen."]},
 }
 const KLEUR := Shitea.BLAUW
 
@@ -332,6 +336,17 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			_deel(u, Vector2(0, 0), Vector2(2.05, 0.8), 0.4, 0.46, Color(0.75, 0.12, 0.2))
 			_deel(u, Vector2(-0.75, 0), Vector2(0.4, 0.6), 0.46, 0.58, Color(0.95, 0.9, 0.95))
 			_deel(u, Vector2(0, -0.44), Vector2(2.2, 0.08), 0.4, 1.2, Color(0.24, 0.13, 0.1))
+		"beker1", "beker2", "beker3":
+			var metaal: Color = {"beker1": Color(0.8, 0.5, 0.26), "beker2": Color(0.82, 0.85, 0.9), "beker3": goud}[id]
+			var h: float = {"beker1": 0.0, "beker2": 0.12, "beker3": 0.26}[id]
+			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.6 + h, Color(0.2, 0.14, 0.12))
+			_deel(u, Vector2(0.28, 0), Vector2(0.02, 0.36), 0.25, 0.42, metaal)
+			_deel(u, Vector2(0, 0), Vector2(0.3, 0.3), 0.6 + h, 0.67 + h, metaal.darkened(0.15), true)
+			_deel(u, Vector2(0, 0), Vector2(0.09, 0.09), 0.67 + h, 0.85 + h, metaal, true)
+			_deel(u, Vector2(0, 0), Vector2(0.3, 0.3), 0.85 + h, 1.0 + h, metaal, true)
+			_deel(u, Vector2(0, 0), Vector2(0.4, 0.4), 1.0 + h, 1.22 + h, metaal.lightened(0.1), true)
+			for y: float in [-0.25, 0.25]:
+				_deel(u, Vector2(0, y), Vector2(0.06, 0.1), 0.98 + h, 1.18 + h, metaal.darkened(0.1))
 	for d in u:
 		d.pos = p + d.pos.rotated(hoek)
 		d.hoek += hoek

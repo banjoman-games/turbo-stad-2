@@ -129,6 +129,19 @@ func _teken_buggy(n: Node2D, a: Auto) -> void:
 		n.draw_circle(Vector2(15, y), 1.2, Color(1, 0.95, 0.6))
 
 
+func _teken_raceauto(n: Node2D, a: Auto) -> void:
+	var wit := Color(0.94, 0.94, 0.92)
+	for x: float in [-14.0, 14.0]:
+		n.draw_line(Vector2(x, -7), Vector2(x, 7), ZWART, 1.2)
+		for y: float in [-10.0, 6.4]:
+			n.draw_rect(Rect2(x - 3.7, y, 7.4, 3.6), ZWART)
+	n.draw_rect(Rect2(18.5, -9.6, 4.5, 19.2), wit)
+	n.draw_rect(Rect2(-14, -6.5, 17, 13), wit)
+	n.draw_colored_polygon(PackedVector2Array([Vector2(-19, -4), Vector2(5, -4.2), Vector2(21, -2), Vector2(21, 2), Vector2(5, 4.2), Vector2(-19, 4)]), a.kleur)
+	n.draw_rect(Rect2(-23, -8.2, 5.5, 16.4), a.kleur)
+	n.draw_rect(Rect2(-5, -2.2, 8, 4.4), Color(0.08, 0.1, 0.14))
+
+
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
 	var draait := a.zwaailicht or (a == spel.auto and not spel.te_voet)
 	var t := Time.get_ticks_msec() * 0.023
@@ -185,6 +198,9 @@ func _teken(n: Node2D, a: Auto) -> void:
 		return
 	if a.soort == Auto.Soort.BUGGY:
 		_teken_buggy(n, a)
+		return
+	if a.soort == Auto.Soort.RACEAUTO:
+		_teken_raceauto(n, a)
 		return
 	if a.tweewieler:
 		_teken_tweewieler(n, a)

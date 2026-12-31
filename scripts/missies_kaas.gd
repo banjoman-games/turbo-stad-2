@@ -98,7 +98,7 @@ static func _open_veld(m: Missies, p: Vector2) -> Vector2:
 		for k in 12:
 			var r := q + Vector2.from_angle(k * TAU / 6.0) * (14.0 if k < 6 else 28.0)
 			var g := spel.terrein.bereken(r.x, r.y)
-			if g < 1.0 or absf(g - h) > 4.0 or spel.wegen.afstand_tot_weg(r) < 3.0 or not spel.gebouwen.vrij(r, 5.0) or spel.gebouwen.spoor.pos(spel.gebouwen.spoor.dichtste_s(r)).distance_to(r) < 45.0:
+			if g < 1.0 or absf(g - h) > 4.0 or Circuit.op_terrein(r, 5.0) or spel.wegen.afstand_tot_weg(r) < 3.0 or not spel.gebouwen.vrij(r, 5.0) or spel.gebouwen.spoor.pos(spel.gebouwen.spoor.dichtste_s(r)).distance_to(r) < 45.0:
 				mis += 1
 		if mis < minst:
 			minst = mis

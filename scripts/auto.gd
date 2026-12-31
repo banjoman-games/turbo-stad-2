@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS, PASSAGIER}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje", "passagiersvliegtuig"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS, PASSAGIER, RACEAUTO}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje", "passagiersvliegtuig", "raceauto"]
 ## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
 const UITVOERINGEN := {
 	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
@@ -78,6 +78,8 @@ var schade := 0.0:           ## 0 = heel, KAPOT = hij doet het niet meer
 			wrak = false
 var wrak := false            ## ontploft: zwartgeblakerd tot hij gemaakt of geblust is (zet dit na `schade`)
 const KAPOT := 100.0
+var taai := false            ## tijdens een race: deuken wel, maar nooit helemaal kapot (Races zet dit)
+const TAAI := 85.0
 var upgrades := {"motor": 0, "remmen": 0, "banden": 0}   ## 0..MAX_UPGRADE, uit de werkplaats
 const MAX_UPGRADE := 3
 var _fabriek := []                   ## de waarden zonder upgrades
@@ -261,6 +263,15 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			stuurkracht = 1.9
 			draai_vanaf = 3.0
 			grip = 10.0
+		Soort.RACEAUTO:    # laag, breed en plakt aan het asfalt; in het gras kun je er niks mee
+			lengte = 4.6
+			massa = 0.9
+			max_snelheid = 48.0
+			turbo_snelheid = 56.0
+			versnelling = 19.0
+			remkracht = 36.0
+			stuurkracht = 2.6
+			grip = 12.0
 		Soort.TAXI:        # iets vlotter dan gewoon
 			max_snelheid = 34.0
 			versnelling = 12.5
@@ -366,7 +377,7 @@ func is_kapot() -> bool:
 
 ## Een klap van v m/s. Een zware bus kan meer hebben dan een sportwagen.
 func deuk(v: float) -> void:
-	schade = clampf(schade + maxf(v, 0.0) * 1.6 / clampf(massa / 1.2, 0.8, 3.0), 0.0, KAPOT)
+	schade = clampf(schade + maxf(v, 0.0) * 1.6 / clampf(massa / 1.2, 0.8, 3.0), 0.0, TAAI if taai else KAPOT)
 
 
 ## Eén stap in de lucht: geen grip, dus gas en sturen doen bijna niets.

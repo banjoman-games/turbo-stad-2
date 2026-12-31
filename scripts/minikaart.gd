@@ -106,6 +106,12 @@ func _teken() -> void:
 		teken_letter(_tekens, _plek(spel.gebouwen.winkelcentrum.pos, true), "P", Color(0.9, 0.2, 0.35))
 		if spel.gezond.ziekenhuis_pos.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(spel.gezond.ziekenhuis_pos, true), "Z", Color(0.8, 0.1, 0.15))
+		if Circuit.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
+			var vera := _plek(Circuit.plek(Circuit.VERA), true)
+			teken_letter(_tekens, vera, "Q", Circuit.LETTER)
+			for c in spel.races.rijders:
+				if c.nr > 0:
+					_tekens.draw_circle(_plek(c.auto.pos, false), 3.5, Circuit.KLEUREN[c.nr])
 		if Dierentuin.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Dierentuin.MIDDEN, true), "O", Dierentuin.LETTER)
 		if Kermis.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

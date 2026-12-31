@@ -274,6 +274,8 @@ func _process(dt: float) -> void:
 			tekst = "E = treindienst rijden"
 		elif spel.dierendienst.baas.naast():
 			tekst = "E = ontsnapte dieren vangen"
+		elif spel.races.baas.naast():
+			tekst = "E = racen om de %s" % spel.races.beker()[0]
 		elif not a and spel.verblijven.hint() != "":
 			tekst = spel.verblijven.hint()
 		elif a:

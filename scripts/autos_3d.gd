@@ -89,7 +89,7 @@ func _process(dt: float) -> void:
 		elif a.soort == Auto.Soort.TRACTOR:
 			_pufjes(n, a)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
-		if a != spel.auto and n.position != Vector3(a.pos.x, a.hoogte, a.pos.y):
+		if a != spel.auto and not is_nan(a.hoogte) and n.position != Vector3(a.pos.x, a.hoogte, a.pos.y):
 			_zet_neer(a, n)
 		_draai_wielen(a, n, dt)
 
@@ -328,6 +328,11 @@ func _bouw(a: Auto) -> Mesh:
 		var buggy := st.commit()
 		buggy.surface_set_material(0, _materiaal)
 		return buggy
+	if a.soort == Auto.Soort.RACEAUTO:
+		_bouw_raceauto(st, k)
+		var race := st.commit()
+		race.surface_set_material(0, _materiaal)
+		return race
 	if a.vaart:
 		_bouw_boot(st, k)
 		var boot := st.commit()
@@ -549,6 +554,31 @@ func _bouw_buggy(st: SurfaceTool, k: Color) -> void:
 		_kist(st, 0.42, 0.5, Vector4(x - 0.05, x + 0.05, x - 0.05, x + 0.05), 0.8, 0.8, Color(0.35, 0.36, 0.4), ZWART)
 		for zij: float in [-1.0, 1.0]:
 			_wiel(st, Vector3(x, 0.46, zij * 0.86), zij, 0.46)
+
+
+## Open wielen, vleugels voor en achter, en een donkere kap over de bestuurder.
+func _bouw_raceauto(st: SurfaceTool, k: Color) -> void:
+	var wit := Color(0.94, 0.94, 0.92)
+	_kist(st, 0.1, 0.2, Vector4(-1.95, 1.6, -1.95, 1.6), 0.72, 0.66, ZWART, ZWART)                     # vloer
+	_kist(st, 0.18, 0.52, Vector4(0.5, 2.15, 0.5, 1.95), 0.3, 0.2, k, k)                             # neus
+	_kist(st, 0.18, 0.62, Vector4(-1.9, 0.6, -1.7, 0.5), 0.42, 0.32, k, k)                           # romp
+	for z: float in [-0.52, 0.52]:                                                                     # zijkanten
+		_kist(st, 0.18, 0.5, Vector4(-1.35, 0.35, -1.2, 0.1), 0.2, 0.16, wit, k, z)
+	_kist(st, 0.6, 0.86, Vector4(-0.55, 0.42, -0.4, 0.05), 0.24, 0.17, Color(0.08, 0.1, 0.14), Color(0.08, 0.1, 0.14))    # kap
+	_kist(st, 0.6, 1.08, Vector4(-1.35, -0.5, -0.95, -0.55), 0.17, 0.12, k, wit)                      # luchthapper
+	_kist(st, 0.12, 0.2, Vector4(1.85, 2.3, 1.85, 2.3), 0.96, 0.96, wit, wit)                          # voorvleugel
+	_kist(st, 0.9, 0.98, Vector4(-2.3, -1.75, -2.3, -1.8), 0.82, 0.82, wit, k)                         # achtervleugel
+	for z: float in [-1.0, 1.0]:
+		_kist(st, 0.12, 0.38, Vector4(1.85, 2.3, 1.9, 2.3), 0.03, 0.03, k, k, z * 0.96)
+		_kist(st, 0.55, 1.05, Vector4(-2.3, -1.75, -2.3, -1.8), 0.03, 0.03, k, k, z * 0.82)
+		_kist(st, 0.3, 0.92, Vector4(-1.95, -1.85, -2.05, -1.95), 0.03, 0.03, ZWART, ZWART, z * 0.3)
+	_kist(st, 0.36, 0.46, Vector4(-2.05, -1.95, -2.05, -1.95), 0.1, 0.1, ACHTERLICHT, ACHTERLICHT)
+	for x: float in [-1.4, 1.4]:
+		_kist(st, 0.3, 0.36, Vector4(x - 0.04, x + 0.04, x - 0.04, x + 0.04), 0.75, 0.75, ZWART, ZWART)
+		for zij: float in [-1.0, 1.0]:
+			_wiel(st, Vector3(x, 0.37, zij * 0.84), zij, 0.37)
+			_wiel(st, Vector3(x, 0.37, zij * 0.72), zij, 0.37)
+			_geen_wiel(st)
 
 
 const LAMP := Color(1, 0.95, 0.7)

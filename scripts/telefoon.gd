@@ -269,6 +269,8 @@ func _blad_scores() -> void:
 		hoogste += m
 		_tekst("%s%s" % [r[0], ["", ":  brons", ":  zilver", ":  GOUD!"][m]], 17, MEDAILLES[m])
 		_tekst("%d %s" % [n, r[2] if n == 1 else r[3]] if n > 0 else "Begin bij %s" % r[4], 13)
+		if r[0] == "Circuit" and spel.races.beste_ronde > 0.0:
+			_tekst("Snelste ronde: %s" % Races.klok(spel.races.beste_ronde), 13)
 	var titel := "Alles goud! Je bent de held van Turbo Stad" if goud == scores().size() else "Titel: %s" % TITELS[mini(hoogste / 3, TITELS.size() - 1)]
 	_tekst(titel, 18, Color(0.78, 0.6, 1.0))
 	_tekst("Brons vanaf %d, zilver vanaf %d, goud vanaf %d" % BRONS_ZILVER_GOUD, 14, Color(0.65, 0.72, 0.85))
@@ -285,6 +287,7 @@ func scores() -> Array:
 		["Bus", spel.busdienst.record, "halte in één dienst", "haltes in één dienst", "Buschauffeur Bertus (1 op de kaart)"],
 		["Trein", spel.treindienst.record, "station in één dienst", "stations in één dienst", "Machinist Truus (N op de kaart)"],
 		["Dierentuin", spel.dierendienst.record, "dier in één dienst", "dieren in één dienst", "Oppasser Zoë (O op de kaart)"],
+		["Circuit", spel.races.record, "race gewonnen", "races gewonnen", "Racebaas Vera (Q op de kaart)"],
 		["Schiettent", spel.attracties.schiet_record, "eend in één beurt", "eenden in één beurt", "de kermis (R op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
