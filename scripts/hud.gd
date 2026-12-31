@@ -203,8 +203,10 @@ func _process(dt: float) -> void:
 	_gepakt.text = "GEPAKT!" if boeien else spel.gepakt_tekst
 	_zwart.modulate.a = 1.0 if boeien else clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_tik_uitslag(dt)
-	_flits.visible = spel.achtrit.flits > 0.0
-	_flits.modulate.a = spel.achtrit.flits
+	var donker := spel.kamperen.donker               # slapen in je tent
+	_flits.visible = spel.achtrit.flits > 0.0 or donker > 0.0
+	_flits.color = Color.BLACK if donker > 0.0 else Color.WHITE
+	_flits.modulate.a = maxf(spel.achtrit.flits, donker)
 	if spel.bediening:                 # in het startmenu nog niet aftellen
 		_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
@@ -246,6 +248,8 @@ func _process(dt: float) -> void:
 			tekst = spel.bezorgdienst.hint()
 		elif spel.dierendienst.hint() != "":
 			tekst = spel.dierendienst.hint()
+		elif spel.kamperen.vast() or spel.kamperen.hint() != "":
+			tekst = spel.kamperen.hint()
 		elif spel.optreden.hint() != "":
 			tekst = spel.optreden.hint()
 		elif spel.attracties.hint() != "":

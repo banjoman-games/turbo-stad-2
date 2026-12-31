@@ -302,6 +302,7 @@ func scores() -> Array:
 		["Spookhuis", spel.spook.record, "spook bang in één rit", "spoken bang in één rit", "de kermis (R op de kaart)"],
 		["Wildwaterbaan", spel.zwempret.eend_record, "badeendje in één keer", "badeendjes in één keer", "het zwembad (L op de kaart)"],
 		["Duikplank", floori(spel.zwempret.duik_record), "punt van de jury", "punten van de jury", "het zwembad (L op de kaart)"],
+		["Vissen", spel.kamperen.gevangen.size(), "soort gevangen", "soorten gevangen", "de camping (Δ op de kaart)"],
 		["Hondenshow", spel.optreden.record, "show gewonnen", "shows gewonnen", "Omroeper Kees (Y op de kaart)"],
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],

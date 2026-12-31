@@ -35,6 +35,9 @@ func start(s: Spel) -> void:
 	shitea.spel = spel
 	add_child(shitea)
 	add_child(Dierentuin2D.new())
+	var camping := Camping2D.new()
+	camping.spel = spel
+	add_child(camping)
 	var hondenshow := Hondenshow2D.new()
 	hondenshow.spel = spel
 	add_child(hondenshow)

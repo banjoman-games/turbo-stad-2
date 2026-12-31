@@ -51,6 +51,7 @@ var speler := Poppetje.new()
 var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
+var kamperen: Kamperen             ## tent, vissen en marshmallows op de camping
 var optreden: Optreden             ## meedoen met de hondenshow
 var verkeer: Verkeer
 var stoplichten: Stoplichten
@@ -177,6 +178,7 @@ func _init() -> void:
 	races = Races.new(self)
 	huisdier = Huisdier.new(self)                    # kiest ook een gebouw dat nog vrij is
 	optreden = Optreden.new(self)
+	kamperen = Kamperen.new(self)
 
 
 func _ready() -> void:
@@ -321,7 +323,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast():
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -333,6 +335,7 @@ func _physics_process(dt: float) -> void:
 	dieren.tik(dt)
 	huisdier.tik(dt)
 	optreden.tik(dt)
+	kamperen.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -706,6 +709,7 @@ func bewaar() -> Dictionary:
 		"kermis": attracties.bewaar(),
 		"huisdieren": huisdier.bewaar(),
 		"hondenshow": optreden.bewaar(),
+		"camping": kamperen.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -796,6 +800,7 @@ func begin(d: Dictionary) -> void:
 	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
 	optreden.begin(d.get("hondenshow", {}))
+	kamperen.begin(d.get("camping", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -962,7 +967,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1208,7 +1213,7 @@ func wil_boost() -> bool:
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
 	var s := binnen.loper if binnen.kamer else speler
-	if spook.bezig or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+	if spook.bezig or kamperen.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return
 	s.vz = SPRING
 	s.in_lucht = true

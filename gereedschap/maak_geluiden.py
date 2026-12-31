@@ -563,9 +563,30 @@ def hondenshow():
     bewaar("roffel", np.tanh(x), 0.5)
 
 
+def camping():
+    """Gitaar bij het kampvuur: rustig getokkel in G, acht maten, rondlopend."""
+    def snaar(midi, d):
+        n = int(SR / (440 * 2 ** ((midi - 69) / 12)))
+        buf = np.random.default_rng(midi).uniform(-1, 1, n)
+        uit = np.zeros(int(d * SR))
+        for i in range(0, len(uit), n):            # Karplus-Strong: de snaar klinkt steeds doffer
+            stuk = uit[i:i + n]
+            stuk[:] = buf[:len(stuk)]
+            buf = 0.498 * (buf + np.roll(buf, 1))
+        return uit * np.minimum(1, (d - np.arange(len(uit)) / SR) * 8)
+    l = Lied(92, 32)
+    akk = {"G": [43, 55, 59, 62, 67], "D": [50, 57, 62, 66, 69], "e": [40, 55, 59, 64, 67], "C": [48, 55, 60, 64, 67]}
+    for m, a in enumerate("GDeCGDCG"):
+        for k, s in enumerate([0, 2, 3, 4, 1, 3, 4, 2]):
+            l.plaats(m * 4 + k * 0.5, snaar(akk[a][s], 1.6), 0.5 if k else 0.8)
+    for tel, n in [(0, 74), (1.5, 71), (3, 67), (4, 69), (6, 66), (8, 67), (9.5, 71), (11, 76), (12, 72), (14, 76), (16, 74), (17.5, 79), (19, 74), (20, 78), (22, 74), (24, 76), (25.5, 72), (27, 69), (28, 71)]:
+        l.plaats(tel, snaar(n, 1.4), 0.55)
+    bewaar("gitaar", np.tanh(l.x * 0.8), 0.6, 1)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:
