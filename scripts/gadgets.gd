@@ -74,12 +74,12 @@ func in_rook(p: Vector2) -> bool:
 ## Zoveel meter zit er onder je voeten (boven zee: tot het water).
 func ruimte() -> float:
 	var s := _spel.speler
-	return s.hoogte - maxf(Terrein.WATER, _spel.grond_onder(s.pos, s.hoogte))
+	return s.hoogte - maxf(Zwembad.peil(s.pos), _spel.grond_onder(s.pos, s.hoogte))
 
 
 func kan_openen() -> bool:
 	var s := _spel.speler
-	return _spel.te_voet and s.in_lucht and not s.parachute and s.vz < 0.0 and ruimte() > TE_LAAG
+	return _spel.te_voet and s.in_lucht and not s.parachute and not s.duikt and s.vz < 0.0 and ruimte() > TE_LAAG
 
 
 func open_parachute() -> void:

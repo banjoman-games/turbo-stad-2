@@ -35,6 +35,9 @@ func start(s: Spel) -> void:
 	shitea.spel = spel
 	add_child(shitea)
 	add_child(Dierentuin2D.new())
+	var zwembad := Zwembad2D.new()
+	zwembad.spel = spel
+	add_child(zwembad)
 	var circuit := Circuit2D.new()
 	circuit.spel = spel
 	add_child(circuit)
@@ -231,6 +234,11 @@ func _process(dt: float) -> void:
 
 func _teken_speler() -> void:
 	var slaapt := spel.speler.slaapt
+	if spel.speler.duikt:                      # recht is van boven klein, plat is lang
+		var sp := spel.speler
+		var lang := lerpf(0.35 + 0.65 * absf(sin(sp.salto)), 0.4, sp.opgerold)
+		Voetgangers2D.teken(_speler_node, sp, Vector2.ZERO, PI if sin(sp.salto) >= 0.0 else 0.0, true, Vector2(lang, 0.6 + 0.5 * absf(cos(sp.schroef))))
+		return
 	if spel.speler.rolt:                       # van boven: lang, kort, lang, kort...
 		var lang := cos(spel.speler.rol_hoek)
 		for i in 5:

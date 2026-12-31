@@ -131,6 +131,10 @@ func start(s: Spel) -> void:
 	shitea.name = "Shitea"
 	add_child(shitea)
 	shitea.start(spel)
+	var zwembad := Zwembad3D.new()
+	zwembad.name = "Zwembad"
+	add_child(zwembad)
+	zwembad.start(spel)
 	var circuit := Circuit3D.new()
 	circuit.name = "Circuit"
 	add_child(circuit)
@@ -280,7 +284,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.attracties.rit > 0 or not spel.reist() and (spel.te_voet or a.open)
+	_speler_model.visible = spel.attracties.rit > 0 or spel.zwempret.rit > 0 or not spel.reist() and (spel.te_voet or a.open)
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -346,6 +350,12 @@ func _process(dt: float) -> void:
 	var rit := spel.attracties.rit
 	var normaal := 13.0 if rit == Attracties.Rit.SHOW else 9.0 if rit == Attracties.Rit.RAD else 6.0 if rit == Attracties.Rit.BOTS else 20.0 if spel.trein else 15.0 if spel.bus or spel.meerit else 10.0 if zweeft else 4.5 if spel.te_voet else 9.0 + groot * 0.9
 	var omhoog := 2.0 if rit == Attracties.Rit.SHOW else 3.0 if rit == Attracties.Rit.RAD else 3.4 if rit == Attracties.Rit.BOTS else 7.0 if spel.trein else 6.5 if spel.bus or spel.meerit else 6.0 if zweeft else 2.0 if spel.te_voet else 4.2 + groot * 0.35
+	if spel.zwempret.rit == Zwempret.Rit.GLIJ:
+		normaal = 5.5
+		omhoog = 2.6
+	elif spel.speler.duikt and spel.te_voet:
+		normaal = 8.0
+		omhoog = 3.4
 	var kijk_hoogte := 1.4 if spel.te_voet else 1.0
 	_ver = lerpf(_ver, 1.0 if spel.magneet.kraan.hangt else 0.0, minf(1.0, dt * 1.5))      # een trein is lang
 	normaal += _ver * 20.0

@@ -106,6 +106,12 @@ func _teken() -> void:
 		baan.append(baan[0])
 		_tekenaar.draw_polyline(baan, Color(0.95, 0.95, 0.95), 17.0)
 		_tekenaar.draw_polyline(baan, Color(0.2, 0.2, 0.22), 12.0)
+	if gebied.has_point(Zwembad.MIDDEN):
+		_tekenaar.draw_set_transform(Zwembad.MIDDEN, Zwembad.HOEK)
+		_tekenaar.draw_rect(Zwembad.TERREIN.grow(1.0), Zwembad.TEGEL)
+		for b: Array in Zwembad.BADEN:
+			_tekenaar.draw_rect(b[0], Color(0.2, 0.65, 0.95))
+		_tekenaar.draw_set_transform(Vector2.ZERO)
 	for land in VerreLanden.LANDEN:
 		_tekenaar.draw_rect(VerreLanden.vlak(land, VerreLanden.BAAN), Color(0.2, 0.2, 0.22))
 	for e in _spel.gebouwen.erven.lijst:

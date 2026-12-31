@@ -201,6 +201,19 @@ def circuit():
     bewaar("juich", x, 0.5)
 
 
+def zwembad():
+    delen = []
+    for sec in (0.12, 0.55):                       # fuut-FUUUT: een toon met een erwtje erin
+        t = tijd(sec)
+        x = np.sin(2 * np.pi * 2350 * t + 5 * np.sin(2 * np.pi * 34 * t)) * (0.75 + 0.25 * np.sin(2 * np.pi * 34 * t))
+        x = x + 0.12 * ruis(sec, 2000, 5000, False)[:len(t)]
+        delen += [x * np.minimum(1, t * 120) * np.minimum(1, (sec - t) * 40), np.zeros(int(0.05 * SR))]
+    bewaar("fluit", np.concatenate(delen), 0.5)
+    t = tijd(6.0)                                  # stromend water
+    x = ruis(6.0, 300, 2500)[:len(t)] * (1 + 0.3 * np.sin(2 * np.pi * t / 2)) + 0.5 * ruis(6.0, 1500, 6000)[:len(t)] * (1 + 0.4 * np.sin(2 * np.pi * t / 1.5))
+    bewaar("water", x, 0.5)
+
+
 def dierentuin():
     bewaar("tetter", np.tanh(roep([420, 640, 720, 690, 520], [900, 1700, 2000, 1800, 1200], 0.9, 0.2) * 2.2), 0.5)
     t = tijd(1.3)
@@ -493,7 +506,7 @@ def kermis():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

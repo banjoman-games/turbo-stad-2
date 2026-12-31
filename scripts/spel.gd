@@ -78,6 +78,7 @@ var verblijven: Verblijven          ## de dieren in de dierentuin
 var dierendienst: Dierendienst
 var races: Races                    ## racen op het circuit
 var attracties: Attracties          ## de kermis
+var zwempret: Zwempret              ## het zwembad
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
@@ -162,6 +163,7 @@ func _init() -> void:
 	missies = Missies.new(self)                      # na de vaste plekken: de ambulance hoort bij een missie
 	bureaus = Politiebureaus.new(self)               # als laatste: een gebouw dat nog nergens voor gebruikt wordt
 	attracties = Attracties.new(self)
+	zwempret = Zwempret.new(self)
 	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 	treindienst = Treindienst.new(self)
 	verblijven = Verblijven.new(self)
@@ -307,7 +309,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and not speler.slaapt:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not speler.slaapt:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -335,6 +337,7 @@ func _physics_process(dt: float) -> void:
 		speler.hoogte = meerit.hoogte
 		speler.hoek = meerit.hoek
 	attracties.tik(dt)
+	zwempret.tik(dt)
 	verblijven.tik(dt)
 	dierendienst.tik(dt)
 	races.tik(dt)
@@ -613,6 +616,9 @@ func bewaar() -> Dictionary:
 	if attracties.rit != Attracties.Rit.NIETS:      # of naast het reuzenrad
 		var k := Kermis.plek(Kermis.RAD_IN)
 		voeten = Vector3(k.x, k.y, Kermis.VLOER)
+	if zwempret.rit != Zwempret.Rit.NIETS or speler.duikt:      # of bij de kleedhokjes
+		var k := Zwembad.plek(Zwembad.KLEED_IN)
+		voeten = Vector3(k.x, k.y, Zwembad.VLOER)
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -637,6 +643,7 @@ func bewaar() -> Dictionary:
 		"dier_record": dierendienst.record,
 		"race": {"gewonnen": races.gewonnen, "overwinningen": races.record, "ronde": races.beste_ronde},
 		"kermis": attracties.bewaar(),
+		"zwembad": zwempret.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
@@ -723,6 +730,7 @@ func begin(d: Dictionary) -> void:
 	dierendienst.record = int(d.get("dier_record", 0))
 	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
+	zwempret.begin(d.get("zwembad", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
 	havendienst.vlak = {}
@@ -742,8 +750,9 @@ func begin(d: Dictionary) -> void:
 		speler.pos = Vector2(s[0], s[1])
 		speler.hoogte = grond_onder(speler.pos, s[2])
 		speler.hoek = s[3]
-		speler.hoogte = maxf(speler.hoogte, DRIJF)
-		speler.zwemt = grond_onder(speler.pos, speler.hoogte) < DRIJF
+		speler.peil = Zwembad.peil(speler.pos)
+		speler.hoogte = maxf(speler.hoogte, speler.peil + DRIJF)
+		speler.zwemt = grond_onder(speler.pos, speler.hoogte) < speler.peil + DRIJF
 	kraak.uit_de_grot()
 	gevangenis.begin(d.get("gevangenis", {}))
 	gadgets.begin(d.get("gadgets", {}))
@@ -771,7 +780,8 @@ const KANT := 3.2                   ## zo hoog mag een steiger of kade zijn om e
 
 ## In ondiep water loop je langzaam, in diep water zwem je. Kapitein Kees is het snelst.
 func _tik_water(s: Poppetje, rennen: bool) -> void:
-	var g := grond_onder(s.pos, s.hoogte)
+	s.peil = Zwembad.peil(s.pos)
+	var g := grond_onder(s.pos, s.hoogte) - s.peil
 	s.zwemt = g < DRIJF
 	if g > -0.15:
 		return
@@ -781,12 +791,13 @@ func _tik_water(s: Poppetje, rennen: bool) -> void:
 
 ## Zwem je tegen een steiger of kade aan, dan klim je erop.
 func _klim_op_de_kant(s: Poppetje) -> void:
-	if not s.zwemt or s.snelheid < 0.5:
+	var in_bad := Zwembad.bad(s.pos) >= 0 and s.hoogte < s.peil        # daar mag je ook uit als je kunt staan
+	if not (s.zwemt or in_bad) or s.snelheid < 0.5:
 		return
 	for ver: float in [0.7, 1.2, 1.7, 2.2]:
 		var q := s.pos + s.vooruit() * ver
-		var top := gebouwen.dak(q, KANT)
-		if top > 0.1 and _duw_speler(q, top).length() < 0.01:
+		var top := gebouwen.dak(q, s.peil + (0.5 if in_bad else KANT))
+		if top > s.peil + 0.1 and _duw_speler(q, top).length() < 0.01:
 			s.pos = q
 			s.hoogte = top
 			s.zwemt = false
@@ -879,7 +890,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe() or zwempret.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1009,7 +1020,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
@@ -1239,11 +1250,15 @@ func _speler_landt(g: float, v: float) -> void:
 	speler.parachute = false
 	var van_knal := knal.gelanceerd
 	knal.gelanceerd = false
-	if Terrein.is_water(g):
+	speler.peil = Zwembad.peil(speler.pos)
+	if speler.duikt:
+		zwempret.geland(Terrein.is_water(g - speler.peil), v)
+		speler.zwemt = g - speler.peil < DRIJF
+	elif Terrein.is_water(g - speler.peil):
 		speler.rolt = false
 		_rol_pijn = 0.0
 		geluid.emit("plons", speler.pos, 0.8)
-		speler.zwemt = g < DRIJF
+		speler.zwemt = g - speler.peil < DRIJF
 		if v > 5.0:
 			melding.emit("Plons!")
 		gezond.val(v * 0.6)                        # water is zachter dan straat
@@ -1283,6 +1298,9 @@ func _tik_speler(dt: float) -> void:
 		s.springt = false
 		if not gleed and gebouwen.kazerne.bij_paal(s.pos):
 			melding.emit("Wieeee!")
+	elif s.duikt:
+		zwempret.tik_duik(s, dt)
+		s.pos += s.vooruit() * s.snelheid * dt
 	elif s.in_lucht and not s.springt:
 		gadgets.tik_lucht(s, dt)
 		s.pos += s.vooruit() * s.snelheid * dt
@@ -1309,24 +1327,26 @@ func _tik_speler(dt: float) -> void:
 		s.zwemt = false
 	else:
 		_klim_op_de_kant(s)
-	var g := maxf(grond_onder(s.pos, s.hoogte), DRIJF)
+	s.peil = Zwembad.peil(s.pos)
+	var g := maxf(grond_onder(s.pos, s.hoogte), s.peil + DRIJF)
 	# Door lava lopen kan niet, en in een hoek geklemd kom je nooit door een muur.
 	if not s.in_lucht and Eilanden.is_lava(s.pos, g) or _duw_speler(s.pos, s.hoogte).length() > 0.05:
 		s.pos = oud
 		s.snelheid = 0.0
 		s.rol_v = Vector2.ZERO
-		g = maxf(grond_onder(oud, s.hoogte), DRIJF)
+		s.peil = Zwembad.peil(oud)
+		g = maxf(grond_onder(oud, s.hoogte), s.peil + DRIJF)
 	if not s.in_lucht and g >= s.hoogte - 0.6:
 		s.hoogte = g
 		s.vz = 0.0
-		if s.rolt and g < Terrein.WATER - 0.4:     # het water in gerold
+		if s.rolt and g < s.peil - 0.4:     # het water in gerold
 			_speler_landt(g, 0.0)
 		return
 	s.in_lucht = true                          # van een dak gestapt, gesprongen of omver
 	if s.vz > 0.0 and s.hoogte + s.vz * dt + 1.55 > gebouwen.plafond(s.pos, s.hoogte):
 		s.vz = 0.0                             # hoofd gestoten
 	s.hoogte += s.vz * dt
-	if s.hoogte <= maxf(g, Terrein.WATER) and s.vz <= 0.0:
+	if s.hoogte <= maxf(g, s.peil) and s.vz <= 0.0:
 		var v := -s.vz
 		s.in_lucht = false
 		s.hoogte = g

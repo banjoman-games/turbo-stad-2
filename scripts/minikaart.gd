@@ -114,6 +114,8 @@ func _teken() -> void:
 					_tekens.draw_circle(_plek(c.auto.pos, false), 3.5, Circuit.KLEUREN[c.nr])
 		if Dierentuin.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Dierentuin.MIDDEN, true), "O", Dierentuin.LETTER)
+		if Zwembad.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(Zwembad.MIDDEN, true), "L", Zwembad.LETTER)
 		if Kermis.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Kermis.MIDDEN, true), "R", Kermis.LETTER)
 		if Kazerne.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

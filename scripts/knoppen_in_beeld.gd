@@ -33,6 +33,8 @@ static func _bij_a(spel: Spel) -> String:
 		return "springen"
 	if spel.te_voet:
 		var s := spel.speler
+		if spel.zwempret.plank >= 0:
+			return "van de plank!"
 		return "" if spel.reist() or s.zwemt or s.klimt or s.in_lucht and not s.springt else "springen"
 	return "omhoog" if spel.auto.vliegt else "boost"
 

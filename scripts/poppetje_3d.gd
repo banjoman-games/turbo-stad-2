@@ -26,27 +26,49 @@ static var _verf: StandardMaterial3D
 func start(p: Poppetje) -> void:
 	pop = p
 	scale = p.vorm
+	if p.badpak:
+		_start_badpak(p)
+		return
+	_bouw_lijf(p, p.shirt, p.broek, p.broek, PopModel.SCHOEN)
+	_maak_haar(p)
+	_af(p)
+
+
+## Een ouderwets badpak met een streep, blote benen en een badmuts.
+func _start_badpak(p: Poppetje) -> void:
+	_bouw_lijf(p, p.shirt, p.shirt.darkened(0.25), p.huid, p.huid)
+	for h: float in [1.0, 1.2]:
+		_blok(self, Vector3(0.3, 0.07, 0.4), Vector3(0.0, h, 0), Color.WHITE)
+	_blok(self, Vector3(0.33, 0.12, 0.31), Vector3(-0.01, 1.78, 0), Color(1.0, 0.45, 0.6))
+	_blok(self, Vector3(0.08, 0.16, 0.3), Vector3(-0.13, 1.68, 0), Color(1.0, 0.45, 0.6))
+	_blok(self, Vector3(0.07, 0.07, 0.07), Vector3(-0.01, 1.87, 0), Color.WHITE)
+	_af(p)
+
+
+func _bouw_lijf(p: Poppetje, shirt: Color, broek: Color, scheen: Color, voet: Color) -> void:
 	for kant: float in [-1.0, 1.0]:
 		var been := _scharnier(self, Vector3(0, PopModel.HEUP, kant * PopModel.BEEN_Z))
-		_stuk(been, PopModel.DIJ, PopModel.HEUP, p.broek)
+		_stuk(been, PopModel.DIJ, PopModel.HEUP, broek)
 		var knie := _scharnier(been, Vector3(0, PopModel.KNIE - PopModel.HEUP, 0))
-		_stuk(knie, PopModel.SCHEEN, PopModel.KNIE, p.broek)
-		_blok(knie, Vector3(0.25, 0.09, 0.12), Vector3(0.045, 0.045 - PopModel.KNIE, 0), PopModel.SCHOEN)
+		_stuk(knie, PopModel.SCHEEN, PopModel.KNIE, scheen)
+		_blok(knie, Vector3(0.25, 0.09, 0.12), Vector3(0.045, 0.045 - PopModel.KNIE, 0), voet)
 		_benen.append(been)
 		_knieen.append(knie)
 		var arm := _scharnier(self, Vector3(0, PopModel.SCHOUDER, kant * PopModel.ARM_Z))
-		_stuk(arm, PopModel.MOUW, PopModel.SCHOUDER, p.shirt)
+		_stuk(arm, PopModel.MOUW, PopModel.SCHOUDER, shirt)
 		_stuk(arm, PopModel.BOVENARM, PopModel.SCHOUDER, p.huid)
 		var elleboog := _scharnier(arm, Vector3(0, PopModel.ELLEBOOG - PopModel.SCHOUDER, 0))
 		_stuk(elleboog, PopModel.ONDERARM, PopModel.ELLEBOOG, p.huid)
 		_stuk(elleboog, PopModel.HANDJE, PopModel.ELLEBOOG, p.huid)
 		_armen.append(arm)
 		_ellebogen.append(elleboog)
-	_stuk(self, PopModel.HEUPEN, 0.0, p.broek, 8, 0.7)
-	_stuk(self, PopModel.ROMP, 0.0, p.shirt, 8, 0.7)
+	_stuk(self, PopModel.HEUPEN, 0.0, broek, 8, 0.7)
+	_stuk(self, PopModel.ROMP, 0.0, shirt, 8, 0.7)
 	_stuk(self, PopModel.NEK, 0.0, p.huid)
 	_stuk(self, PopModel.HOOFD, 0.0, p.huid, 8, 0.5, true)
-	_maak_haar(p)
+
+
+func _af(p: Poppetje) -> void:
 	_maak_extra(p)
 	for kant: float in [-1.0, 1.0]:
 		_blok(self, Vector3(0.02, 0.05, 0.04), Vector3(0.146 if p.extra != "masker" else 0.158, 1.63, kant * 0.07), Color(0.1, 0.1, 0.12) if p.extra != "masker" else Color.WHITE)
@@ -144,6 +166,8 @@ func _process(dt: float) -> void:
 		transform = pop.stoel * Transform3D(Basis.IDENTITY, Vector3(0, -0.81, 0))
 		_ellebogen[0].rotation.z = 0.2
 		_ellebogen[1].rotation.z = 0.2
+	if pop.duikt:
+		_duik()
 	if pop.slaapt:
 		rotation.z = PI * 0.5
 	elif _plat > 0.0:
@@ -184,6 +208,18 @@ func _rol_op() -> void:
 		_ellebogen[i].rotation.z = lerpf(_ellebogen[i].rotation.z, 1.5, _rol)
 
 
+## Van de duikplank: draaien om het midden van je lijf, opgerold of zo recht als een plank.
+func _duik() -> void:
+	var midden := 0.95 * scale.y
+	basis = Basis(Vector3.UP, -pop.hoek) * Basis(Vector3.BACK, -pop.salto) * Basis(Vector3.UP, -pop.schroef) * Basis.from_scale(pop.vorm)
+	position += Vector3(0, midden, 0) - basis.orthonormalized() * Vector3(0, midden, 0)
+	for i in 2:
+		_benen[i].rotation.z = 2.1 * pop.opgerold
+		_knieen[i].rotation.z = -2.2 * pop.opgerold
+		_armen[i].rotation.z = lerpf(3.0, 1.3, pop.opgerold)       # gestrekt: armen langs je oren
+		_ellebogen[i].rotation.z = 1.5 * pop.opgerold
+
+
 ## Hand over hand het hek op.
 func _klim() -> void:
 	var t := pop.stap * 4.0
@@ -198,7 +234,7 @@ func _klim() -> void:
 func _zwem() -> void:
 	rotation.z = -1.42 * _plat
 	var voor := pop.vooruit() * -0.95 * _plat
-	position += Vector3(voor.x, (Terrein.WATER - 0.22 - pop.hoogte) * _plat, voor.y)
+	position += Vector3(voor.x, (pop.peil - 0.22 - pop.hoogte) * _plat, voor.y)
 	var t := pop.stap * 1.9 if _plat > 0.4 else Time.get_ticks_msec() * 0.003
 	for i in 2:
 		_benen[i].rotation.z = sin(t * 3.0 + i * PI) * 0.35

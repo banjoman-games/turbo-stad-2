@@ -56,6 +56,7 @@ func _ready() -> void:
 	winkelscherm.veranderd.connect(wereld_3d.nieuwe_speler)
 	winkelscherm.veranderd.connect(spel.binnen.vernieuw)
 	spel.team.gewisseld.connect(wereld_3d.nieuwe_speler)
+	spel.zwempret.badpak_aan.connect(wereld_3d.nieuwe_speler)
 	telefoon.name = "Telefoon"
 	reisscherm.name = "Reisscherm"
 	winkelscherm.op_reis.connect(reisscherm.vertrek)

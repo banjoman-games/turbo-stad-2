@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -158,6 +158,11 @@ func _process(dt: float) -> void:
 
 	_zet("kermis", _hard(Kermis.MIDDEN) * 0.4 if speel else 0.0, dt)       # het draaiorgel
 
+	var bad := _hard(Zwembad.MIDDEN) * 0.12                                # het zwembad, en geraas in de glijbaan
+	if spel.zwempret.rit == Zwempret.Rit.GLIJ:
+		bad = 0.2 + spel.zwempret.v * 0.03
+	_zet("water", bad if speel else 0.0, dt, 0.9 + (spel.zwempret.v * 0.03 if spel.zwempret.rit == Zwempret.Rit.GLIJ else 0.0))
+
 	# Sfeer: regen, overdag vogels en 's nachts krekels, vooral buiten de stad.
 	var k := spel.klimaat
 	var buiten := clampf((spel.speler_pos().distance_to(Terrein.STAD_MIDDEN) - 120.0) / 150.0, 0.15, 1.0)
@@ -174,7 +179,7 @@ func _process(dt: float) -> void:
 	if stap != _stap:
 		_stap = stap
 		if spel.te_voet and not spel.speler.in_lucht:
-			var nat := not spel.binnen.kamer and spel.speler.hoogte < -0.15
+			var nat := not spel.binnen.kamer and spel.speler.hoogte < spel.speler.peil - 0.15
 			_speel_los("plons" if nat else "stap", spel.speler.pos, 0.14 if nat else 0.3)
 	_werk_radio_bij()
 

@@ -237,6 +237,8 @@ func _process(dt: float) -> void:
 			tekst = spel.dierendienst.hint()
 		elif spel.attracties.hint() != "":
 			tekst = spel.attracties.hint()
+		elif spel.zwempret.hint() != "":
+			tekst = spel.zwempret.hint()
 		elif spel.trein and spel.treindienst.bezig():
 			tekst = spel.treindienst.hint()
 		elif spel.trein:
