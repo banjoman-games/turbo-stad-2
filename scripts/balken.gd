@@ -32,7 +32,7 @@ func _draw() -> void:
 	var hoek := size - Vector2(24, 112)
 	var leven := spel.gezond.leven / Gezondheid.MAX
 	_balk(hoek, leven, Color(0.9, 0.2, 0.25), "Leven")
-	var extra := spel.inbraak.balk() if spel.slee.rit == Slee.Rit.NIETS else spel.slee.balk()
+	var extra := _van_nu()
 	if not extra.is_empty():
 		_balk(hoek - Vector2(0, 28), extra[0], extra[1], extra[2])
 	var gadget := "" if extra else _gadget()
@@ -50,8 +50,16 @@ func _draw() -> void:
 			_balk(hoek - Vector2(0, 56), banden[0], banden[1], banden[2])
 
 
+## Inbraak, slee, kameel en piramide gebruiken dezelfde plek; er is er hoogstens een bezig.
+func _van_nu() -> Array:
+	for q: Array in [spel.slee.balk(), spel.kamelen.balk(), spel.piramide.balk()]:
+		if not q.is_empty():
+			return q
+	return spel.inbraak.balk()
+
+
 func _extra() -> Array:
-	var b := spel.inbraak.balk() if spel.slee.rit == Slee.Rit.NIETS else spel.slee.balk()
+	var b := _van_nu()
 	if b.is_empty():
 		b = spel.races.balk()
 	return [] if b.is_empty() else [roundi(b[0] * 100.0), b[2]]

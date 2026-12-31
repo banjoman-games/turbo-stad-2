@@ -155,6 +155,14 @@ func _process(dt: float) -> void:
 			_knieen[i].rotation.z = -1.5
 			_armen[i].rotation.z = 0.75
 			_ellebogen[i].rotation.z = 0.5 if pop.stuurt else 1.2 + 0.25 * sin(Time.get_ticks_msec() * 0.008 + i * PI)     # happen
+	if pop.ruiter or _benen[0].rotation.x != 0.0:      # wijdbeens tussen de bulten
+		for i in 2:
+			_benen[i].rotation.x = (0.6 if i == 0 else -0.6) if pop.ruiter else 0.0
+			if pop.ruiter:
+				_benen[i].rotation.z = 0.35
+				_knieen[i].rotation.z = -0.6
+				_armen[i].rotation.z = 0.9
+				_ellebogen[i].rotation.z = 0.5
 	if (pop.draagt > 0 or pop.houdt) and not pop.rolt:            # armen om de doos
 		for i in 2:
 			_armen[i].rotation.z = 0.75

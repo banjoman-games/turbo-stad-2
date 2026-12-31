@@ -64,6 +64,8 @@ class Kamer:
 	var uit_tekst := "naar buiten"
 	var plafond := false
 	var poorten: Array[Poort] = []
+	var fakkels := false           ## geen ramen, warm licht (Piramide)
+	var bol := Vector3.ZERO        ## een rollende rots: x, y en straal (0 = geen)
 	var donker := false             ## 's nachts bij iemand thuis
 	var maat: Vector2
 	var vloer: Color
@@ -135,12 +137,15 @@ func uit() -> void:
 	if kamer == null:
 		return
 	var inbraak := _spel.inbraak.binnen()
+	var piramide := _spel.piramide.binnen()
 	_spel.meubels.laat_los()
 	_spel.meubels.shitea.opnieuw()
 	kamer = null
 	winkel = null
 	if inbraak:
 		_spel.inbraak.buiten()
+	if piramide:
+		_spel.piramide.buiten()
 	bureau = false
 	loper = null
 	var s := _spel.speler
@@ -210,6 +215,11 @@ func tik(dt: float) -> void:
 	if _spel.inbraak.binnen():
 		_spel.inbraak.tik_binnen(dt)
 		if kamer == null:                          # gepakt
+			return
+		s = loper
+	if _spel.piramide.binnen():
+		_spel.piramide.tik(dt)
+		if kamer == null:                          # eruit, met de schat
 			return
 		s = loper
 	_spel.meubels.tik(dt)
@@ -317,6 +327,8 @@ func hint() -> String:
 		return _spel.meubels.hint(p)
 	if p == null and _spel.inbraak.binnen():
 		return "E = wegwezen met %s" % Winkels.euro(_spel.inbraak.zak) if bij_deur() else _spel.inbraak.hint_binnen()
+	if p == null and _spel.piramide.binnen() and _spel.piramide.zaal == Piramide.Zaal.GANG:
+		return _spel.piramide.hint()
 	if p == null and not bij_deur() and _spel.huisdier.hint_binnen() != "":
 		return _spel.huisdier.hint_binnen()
 	return "E = " + p.tekst if p else "E = " + kamer.uit_tekst if bij_deur() else kamer.naam
@@ -337,6 +349,9 @@ func doe() -> void:
 		return
 	if p.actie.begins_with("huisdier:"):
 		_spel.huisdier.bij_hokje(p.actie.trim_prefix("huisdier:"))
+		return
+	if p.actie.begins_with("piramide:"):
+		_spel.piramide.doe(p.actie.trim_prefix("piramide:"))
 		return
 	if p.actie.begins_with("buit"):
 		_spel.inbraak.pak(int(p.actie.trim_prefix("buit")))
@@ -491,9 +506,10 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.GADGETS: _maak_gadgets()
 		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
 		Winkels.Soort.MEUBELS: _spel.meubels.maak_winkel(self)
+		Winkels.Soort.PIRAMIDE: _spel.piramide.richt_in(self)
 		Winkels.Soort.ASIEL: _spel.huisdier.maak_asiel(self)
 	_spel.huisdier.in_kamer(kamer, w)
-	if kamer.uitgang:
+	if kamer.uitgang and not kamer.fakkels:
 		_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
 	return kamer
 

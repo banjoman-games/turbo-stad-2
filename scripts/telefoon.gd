@@ -312,6 +312,8 @@ func scores() -> Array:
 		["Duikplank", floori(spel.zwempret.duik_record), "punt van de jury", "punten van de jury", "het zwembad (L op de kaart)"],
 		["Vissen", spel.kamperen.gevangen.size(), "soort gevangen", "soorten gevangen", "de camping (Δ op de kaart)"],
 		["Skiën", spel.skien.races, "keer gewonnen van Oma", "keer gewonnen van Oma", "De Blauwe Bil (S in Brrrland)"],
+		["Kamelenrace", spel.kamelen.races, "race gewonnen", "races gewonnen", "Kamelen-Kamiel (K in Zandbak)"],
+		["Schat van Toetanjaap", spel.piramide.gehaald, "keer gevonden", "keer gevonden", "De piramide (P in Zandbak)"],
 		["Glibberrace", spel.slee.races, "race gewonnen", "races gewonnen", "Slee-Sjaan (G in Brrrland)"],
 		["Sneeuwballen", spel.sneeuwballen.record * 3, "punt", "punten", "Bibber-Bas (S in Brrrland)"],
 		["Huisdier", spel.huisdier.kracht.beet, "agent beetgenomen", "agenten beetgenomen", "het asiel (♥ op de kaart)"],

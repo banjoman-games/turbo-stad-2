@@ -194,7 +194,7 @@ func tik(dt: float) -> void:
 		return
 	if kracht.tik(dt) or _doe_kunst(dier, dt) or _spel.optreden.stuurt() or _graaf(dt):      # in de hondenshow beweegt Optreden hem
 		return
-	if _spel.reist():                              # hij wacht netjes bij de attractie
+	if _spel.reist() and _spel.kamelen.rit == Kamelen.Rit.NIETS:      # (naast een kameel rent hij mee) hij wacht netjes bij de attractie
 		_zit(dt)
 		return
 	_loop_mee(dt)

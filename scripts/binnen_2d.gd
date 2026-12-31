@@ -58,6 +58,10 @@ func _process(_dt: float) -> void:
 		return
 	var ruim := get_viewport_rect().size / ((spel.binnen.kamer.maat + Vector2(2, 5)) * PX)
 	_camera.zoom = Vector2.ONE * minf(minf(ruim.x, ruim.y), 6.5)
+	_camera.position = Vector2.ZERO
+	if spel.binnen.kamer.maat.y > 30.0:            # een lange gang: de camera loopt mee
+		_camera.zoom = Vector2.ONE * 3.2
+		_camera.position.y = spel.binnen.loper.pos.y * PX
 	_mensen.queue_redraw()
 
 
@@ -110,6 +114,14 @@ func _teken_mensen() -> void:
 		_mensen.draw_rect(Rect2(-1, -half, 2, half * (1.0 - p.open)), Shitea.GEEL)
 		_mensen.draw_rect(Rect2(-1, half * p.open, 2, half * (1.0 - p.open)), Shitea.GEEL)
 	_mensen.draw_set_transform(Vector2.ZERO)
+	if k.bol.z > 0.0:                              # de rots
+		var m := Vector2(k.bol.x, k.bol.y) * PX
+		_mensen.draw_circle(m + Vector2(3, 3), k.bol.z * PX, Color(0, 0, 0, 0.3))
+		_mensen.draw_circle(m, k.bol.z * PX, Color(0.42, 0.35, 0.27))
+		for i in 7:
+			var y := fposmod(k.bol.y / k.bol.z + i * 0.9, TAU)
+			if y < PI:
+				_mensen.draw_circle(m + Vector2(sin(i * 2.4) * 0.6, -cos(y) * 0.8) * k.bol.z * PX, 2.4, Color(0.3, 0.25, 0.19))
 	var hand := spel.meubels.hand()
 	if not hand.is_empty():
 		var q: Vector3 = hand[1]

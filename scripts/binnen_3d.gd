@@ -10,6 +10,7 @@ var spel: Spel
 var _camera := Camera3D.new()
 var _zon := DirectionalLight3D.new()
 var _spullen: Node3D                ## alles van deze kamer; bij een andere kamer gaat het weg
+var _rots: MeshInstance3D          ## de rollende rots in de piramide
 var _hand: MeshInstance3D          ## het meubel dat je draagt (Meubels)
 var _poorten: Array[Node3D] = []
 var _muren: Array[Binnen.Ding] = []  ## tussenmuren: daar blijft de camera voor
@@ -74,6 +75,7 @@ func _ruim_op() -> void:
 	_poorten.clear()
 	_muren.clear()
 	_hand = null
+	_rots = null
 
 
 func _bouw() -> void:
@@ -84,6 +86,10 @@ func _bouw() -> void:
 	_zon.light_energy = 0.16 if k.donker else 0.55
 	_camera.environment.ambient_light_color = Color(0.5, 0.58, 0.9) if k.donker else Color(1.0, 0.97, 0.92)
 	_camera.environment.ambient_light_energy = 0.4 if k.donker else 0.55
+	if k.fakkels:
+		_zon.light_energy = 0.22
+		_camera.environment.ambient_light_color = Color(1.0, 0.78, 0.5)
+		_camera.environment.ambient_light_energy = 0.5
 	_spullen = Node3D.new()
 	add_child(_spullen)
 	var st := SurfaceTool.new()
@@ -103,6 +109,23 @@ func _bouw() -> void:
 	_spullen.add_child(mi)
 	for p in k.poorten:
 		_poort(p)
+	if k.bol.z > 0.0:
+		_rots = MeshInstance3D.new()
+		var bol := SphereMesh.new()
+		bol.radius = k.bol.z
+		bol.height = k.bol.z * 2.0
+		bol.radial_segments = 11
+		bol.rings = 7
+		_rots.mesh = bol
+		var steen := StandardMaterial3D.new()
+		steen.albedo_color = Color(0.5, 0.42, 0.32)
+		steen.roughness = 1.0
+		_rots.material_override = steen
+		var vlek := MeshInstance3D.new()            # zo zie je hem rollen
+		vlek.mesh = Kermis3D.blokken(range(9).map(func(i): return [Vector3(sin(i * 2.4) * 0.7, cos(i * 2.4), cos(i * 1.3) * 0.7).normalized() * k.bol.z * 0.96, Vector3.ONE * 0.6, Color(0.36, 0.3, 0.23), Vector3(i, i * 2.0, 0)]))
+		vlek.material_override = Kermis3D.verf()
+		_rots.add_child(vlek)
+		_spullen.add_child(_rots)
 	for a in k.autos:
 		var n := _bouwer._maak(a)
 		n.position = Vector3(a.pos.x, a.hoogte, a.pos.y)
@@ -251,7 +274,7 @@ func _process(dt: float) -> void:
 	for i in _roepen.size():
 		if _roepen[i].text != k.mensen[i].roep:
 			_roepen[i].text = k.mensen[i].roep
-		if k.mensen[i] == spel.inbraak.bewoner:           # die kan achter je aan lopen
+		if k.mensen[i] in [spel.inbraak.bewoner, spel.piramide.mummie]:           # die kan achter je aan lopen
 			var m := k.mensen[i]
 			_roepen[i].position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
 	for q: Array in _dieren:
@@ -262,6 +285,9 @@ func _process(dt: float) -> void:
 		q[2].position = Vector3(d.pos.x, d.hoogte + 0.95 * d.maat + 0.15, d.pos.y)
 	var s := spel.binnen.loper
 	_toon_hand()
+	if _rots:
+		_rots.position = Vector3(k.bol.x, k.bol.z, k.bol.y)
+		_rots.rotation.x = k.bol.y / k.bol.z
 	_cam_hoek = lerp_angle(_cam_hoek + kijken.totaal - _gedraaid, s.hoek + spel.kijk, minf(1.0, dt * 4.0))
 	_gedraaid = kijken.totaal
 	var plek := kijken.plaats(ACHTER, BOVEN - 1.3)
@@ -301,7 +327,7 @@ func _vloer_en_muren(st: SurfaceTool, k: Binnen.Kamer) -> void:
 		if zijde == 1 and k.uitgang:                                            # de deur
 			_muurvlak(st, naar, diep - 0.03, -Binnen.DEUR * 0.5 - 0.12, Binnen.DEUR * 0.5 + 0.12, 0.0, 2.32, Color(0.92, 0.92, 0.9))
 			_muurvlak(st, naar, diep - 0.05, -Binnen.DEUR * 0.5, Binnen.DEUR * 0.5, 0.0, 2.2, Color(0.42, 0.26, 0.16))
-		if zijde != 3:                                            # ramen links, rechts en naast de deur
+		if zijde != 3 and not k.fakkels:                                            # ramen links, rechts en naast de deur
 			for kant: float in [-1.0, 1.0]:
 				_muurvlak(st, naar, diep - 0.03, kant * half * 0.58 - 0.9, kant * half * 0.58 + 0.9, 0.95, 2.25, Color(0.95, 0.95, 0.93))
 				_muurvlak(st, naar, diep - 0.05, kant * half * 0.58 - 0.8, kant * half * 0.58 + 0.8, 1.05, 2.15, raam)

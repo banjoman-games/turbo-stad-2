@@ -52,6 +52,8 @@ var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
 var skien: Skien                   ## de skipiste in Brrrland
+var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
+var piramide: Piramide             ## de zalen in de grote piramide
 var slee: Slee                     ## de hondenslee en de race op het Glibbermeer
 var sneeuwballen: Sneeuwballen     ## en het sneeuwballengevecht ernaast
 var kamperen: Kamperen             ## tent, vissen en marshmallows op de camping
@@ -185,6 +187,8 @@ func _init() -> void:
 	skien = Skien.new(self)
 	sneeuwballen = Sneeuwballen.new(self)
 	slee = Slee.new(self)
+	kamelen = Kamelen.new(self)
+	piramide = Piramide.new(self)
 
 
 func _ready() -> void:
@@ -218,7 +222,7 @@ func _zoek_fietsplekken() -> void:
 	for h in buslijn.haltes:
 		bij.append(h.pos)
 	for w in winkels.winkels:
-		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS, Winkels.Soort.INBRAAK, Winkels.Soort.MEUBELS]:
+		if not w.soort in [Winkels.Soort.HUIS, Winkels.Soort.TICKETS, Winkels.Soort.INBRAAK, Winkels.Soort.MEUBELS, Winkels.Soort.PIRAMIDE]:
 			bij.append(w.pos)
 	for st in spoor.stations:
 		bij.append(spoor.pos(st.s, 14.0))
@@ -329,7 +333,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -345,6 +349,7 @@ func _physics_process(dt: float) -> void:
 	skien.tik(dt)
 	sneeuwballen.tik(dt)
 	slee.tik(dt)
+	kamelen.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -693,6 +698,8 @@ func bewaar() -> Dictionary:
 		voeten = Skien.veilig()
 	if slee.rit != Slee.Rit.NIETS:        # of bij Slee-Sjaan
 		voeten = Slee.veilig()
+	if kamelen.rit != Kamelen.Rit.NIETS:  # of bij Kamelen-Kamiel
+		voeten = kamelen.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
 		var k := Achtbaan.plek(Achtbaan.IN)
 		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
@@ -726,6 +733,8 @@ func bewaar() -> Dictionary:
 		"skien": skien.bewaar(),
 		"sneeuwballen": sneeuwballen.bewaar(),
 		"slee": slee.bewaar(),
+		"kamelen": kamelen.bewaar(),
+		"piramide": piramide.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -820,6 +829,8 @@ func begin(d: Dictionary) -> void:
 	skien.begin(d.get("skien", {}))
 	sneeuwballen.begin(d.get("sneeuwballen", {}))
 	slee.begin(d.get("slee", {}))
+	kamelen.begin(d.get("kamelen", {}))
+	piramide.begin(d.get("piramide", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -986,7 +997,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1118,7 +1129,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)

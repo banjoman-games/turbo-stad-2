@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var kamelen := Kamelen3D.new()
+	kamelen.name = "Kamelen"
+	add_child(kamelen)
+	kamelen.start(spel)
 	var slee := Slee3D.new()
 	slee.name = "Slee"
 	add_child(slee)
@@ -304,7 +308,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
+	_speler_model.visible = spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -389,6 +393,9 @@ func _process(dt: float) -> void:
 	elif spel.skien.rit != Skien.Rit.NIETS:
 		normaal = 6.5
 		omhoog = 2.9
+	elif spel.kamelen.rit != Kamelen.Rit.NIETS:
+		normaal = 7.5
+		omhoog = 2.6
 	elif spel.slee.rit != Slee.Rit.NIETS:
 		normaal = 7.0
 		omhoog = 3.4

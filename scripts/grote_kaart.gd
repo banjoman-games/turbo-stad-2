@@ -59,6 +59,8 @@ func _draw() -> void:
 	var y := 285.0
 	var gehad := {}
 	for w in spel.winkels.winkels:
+		if w.soort == Winkels.Soort.PIRAMIDE:          # ligt in Zandbak
+			continue
 		if w.soort == Winkels.Soort.ASIEL:             # staat bij de tweede rij
 			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
 			Minikaart.teken_letter(self, Vector2(338, 420), w.letter, w.kleur)
@@ -183,6 +185,11 @@ func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 		Minikaart.teken_letter(self, hoek + (Sledebaan.plek(Sledebaan.BAAS) - o) * schaal, "G", Sledebaan.LETTER)
 		Minikaart.teken_letter(self, Vector2(36, 210), "G", Sledebaan.LETTER)
 		_tekst(Vector2(60, 216), "Glibberrace met de slee", 17)
+	else:
+		for q: Array in [["K", Kamelenbaan.plek(Kamelenbaan.BAAS), Kamelenbaan.LETTER, "Kamelenrace", 180.0], ["P", Kamelenbaan.voor_de_poort(), Piramide.KLEUR, "Piramide met de schat", 210.0]]:
+			Minikaart.teken_letter(self, hoek + (q[1] - o) * schaal, q[0], q[2])
+			Minikaart.teken_letter(self, Vector2(36, q[4]), q[0], q[2])
+			_tekst(Vector2(60, q[4] + 6), q[3], 17)
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + (spel.auto.pos - o) * schaal, "A", spel.auto.kleur.darkened(0.1))
 	_teken_missie(hoek - o * schaal, schaal)
