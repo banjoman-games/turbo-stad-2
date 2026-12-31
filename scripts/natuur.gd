@@ -85,6 +85,8 @@ func _gebied_ver(land: int, p: Vector2) -> int:
 	if v.op_vliegveld(p) or v.in_dorp(p, -25.0) or v.op_ijs(p):
 		return Gebied.HAVEN
 	if land == v.Land.BRRRLAND:
+		if Skipiste.op_terrein(p, 2.0):
+			return Gebied.HAVEN
 		return Gebied.POOL
 	if p.distance_to(v.plek(land, v.BERG)) < 95.0:
 		return Gebied.HAVEN                 # rond de piramides

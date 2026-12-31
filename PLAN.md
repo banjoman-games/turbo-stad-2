@@ -366,3 +366,11 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: stap 93 78/64/39, 72; stap 94 76/63/39, 75. Geheugen 261-278 MB (1 MB meer).
 95. (klaar) Het Monster van Vlog Ness (idee van de gebruiker), in plaats van Minnie. Heb je zes soorten vis, dan komt hij soms boven als je beet hebt. Hij staat met zijn rug naar je toe te filmen met een selfiestick; op zijn telefoon zie je hem zelf, met jou erachter. "Jongens, kijk eens wat ik heb gevonden: een hoopje mensen!" Daarna draait hij zich om, maakt een foto en duikt weg, en de golf neemt jou mee. De eerste keer € 5.000, later € 250 met andere teksten.
     - Getest met een script: camping 91 controles goed. Foto's bekeken in 3D en 2D (na de laatste aanpassing van het model alleen 3D).
+96. (klaar) Skipiste De Blauwe Bil in Brrrland, met skilift en sneeuwballengevecht (S op de kaart van Brrrland, net boven Iglodorp).
+    - Skilift: met E instappen, je stoeltje brengt je in ongeveer 40 seconden naar de top.
+    - Skiën: een race van ruim 270 m tegen Oma Rollator. Links/rechts sturen, vooruit = hurken (harder), achteruit = remmen. Elf poortjes (gemist = 2 seconden straf), twee schansen waar je met E een rondje draait. Val je, dan rol je als sneeuwbal verder naar beneden. Groen, rood en zwart: € 750, € 2.000 en € 5.000.
+    - Sneeuwballengevecht bij Bibber-Bas: drie rondes tegen de IJsbende, achter muurtjes van sneeuw. Raak = zij worden een sneeuwpop; jij hebt vijf warme wanten. € 250, € 750 en € 2.000.
+    - Warme chocolademelk, twee regels op het scorebord, vier nieuwe geluiden. Werkt in 3D en 2D.
+    - Verholpen: in 2D werd een helemaal vlakke grond op precies 5, 10, 15... meter hoogte donker (hoogtelijn).
+    - Getest met een script: skiën en lift 17 controles, gevecht 14, huisdier 86, camping 91, hondenshow 16, dierentuin 8 en 3 vaste controles. Thuis is de wereld precies gelijk gebleven. Nog niet door een mens gespeeld: de tijden van Oma komen van een testrobot (`KLASSEN` in `skien.gd`).
+    - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 80/69/41, 82 (stap 94: 76/63/39, 75). Beneden bij de piste 121/102/65, 2D 109 (dezelfde plek zonder piste 133/111/71, 2D 159). Geheugen 264-282 MB (3-4 MB meer op die plek).

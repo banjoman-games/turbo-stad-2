@@ -84,6 +84,8 @@ static func op_ijs(p: Vector2) -> bool:
 static func naam(p: Vector2) -> String:
 	var land := van(p)
 	var brrr := land == Land.BRRRLAND
+	if brrr and Skipiste.op_terrein(p, 1.0):
+		return "De Blauwe Bil"
 	if in_dorp(p, 15.0):
 		return "Iglodorp" if brrr else "Schepdorp"
 	var q := _lokaal(land, p)

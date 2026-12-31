@@ -67,6 +67,7 @@ var garage: Garage                ## de parkeergarage ernaast, met de voetbalvel
 var shitea: Shitea                ## de meubelhal met zijn parkeerplaats
 var kermis: Kermis                ## de kermis bij Niksveld
 var dierentuin: Dierentuin        ## De Beestenboel in Verstopwoud
+var skipiste: Skipiste            ## De Blauwe Bil in Brrrland, met lift en gevechtsveld
 var camping: Camping              ## De Natte Slaapzak aan het Meer van Minder
 var hondenshow: Hondenshow        ## het showveld in het park van Rijtjesdorp
 var achtbaan: Achtbaan            ## De Maagomkeerder, tegen de Mount Puf
@@ -131,6 +132,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	achtbaan = Achtbaan.new(self, terrein, wegen)
 	hondenshow = Hondenshow.new(self)
 	camping = Camping.new(self)
+	skipiste = Skipiste.new(self)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.

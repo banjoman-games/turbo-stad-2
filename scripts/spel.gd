@@ -51,6 +51,8 @@ var speler := Poppetje.new()
 var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
+var skien: Skien                   ## de skipiste in Brrrland
+var sneeuwballen: Sneeuwballen     ## en het sneeuwballengevecht ernaast
 var kamperen: Kamperen             ## tent, vissen en marshmallows op de camping
 var optreden: Optreden             ## meedoen met de hondenshow
 var verkeer: Verkeer
@@ -179,6 +181,8 @@ func _init() -> void:
 	huisdier = Huisdier.new(self)                    # kiest ook een gebouw dat nog vrij is
 	optreden = Optreden.new(self)
 	kamperen = Kamperen.new(self)
+	skien = Skien.new(self)
+	sneeuwballen = Sneeuwballen.new(self)
 
 
 func _ready() -> void:
@@ -323,7 +327,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast():
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast():
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -336,6 +340,8 @@ func _physics_process(dt: float) -> void:
 	huisdier.tik(dt)
 	optreden.tik(dt)
 	kamperen.tik(dt)
+	skien.tik(dt)
+	sneeuwballen.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -680,6 +686,8 @@ func bewaar() -> Dictionary:
 	if zwempret.rit != Zwempret.Rit.NIETS or speler.duikt:      # of bij de kleedhokjes
 		var k := Zwembad.plek(Zwembad.KLEED_IN)
 		voeten = Vector3(k.x, k.y, Zwembad.VLOER)
+	if skien.rit != Skien.Rit.NIETS:      # of beneden bij de skilift
+		voeten = Skien.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
 		var k := Achtbaan.plek(Achtbaan.IN)
 		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
@@ -710,6 +718,8 @@ func bewaar() -> Dictionary:
 		"huisdieren": huisdier.bewaar(),
 		"hondenshow": optreden.bewaar(),
 		"camping": kamperen.bewaar(),
+		"skien": skien.bewaar(),
+		"sneeuwballen": sneeuwballen.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -801,6 +811,8 @@ func begin(d: Dictionary) -> void:
 	attracties.begin(d.get("kermis", {}))
 	optreden.begin(d.get("hondenshow", {}))
 	kamperen.begin(d.get("camping", {}))
+	skien.begin(d.get("skien", {}))
+	sneeuwballen.begin(d.get("sneeuwballen", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -967,7 +979,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1099,7 +1111,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
@@ -1213,7 +1225,7 @@ func wil_boost() -> bool:
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
 	var s := binnen.loper if binnen.kamer else speler
-	if spook.bezig or kamperen.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+	if spook.bezig or kamperen.vast() or sneeuwballen.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return
 	s.vz = SPRING
 	s.in_lucht = true

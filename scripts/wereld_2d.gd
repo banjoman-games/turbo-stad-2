@@ -35,6 +35,9 @@ func start(s: Spel) -> void:
 	shitea.spel = spel
 	add_child(shitea)
 	add_child(Dierentuin2D.new())
+	var skipiste := Skipiste2D.new()
+	skipiste.spel = spel
+	add_child(skipiste)
 	var camping := Camping2D.new()
 	camping.spel = spel
 	add_child(camping)
@@ -214,7 +217,7 @@ func _process(dt: float) -> void:
 	if a != _schaduw_van:
 		_schaduw_van = a
 		_schaduw_node.queue_redraw()
-	_speler_node.visible = spel.te_voet and not spel.reist()
+	_speler_node.visible = spel.te_voet and not spel.reist() and spel.sneeuwballen.fase != Sneeuwballen.Fase.POP or spel.skien.racet() and spel.skien.bal <= 0.0
 	if spel.te_voet:
 		_speler_node.position = spel.speler.pos * PX
 		_speler_node.rotation = spel.speler.hoek
@@ -224,7 +227,7 @@ func _process(dt: float) -> void:
 		_speler_node.z_index = 1 if hoog > 4.0 else 0
 	# De camera kijkt een stukje vooruit, zodat je ziet waar je heen rijdt. Te voet zoomt hij in.
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 1.5 if spel.skien.racet() else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_camera.offset = trilling.duw() * 12.0 / _camera.zoom.x             # 12 pixels op het scherm
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)
@@ -254,6 +257,8 @@ func _teken_speler() -> void:
 			_speler_node.draw_circle(Vector2(-6.0 - i * 5.0, sin(i * 2.4 + spel.speler.rol_hoek) * 4.0), 2.0 + i, Color(0.75, 0.7, 0.6, 0.35 - i * 0.06))
 		Voetgangers2D.teken(_speler_node, spel.speler, Vector2.ZERO, 0.0 if lang < 0.0 else PI, true, Vector2(0.45 + 0.4 * absf(lang), 1.1))
 		return
+	if spel.speler.skiet:
+		Skipiste2D.teken_skis(_speler_node)
 	Voetgangers2D.teken(_speler_node, spel.speler, Vector2(-9.5, 0.0) if slaapt else Vector2.ZERO, 0.0, slaapt)
 	if spel.hulp.dienst.helm():
 		_speler_node.draw_circle(Vector2.ZERO, 2.9, Color(0.85, 0.14, 0.08))

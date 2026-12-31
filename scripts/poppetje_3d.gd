@@ -20,6 +20,7 @@ var _armen: Array[Node3D] = []
 var _knieen: Array[Node3D] = []
 var _ellebogen: Array[Node3D] = []
 var _bouw := {}                ## Node3D -> SurfaceTool, alleen tijdens het maken
+var _skis: Node3D
 static var _verf: StandardMaterial3D
 
 
@@ -158,6 +159,17 @@ func _process(dt: float) -> void:
 		for i in 2:
 			_armen[i].rotation.z = 0.75
 			_ellebogen[i].rotation.z = 0.85
+	if pop.skiet:                                  # door de knieën, stokken naar achteren
+		var diep := 1.0 if pop.hurkt else 0.35
+		position.y -= 0.22 * diep
+		for i in 2:
+			_benen[i].rotation.z = 0.95 * diep
+			_knieen[i].rotation.z = -1.35 * diep
+			_armen[i].rotation.z = 0.5 + 0.3 * diep
+			_ellebogen[i].rotation.z = 1.1
+	if pop.gooit > 0.0:
+		_armen[1].rotation.z = 0.4 + 2.4 * pop.gooit
+		_ellebogen[1].rotation.z = 0.2 + pop.gooit
 	_boeien()
 	_rol = 1.0 if pop.rolt else move_toward(_rol, 0.0, dt * 4.0)
 	if _rol > 0.0:
@@ -264,6 +276,17 @@ func _toon_gadgets() -> void:
 		_klaar()
 	for w in _wielen:
 		w.visible = pop.schaatsen
+	if pop.skiet and _skis == null:
+		_skis = Node3D.new()
+		add_child(_skis)
+		for z: float in [-0.13, 0.13]:
+			_blok(_skis, Vector3(1.75, 0.04, 0.11), Vector3(0.1, 0.02, z), Color(0.88, 0.2, 0.18))
+			_blok(_skis, Vector3(0.22, 0.04, 0.11), Vector3(1.04, 0.07, z), Color(0.95, 0.85, 0.2))
+			_blok(_skis, Vector3(1.15, 0.03, 0.03), Vector3(-0.3, 0.75, z * 2.6), Color(0.25, 0.27, 0.32))
+		_klaar()
+	if _skis:
+		_skis.visible = pop.skiet
+		_skis.position.y = 0.22 * (1.0 if pop.hurkt else 0.35) if pop.skiet else 0.0      # die zakken niet mee door de knieën
 
 
 ## Een bol scherm van acht banen, met touwen naar de schouders.

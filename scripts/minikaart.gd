@@ -141,6 +141,8 @@ func _teken() -> void:
 	if Vliegveld.TERMINAL.distance_to(spel.speler_pos()) < 700.0:
 		teken_letter(_tekens, _plek(Vliegveld.TERMINAL, true), "V", Color(0.1, 0.45, 0.55))
 	elif _land != VerreLanden.Land.THUIS:
+		if _land == VerreLanden.Land.BRRRLAND:
+			teken_letter(_tekens, _plek(Skipiste.plek(Skipiste.LIFT_IN), true), "S", Skipiste.LETTER)
 		teken_letter(_tekens, _plek(VerreLanden.balie(_land), true), "V", Color(0.1, 0.45, 0.55))
 	for w in spel.winkels.winkels:
 		if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85:

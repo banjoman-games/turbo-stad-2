@@ -584,9 +584,20 @@ def camping():
     bewaar("gitaar", np.tanh(l.x * 0.8), 0.6, 1)
 
 
+def wintersport():
+    t = tijd(2.0)                                  # ski's over de sneeuw, rondlopend
+    bewaar("ski", ruis(2.0, 900, 5500) * (1 + 0.25 * np.sin(2 * np.pi * 3 * t)) + 0.5 * ruis(2.0, 150, 700), 0.6)
+    t = tijd(0.28)                                 # door de lucht
+    bewaar("zoef", ruis(0.28, 700, 3500)[:len(t)] * np.sin(np.pi * t / t[-1]) ** 2, 0.5)
+    t = tijd(0.3)                                  # een sneeuwbal spat uit elkaar
+    bewaar("plof", ruis(0.3, 200, 2600)[:len(t)] * uitsterven(0.3, 16)[:len(t)] + 0.7 * np.sin(2 * np.pi * 90 * t) * uitsterven(0.3, 24)[:len(t)], 0.7)
+    t = tijd(0.9)                                  # sluuuurp
+    bewaar("slurp", ruis(0.9, 500, 2500)[:len(t)] * (0.5 + 0.5 * np.sin(2 * np.pi * (14 + 12 * t) * t)) * np.sin(np.pi * t / t[-1]), 0.5)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

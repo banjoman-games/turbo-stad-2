@@ -176,6 +176,10 @@ func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 		var p := VerreLanden.plek(land, q[0])
 		_tekst(hoek + (p + Vector2(0, q[1]) - o) * schaal, VerreLanden.naam(p), 19, true)
 	Minikaart.teken_letter(self, hoek + (VerreLanden.balie(land) - o) * schaal, "V", Color(0.1, 0.45, 0.55))
+	if land == VerreLanden.Land.BRRRLAND:
+		Minikaart.teken_letter(self, hoek + (Skipiste.plek(Skipiste.LIFT_IN) - o) * schaal, "S", Skipiste.LETTER)
+		Minikaart.teken_letter(self, Vector2(36, 180), "S", Skipiste.LETTER)
+		_tekst(Vector2(60, 186), "Skipiste en sneeuwballen", 17)
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + (spel.auto.pos - o) * schaal, "A", spel.auto.kleur.darkened(0.1))
 	_teken_missie(hoek - o * schaal, schaal)

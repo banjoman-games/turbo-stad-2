@@ -95,7 +95,7 @@ void fragment() {
 		// hoogtelijnen: altijd ongeveer 1 pixel dik, ongeacht hoe steil het is
 		float f = h / lijn_afstand;
 		float d = abs(fract(f + 0.5) - 0.5) / max(fwidth(f), 0.0001);
-		c = mix(c, c * 0.7, (1.0 - smoothstep(0.5, 1.5, d)) * step(2.0, h));
+		c = mix(c, c * 0.7, (1.0 - smoothstep(0.5, 1.5, d)) * step(2.0, h) * step(0.00002, fwidth(f)));      // helemaal vlak = geen lijn
 	}
 	COLOR = vec4(c, 1.0);
 }

@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var skipiste := Skipiste3D.new()
+	skipiste.name = "Skipiste"
+	add_child(skipiste)
+	skipiste.start(spel)
 	var camping := Camping3D.new()
 	camping.name = "Camping"
 	add_child(camping)
@@ -296,7 +300,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open)
+	_speler_model.visible = spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -349,6 +353,8 @@ func _process(dt: float) -> void:
 	var zelf := kijken.totaal - _gedraaid
 	_gedraaid = kijken.totaal
 	var achter := spel.speler.hoek + (PI if spel.speler.slaapt else 0.0) if spel.te_voet else a.hoek
+	if spel.skien.racet():                         # een rondje in de lucht: de camera draait niet mee
+		achter = spel.skien.richting
 	_cam_hoek = lerp_angle(_cam_hoek + zelf, achter + spel.kijk, minf(1.0, dt * 4.0))
 	if camera_vast != Vector3.INF:
 		_camera.position = camera_vast
@@ -376,6 +382,9 @@ func _process(dt: float) -> void:
 	if spel.zwempret.rit == Zwempret.Rit.GLIJ:
 		normaal = 5.5
 		omhoog = 2.6
+	elif spel.skien.rit != Skien.Rit.NIETS:
+		normaal = 6.5
+		omhoog = 2.9
 	elif spel.speler.duikt and spel.te_voet:
 		normaal = 8.0
 		omhoog = 3.4

@@ -41,6 +41,7 @@ var wegen: Wegen           ## als die er is, wordt het landschap onder en naast 
 
 
 func _init(seed_getal := 2026) -> void:
+	Skipiste.maak()
 	_heuvels.seed = seed_getal
 	_heuvels.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_heuvels.frequency = 1.0 / 420.0
@@ -58,7 +59,7 @@ func _init(seed_getal := 2026) -> void:
 ## De hoogte uit de formule, met de wegen erin verwerkt. Liever hoogte() gebruiken: die is sneller (cache).
 func bereken(x: float, y: float) -> float:
 	var p := Vector2(x, y)
-	var h := Camping.vlak(p, Hondenshow.vlak(p, Achtbaan.vlak(p, Zwembad.vlak(p, Circuit.vlak(p, Dierentuin.vlak(p, Kermis.vlak(p, Shitea.vlak(p, _formule(x, y)))))))))
+	var h := Skipiste.vlak(p, _formule(x, y)) if p.x > 2880.0 else Camping.vlak(p, Hondenshow.vlak(p, Achtbaan.vlak(p, Zwembad.vlak(p, Circuit.vlak(p, Dierentuin.vlak(p, Kermis.vlak(p, Shitea.vlak(p, _formule(x, y)))))))))
 	return wegen.pas_aan(x, y, h) if wegen else h
 
 

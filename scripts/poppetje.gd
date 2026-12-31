@@ -23,6 +23,9 @@ var stoel := Transform3D()
 var stuurt := false             ## zit achter het stuur van een botsauto
 var draagt := 0                 ## een doos voor zijn buik (Bezorgdienst): 1 = gewoon, 2 = te zwaar om te rennen
 var houdt := false                    ## iets lichts in zijn handen (hengel, stok)
+var skiet := false              ## ski's onder en stokken in zijn handen (Skien)
+var hurkt := false              ## diep door de knieën: dan ga je harder
+var gooit := 0.0                ## 1..0: hij gooit net een sneeuwbal
 var juicht := false             ## handen in de lucht (achtbaan)
 var badpak := false             ## in het zwembad: gestreept badpak en een badmuts
 var duikt := false              ## van een duikplank gesprongen (Zwempret)

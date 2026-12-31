@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -157,6 +157,8 @@ func _process(dt: float) -> void:
 		trein = maxf(trein, _hard(t.lagen[1].pos) * clampf(t.v / 12.0, 0.0, 1.0))
 	_zet("trein", trein * (0.22 if spel.trein else 0.35) if speel else 0.0, dt)
 
+	var k_ski := spel.skien
+	_zet("ski", clampf(k_ski.v / 20.0, 0.0, 1.0) * (0.1 if k_ski.in_lucht else 0.45) if speel and k_ski.racet() and k_ski.rit != Skien.Rit.AF else 0.0, dt, 0.8 + k_ski.v * 0.02)
 	_zet("gitaar", _hard(Camping.plek(Camping.VUUR)) * 0.35 if speel else 0.0, dt)      # bij het kampvuur
 	_zet("kermis", _hard(Kermis.MIDDEN) * 0.4 if speel else 0.0, dt)       # het draaiorgel
 

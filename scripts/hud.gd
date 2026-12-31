@@ -181,12 +181,12 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.hulp.dienst.tekst()
+	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.skien.tekst() if spel.skien.racet() else spel.sneeuwballen.tekst() if spel.sneeuwballen.bezig() else spel.hulp.dienst.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
 	# Al een tijdje niets te doen? Dan komt er een berichtje binnen.
-	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.politie.sterren() > 0 or not spel.bediening:
+	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.skien.racet() or spel.sneeuwballen.bezig() or spel.politie.sterren() > 0 or not spel.bediening:
 		_sms_tijd = 45.0
 	else:
 		_sms_tijd -= dt
@@ -248,6 +248,10 @@ func _process(dt: float) -> void:
 			tekst = spel.bezorgdienst.hint()
 		elif spel.dierendienst.hint() != "":
 			tekst = spel.dierendienst.hint()
+		elif spel.skien.rit != Skien.Rit.NIETS or spel.skien.hint() != "":
+			tekst = spel.skien.hint()
+		elif spel.sneeuwballen.bezig() or spel.sneeuwballen.hint() != "":
+			tekst = spel.sneeuwballen.hint()
 		elif spel.kamperen.vast() or spel.kamperen.hint() != "":
 			tekst = spel.kamperen.hint()
 		elif spel.optreden.hint() != "":
