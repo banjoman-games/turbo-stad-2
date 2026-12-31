@@ -180,6 +180,9 @@ func _teken_ver(land: int, hoek: Vector2, schaal: float) -> void:
 		Minikaart.teken_letter(self, hoek + (Skipiste.plek(Skipiste.LIFT_IN) - o) * schaal, "S", Skipiste.LETTER)
 		Minikaart.teken_letter(self, Vector2(36, 180), "S", Skipiste.LETTER)
 		_tekst(Vector2(60, 186), "Skipiste en sneeuwballen", 17)
+		Minikaart.teken_letter(self, hoek + (Sledebaan.plek(Sledebaan.BAAS) - o) * schaal, "G", Sledebaan.LETTER)
+		Minikaart.teken_letter(self, Vector2(36, 210), "G", Sledebaan.LETTER)
+		_tekst(Vector2(60, 216), "Glibberrace met de slee", 17)
 	if spel.te_voet and VerreLanden.van(spel.auto.pos) == land:
 		Minikaart.teken_letter(self, hoek + (spel.auto.pos - o) * schaal, "A", spel.auto.kleur.darkened(0.1))
 	_teken_missie(hoek - o * schaal, schaal)

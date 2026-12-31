@@ -190,6 +190,8 @@ func tik(dt: float) -> void:
 		kunst = ""
 		return
 	dier.staat = Dieren.Staat.LOOP
+	if _spel.slee.stuurt():                        # hij trekt de slee
+		return
 	if kracht.tik(dt) or _doe_kunst(dier, dt) or _spel.optreden.stuurt() or _graaf(dt):      # in de hondenshow beweegt Optreden hem
 		return
 	if _spel.reist():                              # hij wacht netjes bij de attractie
