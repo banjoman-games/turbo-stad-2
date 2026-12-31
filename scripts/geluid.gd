@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -157,6 +157,14 @@ func _process(dt: float) -> void:
 	_zet("trein", trein * (0.22 if spel.trein else 0.35) if speel else 0.0, dt)
 
 	_zet("kermis", _hard(Kermis.MIDDEN) * 0.4 if speel else 0.0, dt)       # het draaiorgel
+
+	# De achtbaan: tik-tik-tik omhoog, en daarna geraas.
+	var ab := spel.achtrit
+	var abt := ab.wagen(1).origin
+	var abh := (0.8 if ab.mee else _hard(Vector2(abt.x, abt.z))) if speel and ab.rijdt else 0.0
+	var omhoog := ab.s > 24.0 and ab.s < Achtbaan.top_s
+	_zet("ratel", abh * 0.35 if omhoog else 0.0, dt)
+	_zet("baan", 0.0 if omhoog else abh * clampf(ab.v / 38.0, 0.0, 1.0) * 0.8, dt, 0.7 + ab.v * 0.016)
 
 	var bad := _hard(Zwembad.MIDDEN) * 0.12                                # het zwembad, en geraas in de glijbaan
 	if spel.zwempret.rit == Zwempret.Rit.GLIJ:

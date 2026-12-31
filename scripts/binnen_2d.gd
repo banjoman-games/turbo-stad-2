@@ -72,6 +72,9 @@ func _draw() -> void:
 		for j in ceili(k.maat.y):
 			var a := Vector2(i, j) * PX - h
 			draw_rect(Rect2(a, (a + Vector2(PX, PX)).min(h) - a), k.vloer.darkened(0.07 * ((i + j) % 2)))
+	for f: Array in k.fotos:                       # ingelijste foto's aan de muur
+		draw_rect(Rect2(f[1] * PX - Vector2(4.6, 2.5), Vector2(9.2, 2.5)), Achtbaan.GEEL)
+		draw_rect(Rect2(f[1] * PX - Vector2(4.0, 2.0), Vector2(8.0, 1.5)), Color(0.45, 0.72, 0.95))
 	if k.uitgang:
 		draw_rect(Rect2(-8, h.y, 16, 3), Color(0.42, 0.26, 0.16))
 		draw_rect(Rect2(-8, h.y - 9, 16, 8), Color(0.5, 0.22, 0.14))

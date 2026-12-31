@@ -135,6 +135,10 @@ func start(s: Spel) -> void:
 	zwembad.name = "Zwembad"
 	add_child(zwembad)
 	zwembad.start(spel)
+	var achtbaan := Achtbaan3D.new()
+	achtbaan.name = "Achtbaan"
+	add_child(achtbaan)
+	achtbaan.start(spel)
 	var circuit := Circuit3D.new()
 	circuit.name = "Circuit"
 	add_child(circuit)
@@ -284,7 +288,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.attracties.rit > 0 or spel.zwempret.rit > 0 or not spel.reist() and (spel.te_voet or a.open)
+	_speler_model.visible = spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open)
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -341,6 +345,17 @@ func _process(dt: float) -> void:
 	if camera_vast != Vector3.INF:
 		_camera.position = camera_vast
 		_camera.look_at(Vector3(a.pos.x, a.hoogte + 1.0, a.pos.y))
+		return
+
+	if spel.achtrit.mee:                       # achter de trein aan, ook over de kop
+		var r := spel.achtrit
+		var achterin := r.s - (Achtbaan.WAGENS - 1) * Achtbaan.WAGEN
+		var t := Achtbaan.stand(achterin - 4.6)
+		var v := Achtbaan.stand(achterin + 5.0)
+		_camera.position = t.origin + t.basis.y * 2.7
+		var naar := v.origin + v.basis.y * 1.1 - _camera.position
+		var op := (t.basis.y + v.basis.y).normalized()
+		_camera.look_at(_camera.position + naar.rotated(op, -spel.kijk), op)
 		return
 
 	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.

@@ -118,6 +118,8 @@ func _bouw() -> void:
 		l.position = Vector3(b.pos.x + uit.x * 0.04, b.hoogte, b.pos.y + uit.y * 0.04)
 		l.rotation.y = PI * 0.5 - b.hoek
 		_spullen.add_child(l)
+	for f: Array in k.fotos:
+		_foto(f)
 	if not k.uitgang:
 		return
 	var uitgang := _label(k.uit_bord.to_upper(), 0.3, Color(0.4, 1.0, 0.5))
@@ -125,6 +127,25 @@ func _bouw() -> void:
 	uitgang.position = Vector3(0, 2.5, k.maat.y * 0.5 - 0.05)
 	uitgang.rotation.y = PI
 	_spullen.add_child(uitgang)
+
+
+## Een ingelijste foto van de achtbaan.
+func _foto(f: Array) -> void:
+	var bij := _spullen
+	var lijst := MeshInstance3D.new()
+	lijst.mesh = Kermis3D.blokken([[Vector3.ZERO, Vector3(0.92, 0.72, 0.05), Achtbaan.GEEL.darkened(0.15)]])
+	lijst.material_override = _materiaal
+	lijst.position = Vector3(f[1].x, f[2], f[1].y + 0.03)
+	bij.add_child(lijst)
+	var plaatje := await AchtbaanFoto.maak(self, f[0])
+	if plaatje == null or not is_instance_valid(bij) or bij != _spullen:
+		return
+	var q := MeshInstance3D.new()
+	q.mesh = QuadMesh.new()
+	q.mesh.size = Vector2(0.8, 0.6)
+	q.material_override = AchtbaanFoto.materiaal(plaatje)
+	q.position = lijst.position + Vector3(0, 0, 0.03)
+	bij.add_child(q)
 
 
 func _label(tekst: String, groot: float, kleur: Color) -> Label3D:

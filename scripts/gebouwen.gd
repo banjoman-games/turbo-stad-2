@@ -67,6 +67,7 @@ var garage: Garage                ## de parkeergarage ernaast, met de voetbalvel
 var shitea: Shitea                ## de meubelhal met zijn parkeerplaats
 var kermis: Kermis                ## de kermis bij Niksveld
 var dierentuin: Dierentuin        ## De Beestenboel in Verstopwoud
+var achtbaan: Achtbaan            ## De Maagomkeerder, tegen de Mount Puf
 var zwembad: Zwembad              ## Zwembad Lekker Nat op het haveneiland
 var circuit: Circuit              ## Circuit Bochtvoort bij Niksveld
 var erven: Erven                  ## schuren, weilanden en akkers bij de boerderijen
@@ -125,6 +126,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	dierentuin = Dierentuin.new(self)
 	circuit = Circuit.new(self)
 	zwembad = Zwembad.new(self)
+	achtbaan = Achtbaan.new(self, terrein, wegen)
 
 
 ## Een gebouw dat er later bij komt (staat al in `gebouwen`): ook in de roosters.

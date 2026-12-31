@@ -293,6 +293,7 @@ func scores() -> Array:
 		["Schiettent", spel.attracties.schiet_record, "eend in één beurt", "eenden in één beurt", "de kermis (R op de kaart)"],
 		["Wildwaterbaan", spel.zwempret.eend_record, "badeendje in één keer", "badeendjes in één keer", "het zwembad (L op de kaart)"],
 		["Duikplank", floori(spel.zwempret.duik_record), "punt van de jury", "punten van de jury", "het zwembad (L op de kaart)"],
+		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 

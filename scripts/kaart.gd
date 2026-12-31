@@ -106,6 +106,13 @@ func _teken() -> void:
 		baan.append(baan[0])
 		_tekenaar.draw_polyline(baan, Color(0.95, 0.95, 0.95), 17.0)
 		_tekenaar.draw_polyline(baan, Color(0.2, 0.2, 0.22), 12.0)
+	if gebied.has_point(Achtbaan.MIDDEN):
+		var rail := PackedVector2Array()
+		for i in 201:
+			var q := Achtbaan.stand(Achtbaan.lengte * i / 200.0).origin
+			rail.append(Vector2(q.x, q.z))
+		_tekenaar.draw_polyline(rail, Color.WHITE, 7.0)
+		_tekenaar.draw_polyline(rail, Achtbaan.ROOD, 4.0)
 	if gebied.has_point(Zwembad.MIDDEN):
 		_tekenaar.draw_set_transform(Zwembad.MIDDEN, Zwembad.HOEK)
 		_tekenaar.draw_rect(Zwembad.TERREIN.grow(1.0), Zwembad.TEGEL)

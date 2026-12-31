@@ -57,6 +57,7 @@ class Bord:
 	var kleur := Color.WHITE
 
 class Kamer:
+	var fotos: Array = []          ## aan de muur: [recept (Achtbaanrit), plek, hoogte]
 	var naam: String
 	var uitgang := true            ## false = een verdieping: hier zit geen deur naar buiten
 	var uit_bord := "Uit"           ## op de deur naar buiten
@@ -603,6 +604,9 @@ func _maak_huis(w: Winkels.Winkel) -> void:
 	_plant(Vector2(h.x - 0.6, h.y - 0.6))
 	_spel.meubels.richt_huis_in(self, w)
 	if mijn:
+		var fotos := _spel.achtrit.fotos
+		for i in fotos.size():
+			kamer.fotos.append([fotos[i], Vector2((i - (fotos.size() - 1) * 0.5) * 1.05, -h.y), 1.72])
 		return
 	if b.verkocht(w):                                                    # een teamgenoot is thuis
 		var wie: String = b.huizen[w.id]

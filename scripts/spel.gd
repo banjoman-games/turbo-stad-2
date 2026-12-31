@@ -79,6 +79,7 @@ var dierendienst: Dierendienst
 var races: Races                    ## racen op het circuit
 var attracties: Attracties          ## de kermis
 var zwempret: Zwempret              ## het zwembad
+var achtrit: Achtbaanrit            ## de achtbaan
 var havendienst: Havendienst
 var gezond: Gezondheid              ## leven, pijn en het ziekenhuis
 var lucht: Luchtverkeer             ## andere vliegtuigen in de lucht
@@ -164,6 +165,7 @@ func _init() -> void:
 	bureaus = Politiebureaus.new(self)               # als laatste: een gebouw dat nog nergens voor gebruikt wordt
 	attracties = Attracties.new(self)
 	zwempret = Zwempret.new(self)
+	achtrit = Achtbaanrit.new(self)
 	busdienst = Busdienst.new(self)                  # kiest een stuk stoep dat nog vrij is
 	treindienst = Treindienst.new(self)
 	verblijven = Verblijven.new(self)
@@ -309,7 +311,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not speler.slaapt:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -338,6 +340,7 @@ func _physics_process(dt: float) -> void:
 		speler.hoek = meerit.hoek
 	attracties.tik(dt)
 	zwempret.tik(dt)
+	achtrit.tik(dt)
 	verblijven.tik(dt)
 	dierendienst.tik(dt)
 	races.tik(dt)
@@ -619,6 +622,9 @@ func bewaar() -> Dictionary:
 	if zwempret.rit != Zwempret.Rit.NIETS or speler.duikt:      # of bij de kleedhokjes
 		var k := Zwembad.plek(Zwembad.KLEED_IN)
 		voeten = Vector3(k.x, k.y, Zwembad.VLOER)
+	if achtrit.mee:                # of op het perron van de achtbaan
+		var k := Achtbaan.plek(Achtbaan.IN)
+		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
 	return {
 		"versie": 1,
 		"speeltijd": speeltijd,
@@ -644,6 +650,7 @@ func bewaar() -> Dictionary:
 		"race": {"gewonnen": races.gewonnen, "overwinningen": races.record, "ronde": races.beste_ronde},
 		"kermis": attracties.bewaar(),
 		"zwembad": zwempret.bewaar(),
+		"achtbaan": achtrit.bewaar(),
 		"haven_record": havendienst.record,
 		"brandweer_record": hulp.dienst.record,
 		"missiepunt": missies.verder.duplicate(),
@@ -731,6 +738,7 @@ func begin(d: Dictionary) -> void:
 	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
 	zwempret.begin(d.get("zwembad", {}))
+	achtrit.begin(d.get("achtbaan", {}))
 	havendienst.record = int(d.get("haven_record", 0))
 	havendienst.geleverd.clear()
 	havendienst.vlak = {}
@@ -890,7 +898,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe() or zwempret.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1020,7 +1028,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)

@@ -29,6 +29,7 @@ var _gepakt: Label
 var _uitslag: Label                 ## MISSIE GESLAAGD! met eronder...
 var _uitslag_klein: Label           ## ...de naam, of waarom het misging
 var _uitslag_tijd := 0.0
+var _flits: ColorRect
 var _zwart: ColorRect             ## "GEPAKT!"
 
 
@@ -108,6 +109,12 @@ func start(s: Spel) -> void:
 	add_child(grote_kaart)
 	grote_kaart.start(spel, self)
 
+	_flits = ColorRect.new()                   # de camera van de achtbaan
+	_flits.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flits.visible = false
+	add_child(_flits)
+	_flits.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	spel.achtrit.foto_klaar.connect(_toon_foto)
 	_zwart = ColorRect.new()
 	_zwart.color = Color(0.02, 0.03, 0.08)
 	_zwart.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -196,6 +203,8 @@ func _process(dt: float) -> void:
 	_gepakt.text = "GEPAKT!" if boeien else spel.gepakt_tekst
 	_zwart.modulate.a = 1.0 if boeien else clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_tik_uitslag(dt)
+	_flits.visible = spel.achtrit.flits > 0.0
+	_flits.modulate.a = spel.achtrit.flits
 	if spel.bediening:                 # in het startmenu nog niet aftellen
 		_hint_tijd -= dt
 	_info.modulate.a = clampf(_hint_tijd, 0.0, 1.0)
@@ -239,6 +248,8 @@ func _process(dt: float) -> void:
 			tekst = spel.attracties.hint()
 		elif spel.zwempret.hint() != "":
 			tekst = spel.zwempret.hint()
+		elif spel.achtrit.hint() != "":
+			tekst = spel.achtrit.hint()
 		elif spel.trein and spel.treindienst.bezig():
 			tekst = spel.treindienst.hint()
 		elif spel.trein:
@@ -308,6 +319,46 @@ func _toon_uitslag(titel: String, tekst: String, gelukt: bool) -> void:
 	_uitslag_klein.text = Instellingen.tekst(tekst)
 	_uitslag.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25) if gelukt else Color(0.95, 0.3, 0.25))
 	_uitslag_tijd = 4.5
+
+
+## De foto van de achtbaan: een plaatje met een witte rand dat scheef in beeld komt.
+func _toon_foto(foto: Dictionary) -> void:
+	var plaatje := await AchtbaanFoto.maak(self, foto)
+	if plaatje == null:
+		return
+	var kaartje := Panel.new()
+	var stijl := StyleBoxFlat.new()
+	stijl.bg_color = Color(0.97, 0.96, 0.92)
+	stijl.shadow_size = 12
+	stijl.shadow_color = Color(0, 0, 0, 0.4)
+	kaartje.add_theme_stylebox_override("panel", stijl)
+	kaartje.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kaartje.size = Vector2(344, 306)
+	var beeld := TextureRect.new()
+	beeld.texture = plaatje
+	beeld.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	beeld.position = Vector2(12, 12)
+	beeld.size = Vector2(320, 240)
+	kaartje.add_child(beeld)
+	var tekst := Label.new()
+	tekst.text = Achtbaanrit.TITELS[foto.gezicht]
+	tekst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tekst.add_theme_font_size_override("font_size", 22)
+	tekst.add_theme_color_override("font_color", Achtbaan.PAARS)
+	tekst.position = Vector2(12, 260)
+	tekst.size = Vector2(320, 34)
+	kaartje.add_child(tekst)
+	add_child(kaartje)
+	move_child(kaartje, grote_kaart.get_index())
+	var ruim := get_viewport().get_visible_rect().size
+	var plek := Vector2(ruim.x - 380.0, ruim.y * 0.5 - 130.0)
+	kaartje.rotation = 0.05
+	kaartje.position = Vector2(ruim.x + 20.0, plek.y)
+	var tw := kaartje.create_tween()
+	tw.tween_property(kaartje, "position", plek, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(7.0)
+	tw.tween_property(kaartje, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(kaartje.queue_free)
 
 
 func _tik_uitslag(dt: float) -> void:

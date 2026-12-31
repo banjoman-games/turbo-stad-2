@@ -214,6 +214,27 @@ def zwembad():
     bewaar("water", x, 0.5)
 
 
+def achtbaan():
+    n = int(1.0 * SR)                              # de ketting: acht tikken per seconde, rondlopend
+    x = 0.1 * ruis(1.0, 80, 500)[:n]
+    for k in range(8):
+        tik = (ruis(0.07, 900, 5000) + 0.8 * np.sin(2 * np.pi * (320 if k % 2 else 380) * tijd(0.07))) * uitsterven(0.07, 60)
+        x[k * n // 8:k * n // 8 + len(tik)] += tik
+    bewaar("ratel", x, 0.6)
+    t = tijd(3.0)                                  # wielen op de rails en wind
+    x = ruis(3.0, 70, 500) * (1 + 0.4 * np.sin(2 * np.pi * 9 * t)) + 0.5 * ruis(3.0, 700, 4000) * (1 + 0.3 * np.sin(2 * np.pi * t * 2 / 3))
+    bewaar("baan", x, 0.7)
+    sec = 2.2                                      # een treintje vol mensen dat gilt
+    t = tijd(sec)
+    x = np.zeros(len(t))
+    for k, (f, begin) in enumerate([(620, 0.0), (760, 0.08), (930, 0.04), (1120, 0.2), (510, 0.15), (850, 0.3)]):
+        hoog = f * (1 + 0.18 * np.sin(np.pi * np.clip((t - begin) / (sec - begin), 0, 1))) * (1 + 0.018 * np.sin(2 * np.pi * (5.5 + k * 0.4) * t + k))
+        fase = 2 * np.pi * np.cumsum(hoog) / SR
+        stem = sum(np.sin(fase * h) * a for h, a in ((1, 1.0), (2, 0.65), (3, 0.4), (4, 0.18)))
+        x += stem * np.clip((t - begin) * 9, 0, 1) * np.clip((sec - 0.1 * k - t) * 2.5, 0, 1)
+    bewaar("gil", x + 0.5 * ruis(sec, 900, 4000)[:len(t)] * np.clip(t * 6, 0, 1) * np.clip((sec - t) * 2, 0, 1), 0.7)
+
+
 def dierentuin():
     bewaar("tetter", np.tanh(roep([420, 640, 720, 690, 520], [900, 1700, 2000, 1800, 1200], 0.9, 0.2) * 2.2), 0.5)
     t = tijd(1.3)
@@ -506,7 +527,7 @@ def kermis():
 
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

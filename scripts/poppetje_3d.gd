@@ -166,6 +166,10 @@ func _process(dt: float) -> void:
 		transform = pop.stoel * Transform3D(Basis.IDENTITY, Vector3(0, -0.81, 0))
 		_ellebogen[0].rotation.z = 0.2
 		_ellebogen[1].rotation.z = 0.2
+		if pop.juicht:                             # handen in de lucht!
+			var t := Time.get_ticks_msec() * 0.02
+			for i in 2:
+				_armen[i].rotation.z = 2.9 + sin(t + i * 2.0) * 0.12
 	if pop.duikt:
 		_duik()
 	if pop.slaapt:

@@ -22,6 +22,7 @@ var in_stoel := false           ## hangt in de Show Time: dan geldt `stoel` (3D)
 var stoel := Transform3D()
 var stuurt := false             ## zit achter het stuur van een botsauto
 var draagt := 0                 ## een doos voor zijn buik (Bezorgdienst): 1 = gewoon, 2 = te zwaar om te rennen
+var juicht := false             ## handen in de lucht (achtbaan)
 var badpak := false             ## in het zwembad: gestreept badpak en een badmuts
 var duikt := false              ## van een duikplank gesprongen (Zwempret)
 var salto := 0.0                ## zo ver is hij voorover gedraaid (rad), negatief = achterover

@@ -38,6 +38,9 @@ func start(s: Spel) -> void:
 	var zwembad := Zwembad2D.new()
 	zwembad.spel = spel
 	add_child(zwembad)
+	var achtbaan := Achtbaan2D.new()
+	achtbaan.spel = spel
+	add_child(achtbaan)
 	var circuit := Circuit2D.new()
 	circuit.spel = spel
 	add_child(circuit)
