@@ -102,6 +102,8 @@ func _teken_mensen() -> void:
 	var k := spel.binnen.kamer
 	for m in k.mensen:
 		Voetgangers2D.teken(_mensen, m.pop, m.pop.pos * PX, m.pop.hoek, m.ligt)
+	for d in k.dieren:
+		Dieren2D._teken_dier(_mensen, d, d.pos * PX)
 	for p in k.poorten:
 		_mensen.draw_set_transform(p.pos * PX, p.naar.angle())
 		var half := Binnen.POORT_BREED * 0.5 * PX
@@ -134,6 +136,9 @@ func _teken_mensen() -> void:
 	for m in k.mensen:
 		if m.roep != "":
 			_tekst(m.roep, m.pop.pos * PX - Vector2(0, 7), 20, Color.WHITE)
+	for d in k.dieren:
+		if d.roep != "":
+			_tekst(d.roep, d.pos * PX - Vector2(0, 7), 20, Color(1.0, 0.35, 0.45) if d.roep == "♥" else Color.WHITE)
 
 
 ## Tekst in schermpixels, gecentreerd op p, zodat hij scherp blijft als de camera inzoomt.

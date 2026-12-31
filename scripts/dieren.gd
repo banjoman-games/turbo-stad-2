@@ -69,6 +69,9 @@ class Dier:
 	var kleur := Color.WHITE
 	var roep := ""
 	var roep_tijd := 0.0
+	var mee := false                ## Huisdier: zit bij je in de auto
+	var open := false               ## ...en daar zie je hem helemaal (fiets, boot, buggy)
+	var kantel := 0.0               ## neus omhoog (radialen)
 	var rol := 0.0                  ## gerold om zijn lengteas (PI = op zijn rug)
 	var rol_tijd := 0.0
 	var worp := Vector2.ZERO        ## zo vliegt hij weg na een aanrijding (m/s)
@@ -373,7 +376,7 @@ func _auto_gevaar(a: Auto) -> void:
 		return
 	var voor := a.vooruit() * signf(a.snelheid)
 	for d in lijst:
-		if d.staat == Staat.VLIEG or d.staat == Staat.ROL:
+		if d.staat == Staat.VLIEG or d.staat == Staat.ROL or d.mee:
 			continue
 		var weg := d.pos - a.pos
 		if weg.length_squared() > 2500.0 or absf(d.hoogte - a.hoogte) > 2.0:
@@ -404,7 +407,8 @@ func _rijd_om(d: Dier, a: Auto, voor: Vector2, kant: Vector2, v: float) -> void:
 	_spel.geluid.emit("klap", d.pos, 0.2 + 0.4 * g.zwaar)
 	if _oeps <= 0.0:
 		_oeps = 8.0
-		_spel.melding.emit("Oeps! De %s rolt om, maar staat zo weer op" % g.naam)
+		var eigen := d == _spel.huisdier.dier
+		_spel.melding.emit("Oeps! %s rolt om, maar staat zo weer op" % (_spel.huisdier.naam() if eigen else "De " + g.naam))
 	omgereden.emit(d)
 
 

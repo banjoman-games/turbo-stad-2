@@ -36,6 +36,7 @@ void vertex() {
 		vec2 p = VERTEX.xy - UV;
 		VERTEX.xy = UV + vec2(p.x * cos(h) - p.y * sin(h), p.x * sin(h) + p.y * cos(h));
 	}
+	if (INSTANCE_CUSTOM.w > 0.0) VERTEX.y = max(VERTEX.y, INSTANCE_CUSTOM.w);   // in de auto: alleen wat boven het portier uitkomt
 	int nr = int(UV2.y + 0.5);
 	if (nr > 0) COLOR.rgb = palet[nr];
 }
@@ -48,27 +49,19 @@ void fragment() {
 
 var spel: Spel
 var _soorten := {}            ## Dieren.Soort -> MultiMeshInstance3D (pas gemaakt als hij nodig is)
-var _materiaal := ShaderMaterial.new()
+var _materiaal := _verf()
 var _ballonnen := {}          ## Dier -> Label3D
 
 
 func start(s: Spel) -> void:
 	spel = s
-	_materiaal.shader = Shader.new()
-	_materiaal.shader.code = SHADER
-	_materiaal.set_shader_parameter("palet", PackedColorArray(PALET))
 
 
 func _soort(nr: int) -> MultiMeshInstance3D:
 	if not _soorten.has(nr):
 		var mi := MultiMeshInstance3D.new()
 		mi.name = (Dieren.Soort.keys()[nr] as String).capitalize()
-		mi.multimesh = MultiMesh.new()
-		mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		mi.multimesh.use_colors = true
-		mi.multimesh.use_custom_data = true
-		mi.multimesh.mesh = _model(nr)
-		mi.multimesh.instance_count = MAX
+		mi.multimesh = _leeg(nr, MAX)
 		mi.multimesh.visible_instance_count = 0
 		mi.material_override = _materiaal
 		mi.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(Terrein.BREED, 300, Terrein.GROOTTE))
@@ -87,29 +80,64 @@ func _process(_dt: float) -> void:
 		if n >= MAX:
 			continue
 		aantal[d.soort] = n + 1
-		var b := Basis(Vector3.UP, -d.hoek).scaled(Vector3.ONE * d.maat)
-		var vliegt := d.in_lucht()
-		var pas := d.stap if vliegt else d.stap * _pas(d.soort)
-		if d.soort == Dieren.Soort.PINGUIN:
-			b = b * Basis(Vector3.RIGHT, sin(pas) * 0.18 * minf(d.snelheid, 1.0))       # waggelen
-		elif vliegt:
-			b = b * Basis(Vector3.RIGHT, 0.25)                                             # schuin in de bocht
-		var plek := Vector3(d.pos.x, d.hoogte, d.pos.y)
-		var rolt := d.staat == Dieren.Staat.ROL
-		if rolt:                                       # om zijn lengteas, met het midden van zijn lijf als draaipunt
-			var half: float = HOOG[d.soort] * 0.5 * d.maat
-			b = b * Basis(Vector3.RIGHT, d.rol)
-			plek += Vector3(0, half, 0) - b.y.normalized() * half
-		mm.set_instance_transform(n, Transform3D(b, plek))
-		mm.set_instance_color(n, d.kleur)
-		var uitslag := 0.75 if vliegt or rolt else 0.0 if d.snelheid < 0.1 else 0.35 + minf(d.snelheid / 6.0, 1.0) * 0.45
-		mm.set_instance_custom_data(n, Color(fposmod(pas, TAU), uitslag, 0.0 if vliegt else 1.0, 0.0))
+		zet(mm, n, d)
 	for nr: int in _soorten:
 		var mi: MultiMeshInstance3D = _soorten[nr]
 		mi.multimesh.visible_instance_count = aantal.get(nr, 0)
 		mi.visible = aantal.has(nr)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Instellingen.schaduwen else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_werk_ballonnen_bij()
+
+
+## Eén dier op zijn plek in een MultiMesh (ook voor Binnen3D).
+static func zet(mm: MultiMesh, n: int, d: Dieren.Dier) -> void:
+	var b := Basis(Vector3.UP, -d.hoek).scaled(Vector3.ONE * d.maat)
+	var vliegt := d.in_lucht()
+	var pas := d.stap if vliegt else d.stap * _pas(d.soort)
+	if d.soort == Dieren.Soort.PINGUIN:
+		b = b * Basis(Vector3.RIGHT, sin(pas) * 0.18 * minf(d.snelheid, 1.0))       # waggelen
+	elif vliegt:
+		b = b * Basis(Vector3.RIGHT, 0.25)                                             # schuin in de bocht
+	var plek := Vector3(d.pos.x, d.hoogte, d.pos.y)
+	var rolt := d.staat == Dieren.Staat.ROL
+	if rolt or d.rol != 0.0 or d.kantel > 1.2:                                       # om zijn lengteas, met het midden van zijn lijf als draaipunt
+		var half: float = HOOG[d.soort] * 0.5 * d.maat
+		b = b * Basis(Vector3.BACK, d.kantel) * Basis(Vector3.RIGHT, d.rol)
+		plek += Vector3(0, half, 0) - b.y.normalized() * half
+	elif d.kantel != 0.0:                          # zitten: zijn achterpoten blijven op de grond
+		b = b * Basis(Vector3.BACK, d.kantel)
+		plek.y += absf(sin(d.kantel)) * 0.13 * d.maat
+	mm.set_instance_transform(n, Transform3D(b, plek))
+	mm.set_instance_color(n, d.kleur)
+	var uitslag := 0.75 if vliegt or rolt else 0.0 if d.snelheid < 0.1 else 0.35 + minf(d.snelheid / 6.0, 1.0) * 0.45
+	mm.set_instance_custom_data(n, Color(fposmod(pas, TAU), uitslag, 0.0 if vliegt else 1.0, HOOG[d.soort] * 0.72 if d.mee and not d.open else 0.0))
+
+
+## Een los dier met zijn eigen MultiMesh, voor in een kamer.
+static func los(soort: int) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _leeg(soort, 1)
+	mi.material_override = _verf()
+	mi.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 20, 80))
+	return mi
+
+
+static func _leeg(soort: int, aantal: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = _model(soort)
+	mm.instance_count = aantal
+	return mm
+
+
+static func _verf() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = SHADER
+	m.set_shader_parameter("palet", PackedColorArray(PALET))
+	return m
 
 
 ## Kleine dieren maken meer pasjes per meter.
@@ -150,7 +178,7 @@ func _werk_ballonnen_bij() -> void:
 
 # ---------------------------------------------------------------- modellen (neus naar +x)
 
-func _model(nr: int) -> Mesh:
+static func _model(nr: int) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match nr:
@@ -302,13 +330,13 @@ func _model(nr: int) -> Mesh:
 
 
 ## Vier poten die kruislings zwaaien.
-func _poten(st: SurfaceTool, x: float, z: float, lang: float, dik: float, kleur: int) -> void:
+static func _poten(st: SurfaceTool, x: float, z: float, lang: float, dik: float, kleur: int) -> void:
 	for kx: float in [-1.0, 1.0]:
 		for kz: float in [-1.0, 1.0]:
 			_blok(st, Vector3(dik, lang, dik), Vector3(x * kx, lang * 0.5, z * kz), kleur, kx * kz, Vector2(x * kx, lang))
 
 
-func _vogel(st: SurfaceTool, l: float, snavel: int, vleugel: int, span: float) -> void:
+static func _vogel(st: SurfaceTool, l: float, snavel: int, vleugel: int, span: float) -> void:
 	_blok(st, Vector3(l * 1.9, l * 0.75, l * 0.75), Vector3(0, l * 0.85, 0), 0)
 	_blok(st, Vector3(l * 0.6, l * 0.6, l * 0.55), Vector3(l * 1.0, l * 1.5, 0), 0)
 	_blok(st, Vector3(l * 0.4, l * 0.16, l * 0.18), Vector3(l * 1.45, l * 1.45, 0), snavel)
@@ -318,7 +346,7 @@ func _vogel(st: SurfaceTool, l: float, snavel: int, vleugel: int, span: float) -
 		_blok(st, Vector3(l * 1.1, l * 0.12, span), Vector3(0, l * 1.15, z * (l * 0.35 + span * 0.5)), vleugel, 2.0, Vector2(0, l * 1.15))
 
 
-func _blok(st: SurfaceTool, maat: Vector3, m: Vector3, kleur: int, zwaai := 0.0, scharnier := Vector2.ZERO) -> void:
+static func _blok(st: SurfaceTool, maat: Vector3, m: Vector3, kleur: int, zwaai := 0.0, scharnier := Vector2.ZERO) -> void:
 	st.set_uv(scharnier)
 	st.set_uv2(Vector2(zwaai, kleur))
 	var box := BoxMesh.new()

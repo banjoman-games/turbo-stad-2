@@ -15,6 +15,7 @@ var _poorten: Array[Node3D] = []
 var _muren: Array[Binnen.Ding] = []  ## tussenmuren: daar blijft de camera voor
 var _dicht := 1.0                   ## zo ver staat de camera (1 = gewoon, 0 = bij je hoofd)
 var _roepen: Array[Label3D] = []
+var _dieren: Array = []              ## per dier: [Dier, model, Label3D]
 var _materiaal := StandardMaterial3D.new()
 var _bouwer := Autos3D.new()        ## maakt de modellen in de showroom
 var _cam_hoek := 0.0
@@ -69,6 +70,7 @@ func _ruim_op() -> void:
 		_spullen.queue_free()
 		_spullen = null
 	_roepen.clear()
+	_dieren.clear()
 	_poorten.clear()
 	_muren.clear()
 	_hand = null
@@ -108,6 +110,14 @@ func _bouw() -> void:
 		_spullen.add_child(n)
 	for m in k.mensen:
 		_mens(m)
+	for d in k.dieren:
+		var model := Dieren3D.los(d.soort)
+		_spullen.add_child(model)
+		var roep := _label("", 0.2, Color.WHITE)
+		roep.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		roep.no_depth_test = true
+		_spullen.add_child(roep)
+		_dieren.append([d, model, roep])
 	var ik := Poppetje3D.new()
 	_spullen.add_child(ik)
 	ik.start(spel.binnen.loper)
@@ -244,6 +254,12 @@ func _process(dt: float) -> void:
 		if k.mensen[i] == spel.inbraak.bewoner:           # die kan achter je aan lopen
 			var m := k.mensen[i]
 			_roepen[i].position = Vector3(m.pop.pos.x, m.pop.hoogte + (0.9 if m.ligt else 2.25), m.pop.pos.y)
+	for q: Array in _dieren:
+		var d: Dieren.Dier = q[0]
+		Dieren3D.zet(q[1].multimesh, 0, d)
+		q[2].text = d.roep
+		q[2].modulate = Color(1.0, 0.35, 0.45) if d.roep == "♥" else Color.WHITE
+		q[2].position = Vector3(d.pos.x, d.hoogte + 0.95 * d.maat + 0.15, d.pos.y)
 	var s := spel.binnen.loper
 	_toon_hand()
 	_cam_hoek = lerp_angle(_cam_hoek + kijken.totaal - _gedraaid, s.hoek + spel.kijk, minf(1.0, dt * 4.0))

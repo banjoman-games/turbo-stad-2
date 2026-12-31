@@ -50,6 +50,7 @@ var natuur: Natuur
 var speler := Poppetje.new()
 var voetgangers: Voetgangers
 var dieren: Dieren
+var huisdier: Huisdier
 var verkeer: Verkeer
 var stoplichten: Stoplichten
 var buslijn: Buslijn
@@ -173,6 +174,7 @@ func _init() -> void:
 	verblijven = Verblijven.new(self)
 	dierendienst = Dierendienst.new(self)
 	races = Races.new(self)
+	huisdier = Huisdier.new(self)                    # kiest ook een gebouw dat nog vrij is
 
 
 func _ready() -> void:
@@ -327,6 +329,7 @@ func _physics_process(dt: float) -> void:
 	busdienst.baas.tik(dt, busdienst.bezig())
 	voetgangers.tik(dt)
 	dieren.tik(dt)
+	huisdier.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -698,6 +701,7 @@ func bewaar() -> Dictionary:
 		"dier_record": dierendienst.record,
 		"race": {"gewonnen": races.gewonnen, "overwinningen": races.record, "ronde": races.beste_ronde},
 		"kermis": attracties.bewaar(),
+		"huisdieren": huisdier.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -787,6 +791,7 @@ func begin(d: Dictionary) -> void:
 	dierendienst.record = int(d.get("dier_record", 0))
 	races.laad(d.get("race", {}))
 	attracties.begin(d.get("kermis", {}))
+	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
 	spook.begin(d.get("spookhuis", {}))
@@ -1026,6 +1031,8 @@ func wissel_in_uit() -> void:
 			pass
 		elif dier:
 			dieren.aai(dier)
+		elif huisdier.doe():
+			pass
 		elif speler.zwemt:
 			_roep_reddingsboot()
 	elif auto.in_lucht or absf(auto.snelheid) > UITSTAP_SNELHEID:

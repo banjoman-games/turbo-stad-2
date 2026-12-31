@@ -43,6 +43,9 @@ func start(m: Node) -> void:
 	_toestel.offset_bottom = 310.0
 	_lijst.add_theme_constant_override("separation", 7)
 	_toestel.add_child(_lijst)
+	spel.huisdier.geadopteerd.connect(func():      # net opgehaald: kies meteen een naam
+		open()
+		_blad_huisdier())
 
 
 func open() -> void:
@@ -100,14 +103,8 @@ func _blad_begin() -> void:
 		spel.naar_huis())
 	h.disabled = dicht != ""
 	h.visible = m.actief == null                 # dan kan het toch niet, en zo past alles
-	_knop("Mijn team", _blad_team)
-	var naast := HBoxContainer.new()             # twee knoppen naast elkaar, anders past het niet
-	naast.add_theme_constant_override("separation", 9)
-	_lijst.add_child(naast)
-	_ouder = naast
-	_knop("Rugzak", _blad_rugzak).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_knop("Scorebord", _blad_scores).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ouder = _lijst
+	_naast([["Mijn team", _blad_team], ["Huisdier", _blad_huisdier]])
+	_naast([["Rugzak", _blad_rugzak], ["Scorebord", _blad_scores]])
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
 		var b := _knop("Wegenwacht bellen (%s)" % Winkels.euro(WEGENWACHT), func():
 			if spel.betaal(WEGENWACHT):
@@ -313,6 +310,64 @@ func scores() -> Array:
 ## 0 = geen, 1 = brons, 2 = zilver, 3 = goud.
 static func medaille(n: int) -> int:
 	return BRONS_ZILVER_GOUD.filter(func(vanaf): return n >= vanaf).size()
+
+
+## Twee knoppen naast elkaar: [[tekst, actie], ...]. Anders past het niet op het scherm.
+func _naast(knoppen: Array) -> void:
+	var rij := HBoxContainer.new()
+	rij.add_theme_constant_override("separation", 9)
+	_ouder.add_child(rij)
+	var oud := _ouder
+	_ouder = rij
+	for k: Array in knoppen:
+		_knop(k[0], k[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ouder = oud
+
+
+## Hoe heet hij, hoe goed zijn jullie bevriend, en wie gaat er mee?
+func _blad_huisdier(id := "") -> void:
+	var h := spel.huisdier
+	if h.lijst.is_empty():
+		_nieuw_blad("Huisdier", _blad_begin)
+		_tekst("Je hebt nog geen huisdier. Bij %s zoeken ze een baasje: het ♥ op de kaart." % Huisdier.WINKEL, 19)
+		_knop("Terug", _blad_begin, true)
+		return
+	if h.van(id).is_empty():
+		id = h.mee if h.mee else h.lijst[0].id
+	var q := h.van(id)
+	_nieuw_blad("Huisdier", _blad_begin)
+	var veld := LineEdit.new()                   # zijn naam: gewoon typen
+	veld.text = q.naam
+	veld.max_length = 16
+	veld.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	veld.add_theme_font_size_override("font_size", 24)
+	veld.text_changed.connect(func(t: String):
+		if t.strip_edges() != "":
+			q.naam = t.strip_edges())
+	veld.text_submitted.connect(func(_t): _blad_huisdier(id))
+	_lijst.add_child(veld)
+	_knop("Verzin een andere naam", func():
+		q.naam = Huisdier.NAMEN.filter(func(n): return n != q.naam).pick_random()
+		_blad_huisdier(id), true)
+	var n := h.hartjes(id)
+	_tekst("Vriendschap:  " + "♥".repeat(n) + "♡".repeat(5 - n), 19, Color(1.0, 0.5, 0.6))
+	var kan := Huisdier.KUNSTJES.filter(func(k): return q.vriend >= k[0]).map(func(k): return k[2])
+	_tekst("Kan: " + ", ".join(kan) if not kan.is_empty() else "Aai hem met E, dan leert hij kunstjes", 16)
+	if h.opgegraven > 0:
+		_tekst("Opgegraven: %d dingen" % h.opgegraven if h.opgegraven > 1 else "Opgegraven: 1 ding", 16)
+	if spel.zit_vast():
+		_tekst("Hij wacht tot je vrijkomt.", 16)
+	elif h.mee == id:
+		_knop("Thuis laten", func():
+			h.neem_mee("")
+			_blad_huisdier(id))
+	else:
+		_knop("Meenemen", func():
+			h.neem_mee(id)
+			_blad_huisdier(id))
+	if h.lijst.size() > 1:
+		_knop("Volgend huisdier (%d)" % h.lijst.size(), _blad_huisdier.bind(h.lijst[(h.lijst.find(q) + 1) % h.lijst.size()].id))
+	_knop("Terug", _blad_begin)
 
 
 func _blad_team() -> void:

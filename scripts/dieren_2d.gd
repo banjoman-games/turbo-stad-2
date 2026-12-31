@@ -50,11 +50,18 @@ func _teken(op: Node2D, vliegend: bool) -> void:
 
 
 ## Met de neus naar rechts; de maten zijn die van het 3D-model (10 pixels per meter), kleine dieren iets groter.
-func _teken_dier(op: Node2D, d: Dieren.Dier, p: Vector2) -> void:
+static func _teken_dier(op: Node2D, d: Dieren.Dier, p: Vector2) -> void:
 	var k := d.kleur
 	var zwaai := sin(d.stap * 6.0) * minf(d.snelheid, 1.0)
 	var plat := cos(d.rol) if absf(cos(d.rol)) > 0.3 else 0.3        # bij het omrollen zie je hem op zijn kant
-	op.draw_set_transform(p, d.hoek, Vector2(1.0, plat) * d.maat)
+	op.draw_set_transform(p, d.hoek, Vector2(maxf(0.35, absf(cos(d.kantel))), plat) * d.maat)
+	if d.mee and not d.open:                       # alleen zijn kop steekt uit het raam
+		op.draw_circle(Vector2(4.4, 0), 1.7, k)
+		op.draw_rect(Rect2(5.6, -0.7, 1.4, 1.4), ORANJE if d.soort == Dieren.Soort.PINGUIN else k.lightened(0.15))
+		if d.soort != Dieren.Soort.PINGUIN:
+			for y: float in [-1.9, 1.1]:
+				op.draw_rect(Rect2(3.4, y, 1.3, 0.8), BRUIN)
+		return
 	match d.soort:
 		Dieren.Soort.HOND:
 			op.draw_line(Vector2(-3.5, 0), Vector2(-6.5, zwaai * 1.6), k, 1.0)

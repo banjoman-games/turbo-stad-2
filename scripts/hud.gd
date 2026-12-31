@@ -299,6 +299,8 @@ func _process(dt: float) -> void:
 			tekst = "Loop tegen het hek om te klimmen"
 		elif spel.dieren.aaibaar():
 			tekst = "E = %s aaien" % Dieren.GEGEVENS[spel.dieren.aaibaar().soort].naam
+		elif spel.huisdier.hint() != "":
+			tekst = spel.huisdier.hint()
 		elif halte:
 			tekst = "%s:  lijn 1 over %d s" % [halte.naam, ceili(spel.buslijn.wachttijd(halte))]
 		elif spel.speler.zwemt:

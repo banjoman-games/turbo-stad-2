@@ -59,6 +59,11 @@ func _draw() -> void:
 	var y := 285.0
 	var gehad := {}
 	for w in spel.winkels.winkels:
+		if w.soort == Winkels.Soort.ASIEL:             # staat bij de tweede rij
+			Minikaart.teken_letter(self, hoek + w.pos * schaal, w.letter, w.kleur)
+			Minikaart.teken_letter(self, Vector2(338, 420), w.letter, w.kleur)
+			_tekst(Vector2(360, 426), "Asiel", 17)
+			continue
 		if w.soort >= Winkels.Soort.VLIEGZAAK and not w.soort in [Winkels.Soort.GADGETS, Winkels.Soort.INBRAAK, Winkels.Soort.MEUBELS]:            # die staan bij de V en de H
 			continue
 		if w.soort >= Winkels.Soort.SPORTSCHOOL:

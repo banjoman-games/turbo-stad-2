@@ -70,6 +70,7 @@ class Kamer:
 	var muur: Color
 	var dingen: Array[Ding] = []
 	var mensen: Array[Mens] = []
+	var dieren: Array[Dieren.Dier] = []      ## huisdieren, in kamermeters (Huisdier)
 	var punten: Array[Punt] = []
 	var borden: Array[Bord] = []
 	var autos: Array[Auto] = []     ## in de showroom: `pos`, `hoogte` en `hoek` in kamermeters
@@ -200,6 +201,7 @@ func tik(dt: float) -> void:
 		s.snelheid = 0.0
 	for m in kamer.mensen:
 		_tik_mens(m, dt)
+	_spel.huisdier.tik_binnen(dt)
 	if bureau:
 		_spel.gevangenis.tik_bureau(dt)
 		if kamer == null:                          # vrijgelaten
@@ -315,6 +317,8 @@ func hint() -> String:
 		return _spel.meubels.hint(p)
 	if p == null and _spel.inbraak.binnen():
 		return "E = wegwezen met %s" % Winkels.euro(_spel.inbraak.zak) if bij_deur() else _spel.inbraak.hint_binnen()
+	if p == null and not bij_deur() and _spel.huisdier.hint_binnen() != "":
+		return _spel.huisdier.hint_binnen()
 	return "E = " + p.tekst if p else "E = " + kamer.uit_tekst if bij_deur() else kamer.naam
 
 
@@ -328,6 +332,11 @@ func doe() -> void:
 	if p == null:
 		if bij_deur():
 			uit()
+		else:
+			_spel.huisdier.doe_binnen()
+		return
+	if p.actie.begins_with("huisdier:"):
+		_spel.huisdier.bij_hokje(p.actie.trim_prefix("huisdier:"))
 		return
 	if p.actie.begins_with("buit"):
 		_spel.inbraak.pak(int(p.actie.trim_prefix("buit")))
@@ -467,6 +476,7 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 			_maak_bureau()
 		else:
 			_maak_ziekenhuis()
+		_spel.huisdier.in_kamer(kamer, w)
 		return kamer
 	match w.soort:
 		Winkels.Soort.KLEDING: _maak_kleding()
@@ -481,6 +491,8 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.GADGETS: _maak_gadgets()
 		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
 		Winkels.Soort.MEUBELS: _spel.meubels.maak_winkel(self)
+		Winkels.Soort.ASIEL: _spel.huisdier.maak_asiel(self)
+	_spel.huisdier.in_kamer(kamer, w)
 	if kamer.uitgang:
 		_bord(w.naam, Vector2(0, -kamer.maat.y * 0.5), 2.7, 0.55)
 	return kamer
@@ -605,6 +617,7 @@ func _maak_huis(w: Winkels.Winkel) -> void:
 	_plant(Vector2(h.x - 0.6, h.y - 0.6))
 	_spel.meubels.richt_huis_in(self, w)
 	if mijn:
+		_spel.huisdier.richt_huis_in(self)
 		var fotos := _spel.achtrit.fotos
 		for i in fotos.size():
 			kamer.fotos.append([fotos[i], Vector2((i - (fotos.size() - 1) * 0.5) * 1.05, -h.y), 1.72])
