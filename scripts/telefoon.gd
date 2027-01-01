@@ -314,6 +314,7 @@ func scores() -> Array:
 		["Skiën", spel.skien.races, "keer gewonnen van Oma", "keer gewonnen van Oma", "De Blauwe Bil (S in Brrrland)"],
 		["De grote optocht", spel.optocht.record, "blij mens (record)", "blije mensen (record)", "burgemeester Bitterbal op het Knalplein (★)"],
 		["De Hobbelslak", spel.treintje.record, "passagier heel afgeleverd", "passagiers heel afgeleverd", "het treintje (S op de kaart)"],
+		["De frikandellenroof", spel.hondenles.zaak.keer, "keer alles terug", "keer alles terug", "Frituur-Frans (City Platzak, E)"],
 		["Hondenschool", spel.hondenles.meeste(), "botje (van de 9)", "botjes (van de 9)", "Juf Kluif (D op de kaart)"],
 		["De ontsnapping", spel.ontsnapping.keer, "keer de bende gevangen", "keer de bende gevangen", "Cipier Sloot (gevangenis, C)"],
 		["De treinroof", spel.treinroof.keer, "keer het goud gered", "keer het goud gered", "Machinist Stoom (halte Kermis, S)"],

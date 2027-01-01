@@ -135,7 +135,7 @@ func _teken_los() -> void:
 		_los.draw_set_transform(Vector2.ZERO)
 		Voetgangers2D.rondje(_los, o.lijf.pos * PX, 2.6, Color(0.75, 0.78, 0.83))
 		Voetgangers2D.rondje(_los, o.lijf.pos * PX, 0.9, Hondenschool.ROOD)
-	if o.les != Hondenles.Les.SPEUREN or o.spoor.is_empty():
+	if not o.les in [Hondenles.Les.SPEUREN, Hondenles.Les.ZAAK] or o.les == Hondenles.Les.ZAAK and o.zaak.deel != Frikandelzaak.Deel.SPOOR or o.spoor.is_empty():
 		return
 	var nu := Time.get_ticks_msec() * 0.001
 	var ver := o.zicht()
@@ -143,11 +143,13 @@ func _teken_los() -> void:
 	if o.fase != Hondenles.Fase.UIT:
 		for i in range(o.nu + 1, mini(o.spoor.size(), o.nu + 32)):
 			if o.te_ruiken(i):
-				Voetgangers2D.rondje(_los, o.spoor[i] * PX, 3.2 + sin(nu * 2.0 + i) * 0.8, Color(Hondenschool.PAARS, 0.3 + 0.5 * clampf(2.0 - 2.0 * sp.distance_to(o.spoor[i]) / ver, 0.0, 1.0)))
+				Voetgangers2D.rondje(_los, o.spoor[i] * PX, 3.2 + sin(nu * 2.0 + i) * 0.8, Color(o.geurkleur(), 0.3 + 0.5 * clampf(2.0 - 2.0 * sp.distance_to(o.spoor[i]) / ver, 0.0, 1.0)))
 		if o.worst == 0:
 			for p in o.zijspoor:
 				if p.distance_to(sp) < ver:
 					Voetgangers2D.rondje(_los, p * PX, 3.2, Color(1.0, 0.55, 0.15, 0.7))
+	if o.les == Hondenles.Les.ZAAK:
+		return
 	var q := o.spoor[-1] * PX
 	match Hondenles.VONDSTEN[o.vondst][0]:
 		"sok":

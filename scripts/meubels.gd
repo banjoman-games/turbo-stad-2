@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Van Frituur-Frans (Frikandelzaak).
+	"speciaal": {"naam": "GOUDEN SPECIAAL", "wat": "frikandel met mayo, curry en uitjes", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Massief goud. De uitjes ook.", "Je huisdier staart ernaar. Al drie uur.", "Hij ruikt nog steeds. Dat kan niet, maar toch."]},
 	# Van Juf Kluif (Hondenles).
 	"diploma": {"naam": "HONDENDIPLOMA", "wat": "geslaagd voor de hondenschool", "prijs": 0, "maat": Vector2(0.7, 0.4), "zeg": ["Getekend door Juf Kluif. En door een natte poot.", "Cijfer voor zitten: 10. Cijfer voor blijven: 4.", "Er is een hoekje af. Je huisdier kijkt de andere kant op."]},
 	# Van Cipier Sloot (Ontsnapping).
@@ -382,6 +384,15 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"speciaal":
+			_deel(u, Vector2(0, 0), Vector2(0.5, 0.34), 0.0, 0.3, Color(0.25, 0.25, 0.3))
+			_deel(u, Vector2(0, 0), Vector2(0.84, 0.4), 0.3, 0.36, Color(0.96, 0.95, 0.9))
+			for y: float in [-0.08, 0.08]:
+				_deel(u, Vector2(0, y), Vector2(0.72, 0.12), 0.36, 0.5, goud)
+			_deel(u, Vector2(0, 0), Vector2(0.62, 0.07), 0.46, 0.54, Color(0.98, 0.95, 0.78))
+			_deel(u, Vector2(0.02, 0.03), Vector2(0.55, 0.05), 0.5, 0.56, Color(0.85, 0.3, 0.1))
+			for i in 6:
+				_deel(u, Vector2(i * 0.1 - 0.25, (i % 2) * 0.06 - 0.03), Vector2(0.04, 0.04), 0.55, 0.59, Color(0.95, 0.93, 0.98))
 		"diploma":
 			_deel(u, Vector2(0, 0), Vector2(0.5, 0.3), 0.0, 0.08, Color(0.42, 0.26, 0.15))
 			_deel(u, Vector2(-0.02, 0), Vector2(0.05, 0.66), 0.08, 0.72, Color(0.9, 0.7, 0.2))

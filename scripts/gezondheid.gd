@@ -30,7 +30,7 @@ func _init(spel: Spel) -> void:
 
 
 func pijn(hoeveel: float) -> void:
-	if hoeveel <= 0.0 or not _spel.botsen or not _spel.mag_sturen():
+	if hoeveel <= 0.0 or not _spel.botsen or not _spel.mag_sturen() or _spel.hondenles.bezig():      # dieren raken nooit gewond
 		return
 	leven = maxf(0.0, leven - hoeveel)
 	_rust = 0.0

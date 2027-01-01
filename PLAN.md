@@ -434,3 +434,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Het helpt echt: bij de ontsnapping zijn de zoekcirkels kleiner, ruikt de hond boeven zelf, rent hij harder en landt hij sneller. Ook bij de politie rust je dier korter en rent het harder.
     - Getest met een script: lessen 26 (Snuf) + 26 (kat), eerder ook met hond en pinguin; randgevallen 35; ontsnapping 14 + 30, huisdier 89, hondenshow 16. In de wereld is alleen de grond bij de school veranderd. Nog niet door een mens gespeeld.
     - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: gewoon rondje 76/60/38, 77 (stap 103: 73/61/38, 78). Op school 103/86/60, 107; speuren 105/94/69, 121; in de lucht 94/77/46, 110. Geheugen 294-315 MB (7 MB meer). De school wordt tot 170 m getekend en de lesspullen worden pas gemaakt bij de eerste les: dat scheelde op Laag 7 FPS.
+105. (klaar) De Frikandellenroof: driehonderd frikandellen van Frituur-Frans zijn gestolen en jij zoekt ze als politiehond. Begint bij Frans voor de ingang van City Platzak (E op de kaart).
+    - Woef-o-matic op, dan drie keer: volg de oranje frikandellenlucht over de stoep (elke keer een ander spoor), besnuffel de verdachten (E) en grijp wie naar saus ruikt: Mayo Mees, Curry Cor en Uien Ursula. Onderweg morsen ze saus waar je over uitglijdt.
+    - Ondertussen koelen de frikandellen af (balk "Warm", 210 seconden, na elke overwinning korter). Ontsnapt een rover, dan begint er een nieuw spoor.
+    - Botjes van de hondenschool helpen: verder ruiken en harder rennen. Eerste keer € 7.500 en een GOUDEN SPECIAAL voor in huis, daarna € 3.000. Regel op het scorebord, werkt in 3D en 2D, wordt bewaard.
+    - Getest met een script: robot wint met Snuf en met een eigen hond (21 controles, 70 tot 90 seconden), randgevallen 21, hondenschool 26 + 35, ontsnapping 14 + 30. Nog niet door een mens gespeeld.
+    - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 75/60/38, 75 (stap 104: 76/60/38, 77). Tijdens de roof 69/54/39, 73. Geheugen 295-318 MB.
+106. (bezig) De geheime tempel op Palmpje, met een cijferslot. De code staat als graffiti in de stad.

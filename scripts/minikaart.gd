@@ -138,6 +138,8 @@ func _teken() -> void:
 				teken_letter(_tekens, _plek(st.perron, true), "S", Treintje.LETTER)
 		for w in spel.treintje.wagons:
 			_tekens.draw_circle(_plek(w.pos, false), 2.5, w.kleur) if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85 else null
+		if spel.hondenles.zaak.baas.sta.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(spel.hondenles.zaak.baas.sta, true), "E", Color(0.75, 0.4, 0.1))
 		if Hondenschool.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Hondenschool.MIDDEN, true), "D", Hondenschool.LETTER)
 		if Hondenshow.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

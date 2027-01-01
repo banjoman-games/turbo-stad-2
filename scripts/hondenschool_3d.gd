@@ -12,7 +12,7 @@ var _latten: Array[MeshInstance3D] = []
 var _ballon: MeshInstance3D
 var _pijl: MeshInstance3D
 var _borden: Array[Label3D] = []
-var _wolk := MultiMeshInstance3D.new()
+var _wolk: MultiMeshInstance3D              ## pas bij de eerste les
 var _ringen: Array[MeshInstance3D] = []
 var _ring_verf: Array[StandardMaterial3D] = []
 var _scherm: MeshInstance3D
@@ -253,6 +253,7 @@ func _maak_ballon() -> void:
 
 
 func _maak_los() -> void:
+	_wolk = MultiMeshInstance3D.new()
 	var bol := SphereMesh.new()                    # geurwolkjes
 	bol.radius = 0.26
 	bol.height = 0.4
@@ -273,7 +274,7 @@ func _maak_los() -> void:
 	_wolk.multimesh = mm
 	_wolk.top_level = true
 	_wolk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_wolk.custom_aabb = AABB(Vector3(Hondenschool.MIDDEN.x - 220, -20, Hondenschool.MIDDEN.y - 220), Vector3(440, 120, 440))
+	_wolk.custom_aabb = AABB(Vector3(0, -20, 0), Vector3(Terrein.EILAND, 150, Terrein.EILAND))
 	add_child(_wolk)
 	for i in 6:
 		var d := []
@@ -367,11 +368,11 @@ func _toon_les(o: Hondenles, nu: float) -> void:
 	_helm.visible = bezig and _van != null
 	if _helm.visible:
 		_helm.global_transform = Transform3D(Basis(Vector3.UP, -_van.hoek).scaled(_van.vorm), Vector3(_van.pos.x, _van.hoogte + sin(nu * 30.0) * 0.008, _van.pos.y))
-	var speurt := bezig and o.les == Hondenles.Les.SPEUREN and not o.spoor.is_empty()
+	var speurt := bezig and o.les in [Hondenles.Les.SPEUREN, Hondenles.Les.ZAAK] and not o.spoor.is_empty()
 	_toon_geur(o, nu, speurt)
 	for wat: String in _vondst:
 		var mi: MeshInstance3D = _vondst[wat]
-		mi.visible = speurt and Hondenles.VONDSTEN[o.vondst][0] == wat and not (wat == "olaf" and o.gevonden)
+		mi.visible = speurt and o.les == Hondenles.Les.SPEUREN and Hondenles.VONDSTEN[o.vondst][0] == wat and not (wat == "olaf" and o.gevonden)
 		if mi.visible:
 			var q := o.spoor[-1]
 			mi.position = Vector3(q.x, o.hoogtes[-1] + 0.02, q.y)
@@ -399,12 +400,12 @@ func _toon_les(o: Hondenles, nu: float) -> void:
 func _toon_geur(o: Hondenles, nu: float, aan: bool) -> void:
 	var mm := _wolk.multimesh
 	var n := 0
-	if aan and o.fase != Hondenles.Fase.UIT:
+	if aan and o.fase != Hondenles.Fase.UIT and (o.les != Hondenles.Les.ZAAK or o.zaak.deel == Frikandelzaak.Deel.SPOOR):
 		var sp := spel.speler.pos
 		var ver := o.zicht()
 		for i in range(o.nu + 1, mini(o.spoor.size(), o.nu + 32)):
 			if n < WOLKJES and o.te_ruiken(i):
-				_zet_wolk(mm, n, o.spoor[i], o.hoogtes[i], i, nu, Hondenschool.PAARS, 1.0 - sp.distance_to(o.spoor[i]) / ver)
+				_zet_wolk(mm, n, o.spoor[i], o.hoogtes[i], i, nu, o.geurkleur(), 1.0 - sp.distance_to(o.spoor[i]) / ver)
 				n += 1
 		if o.worst == 0:
 			for i in o.zijspoor.size():

@@ -308,6 +308,8 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		Voetganger.Staat.BOEF:
 			if _spel.missies.is_boef(v):
 				_spel.missies.boef.ren(dt)
+			elif _spel.hondenles.zaak.is_van(v):
+				_spel.hondenles.zaak.ren(dt)
 			elif _spel.ontsnapping.is_van(v):
 				_spel.ontsnapping.ren(v, dt)
 			else:

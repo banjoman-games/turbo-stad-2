@@ -6,9 +6,9 @@ extends RefCounted
 ## wordt hij hier bewogen. Per les 0..3 botjes per dier (`cijfers`), en die helpen echt: zie Ontsnapping en Dierkracht.
 
 enum Fase {NIETS, AF, LES, UIT}
-enum Les {SPEUREN, BAAN, CHUTE}
+enum Les {SPEUREN, BAAN, CHUTE, ZAAK}        ## ZAAK = geen les maar de Frikandellenroof (Frikandelzaak)
 
-const LESSEN := ["SPEUREN", "HINDERNISBAAN", "PARACHUTE"]
+const LESSEN := ["SPEUREN", "HINDERNISBAAN", "PARACHUTE", "DE FRIKANDELLENROOF"]
 const LEERT := ["Je dier ruikt boeven van verder weg", "Je dier rent harder achter boeven aan", "Je dier landt sneller en precies op het licht"]
 const SNEL := 9.5
 const PER_BOTJE := 400                      ## euro voor elk nieuw botje
@@ -36,6 +36,7 @@ var klok := 0.0                             ## van de les
 var straf := 0.0
 var donker := 0.0
 var baas: Baas
+var zaak: Frikandelzaak
 var hond: Dieren.Dier
 var lijf: Poppetje                          ## jij, op de tegel, met de helm op
 var cijfers := {}                           ## dier-id ("snuf" = het leendier) -> [botjes per les]
@@ -79,10 +80,11 @@ func _init(spel: Spel) -> void:
 	var q := Hondenschool.plek(Hondenschool.JUF)
 	var h := Hondenschool.HOEK - PI * 0.5
 	baas = Baas.new(spel, q, Color(0.95, 0.5, 0.2), PRAAT, [q - Vector2.from_angle(h).orthogonal() * 5.0, h])
+	zaak = Frikandelzaak.new(spel)
 
 
 func bewaar() -> Dictionary:
-	return {"cijfers": cijfers.duplicate(true), "diploma": diploma}
+	return {"cijfers": cijfers.duplicate(true), "diploma": diploma, "zaak": zaak.bewaar()}
 
 
 func begin(d: Dictionary) -> void:
@@ -93,6 +95,7 @@ func begin(d: Dictionary) -> void:
 		if c[id] is Array and c[id].size() == 3:
 			cijfers[id] = [clampi(int(c[id][0]), 0, 3), clampi(int(c[id][1]), 0, 3), clampi(int(c[id][2]), 0, 3)]
 	diploma = bool(d.get("diploma", false))
+	zaak.begin(d.get("zaak", {}))
 
 
 # ---------------------------------------------------------------- wat andere bestanden vragen
@@ -117,6 +120,8 @@ func stuurt() -> bool:
 
 
 func veilig() -> Vector3:
+	if les == Les.ZAAK:
+		return zaak.veilig()
 	var p := Hondenschool.plek(Hondenschool.TEGEL[les] + Vector2(0, 2.2))
 	return Vector3(p.x, p.y, Hondenschool.VLOER)
 
@@ -156,7 +161,11 @@ static func teken_botjes(n: int) -> String:
 
 
 func zicht() -> float:
-	return ZICHT_SNUIF if ruikt > 0.0 else ZICHT
+	return ZICHT_SNUIF if ruikt > 0.0 else ZICHT + (1.5 * botjes(leerling(), Les.SPEUREN) if les == Les.ZAAK else 0.0)      # goed geleerd
+
+
+func geurkleur() -> Color:
+	return Color(0.95, 0.62, 0.2) if les == Les.ZAAK else Hondenschool.PAARS
 
 
 ## Zie je dit wolkje? In een gat alleen na het snuffelen.
@@ -198,8 +207,12 @@ func hint() -> String:
 				return "E = les %s met %s  %s" % [LESSEN[i].to_lower(), naam(), teken_botjes(botjes(leerling(), i))]
 			return "Ga op een gekleurde tegel staan en kies een les" if baas.naast() else ""
 		Fase.AF:
+			if les == Les.ZAAK:
+				return "Volg de vette lucht! E = snuffelen   F = springen"
 			return ["E = snuffelen   Volg de paarse wolkjes!", "F = springen   Je rent vanzelf hard", "Stuur door de ringen, en open op tijd je parachute"][les]
 		Fase.LES:
+			if les == Les.ZAAK:
+				return "Snuf snuf snuf..." if snuif > 0.0 else "Brrr! Saus in je snoet!" if _smak > 0.0 else zaak.hint()
 			if les == Les.SPEUREN:
 				return "Snuf snuf snuf..." if snuif > 0.0 else "Smak smak smak..." if _smak > 0.0 else "E = snuffelen"
 			if les == Les.BAAN:
@@ -216,19 +229,21 @@ func hint() -> String:
 
 func doe() -> bool:
 	if fase == Fase.LES:
-		if les == Les.SPEUREN and snuif <= 0.0 and _smak <= 0.0 and not _spel.speler.in_lucht:
-			snuif = 1.1
-			_spel.geluid.emit("snuffel", _spel.speler.pos, 0.9)
+		if les in [Les.SPEUREN, Les.ZAAK] and snuif <= 0.0 and _smak <= 0.0 and not _spel.speler.in_lucht:
+			if les == Les.ZAAK:
+				zaak.doe()
+			else:
+				snuffel(1.1)
 		elif les == Les.CHUTE and not scherm:
 			_open()
 		return true
 	if bezig():
 		return true
-	var i := _tegel()
+	var i: int = Les.ZAAK if zaak.baas.naast() else _tegel()
 	if i < 0:
 		return false
 	if _spel.politie.sterren() > 0:
-		_spel.melding.emit("Juf Kluif: \"Eerst de politie kwijt. Anders leren ze het verkeerde.\"")
+		_spel.melding.emit("Frans: \"Eerst de politie kwijt. Die eten alles op!\"" if i == Les.ZAAK else "Juf Kluif: \"Eerst de politie kwijt. Anders leren ze het verkeerde.\"")
 	elif _spel.optreden.bezig() or _spel.optocht.bezig() or _spel.ontsnapping.bezig() or _spel.treinroof.bezig() or _spel.slee.rit != Slee.Rit.NIETS:
 		_spel.melding.emit("Juf Kluif: \"Maak eerst af waar je mee bezig bent!\"")
 	elif _spel.huisdier.dier and (_spel.huisdier.dier.staat == Dieren.Staat.ROL or _spel.huisdier.dier.pos.distance_to(_spel.speler.pos) > 25.0):
@@ -266,9 +281,14 @@ func begin_les(welke: int) -> void:
 	lijf.huid = s.huid
 	lijf.vorm = s.vorm
 	lijf.extra = s.extra
-	lijf.pos = Hondenschool.plek(Hondenschool.TEGEL[les])
-	lijf.hoogte = Hondenschool.VLOER
-	lijf.hoek = Hondenschool.HOEK - PI * 0.5
+	if les == Les.ZAAK:
+		lijf.pos = s.pos
+		lijf.hoogte = s.hoogte
+		lijf.hoek = (zaak.baas.sta - s.pos).angle()
+	else:
+		lijf.pos = Hondenschool.plek(Hondenschool.TEGEL[les])
+		lijf.hoogte = Hondenschool.VLOER
+		lijf.hoek = Hondenschool.HOEK - PI * 0.5
 	fase = Fase.AF
 	tijd = 0.0
 	klok = 0.0
@@ -294,6 +314,11 @@ func begin_les(welke: int) -> void:
 			_zet(Hondenschool.plek(Hondenschool.BAAN_IN), Hondenschool.HOEK, Hondenschool.VLOER)
 		Les.CHUTE:
 			_maak_lucht()
+		Les.ZAAK:
+			zaak.start()
+			var naar := (spoor[3] - s.pos).normalized()
+			var p := s.pos + naar * 1.4                # naast jezelf, niet tussen je benen
+			_zet(p + _spel._duw_speler(p, s.hoogte), naar.angle(), s.hoogte)
 	_vorig = Hondenschool.eigen(s.pos)
 	_volg(0.0)
 	_spel.geluid.emit("woef", s.pos, 0.8)
@@ -394,8 +419,41 @@ func _boven() -> float:
 	return _spel.speler.hoogte - Hondenschool.VLOER
 
 
+## Van de Frikandelzaak: een nieuw spoor, met een gat erin.
+func zet_spoor(nieuw: PackedVector2Array) -> void:
+	spoor = nieuw
+	hoogtes.clear()
+	for p in spoor:
+		hoogtes.append(_spel.terrein.hoogte(p))
+	zijspoor.clear()
+	var n := spoor.size()
+	gaten = [Vector2i(roundi(n * 0.45), roundi(n * 0.45) + 9)] as Array[Vector2i]
+	nu = 0
+	geur = 1.0
+	_kwijt = false
+	ruikt = 4.0
+
+
+func snuffel(duur: float) -> void:
+	snuif = duur
+	_spel.geluid.emit("snuffel", _spel.speler.pos, 0.9)
+
+
+## Even niets kunnen (saus in je snoet, uitgegleden).
+func verblind(duur: float) -> void:
+	snuif = 0.0
+	_smak = duur
+
+
+func klaar_met_zaak() -> void:
+	fase = Fase.UIT
+	tijd = 0.0
+
+
 ## Alles terug zoals het was. De speler blijft staan waar hij is.
 func _klaar() -> void:
+	if zaak:
+		zaak.wis()
 	if _olaf:
 		_olaf.weg_ermee = true
 	_olaf = null
@@ -430,7 +488,7 @@ func stop() -> void:
 	var v := veilig()
 	_klaar()
 	if terug:
-		_spel.zet_neer(Vector2(v.x, v.y), Hondenschool.HOEK - PI * 0.5)
+		_spel.zet_neer(Vector2(v.x, v.y) + (_spel._duw_speler(Vector2(v.x, v.y) + Vector2(1.6, 0), v.z) + Vector2(1.6, 0) if les == Les.ZAAK else Vector2.ZERO), Hondenschool.HOEK - PI * 0.5)
 		if _spel.huisdier.dier:
 			_spel.huisdier._spring_naar()
 
@@ -462,6 +520,9 @@ func _uitslag(n: int, titel: String, uitleg: String) -> void:
 
 func tik(dt: float) -> void:
 	baas.tik(dt, false)
+	zaak.baas.tik(dt, false)
+	if zaak.baas.v and zaak.baas.v.naam != "Frituur-Frans":
+		zaak.baas.v.naam = "Frituur-Frans"
 	if baas.v and baas.v.naam != "Juf Kluif":
 		baas.v.naam = "Juf Kluif"
 	if fase == Fase.NIETS:
@@ -489,6 +550,11 @@ func tik(dt: float) -> void:
 					_tik_baan()
 				Les.CHUTE:
 					_tik_lucht(dt)
+				Les.ZAAK:
+					zaak.tik(dt)
+					_smak = maxf(0.0, _smak - dt)
+					if zaak.deel != Frikandelzaak.Deel.SPOOR:
+						snuif = maxf(0.0, snuif - dt)
 		Fase.UIT:
 			donker = clampf(minf((tijd - 3.6) * 3.0, (5.0 - tijd) * 3.0), 0.0, 1.0)
 			if tijd > 4.3:
@@ -502,7 +568,7 @@ func tik(dt: float) -> void:
 ## Zo hard mag de speler nu (hij rent als een hond).
 func _snelheid() -> void:
 	var s := _spel.speler
-	var v := SNEL
+	var v := SNEL + (0.35 * botjes(leerling(), Les.BAAN) if les == Les.ZAAK else 0.0)
 	if fase != Fase.LES or snuif > 0.0 or _smak > 0.0:
 		v = 0.0
 	elif les == Les.BAAN and not s.in_lucht:
@@ -544,10 +610,10 @@ func _volg(dt: float) -> void:
 
 # ---------------------------------------------------------------- les 1: speuren
 
-func _speur(dt: float) -> void:
+## Het spoor volgen: tot welk wolkje ben je, en hoe sterk ruik je het nog?
+func neus(dt: float) -> void:
 	var p := _spel.speler.pos
 	ruikt = maxf(0.0, ruikt - dt)
-	_smak = maxf(0.0, _smak - dt)
 	if snuif > 0.0:
 		snuif -= dt
 		if snuif <= 0.0:
@@ -563,6 +629,12 @@ func _speur(dt: float) -> void:
 	if geur <= 0.0 and not _kwijt:
 		_kwijt = true
 		_spel.melding.emit("Je bent het spoor kwijt! Loop terug en druk op E = snuffelen", true)
+
+
+func _speur(dt: float) -> void:
+	var p := _spel.speler.pos
+	neus(dt)
+	_smak = maxf(0.0, _smak - dt)
 	if worst == 0 and not zijspoor.is_empty() and p.distance_to(zijspoor[-1]) < 1.3:
 		worst = 1
 		_smak = 2.5
@@ -696,7 +768,9 @@ func tekst() -> String:
 	if fase == Fase.AF:
 		return "%s: nog %d..." % [LESSEN[les], ceili(3.0 - tijd)]
 	if fase != Fase.LES:
-		return "Juf Kluif kijkt je na"
+		return "Frituur-Frans telt de frikandellen" if les == Les.ZAAK else "Juf Kluif kijkt je na"
+	if les == Les.ZAAK:
+		return zaak.tekst()
 	match les:
 		Les.SPEUREN:
 			return "Speuren   %d%% gevolgd   %d s" % [roundi(100.0 * nu / maxf(1.0, spoor.size() - 1)), int(klok)]
@@ -706,6 +780,8 @@ func tekst() -> String:
 
 
 func balk() -> Array:
+	if fase == Fase.LES and les == Les.ZAAK:
+		return zaak.balk()
 	if fase == Fase.LES and les == Les.SPEUREN:
 		return [geur, Hondenschool.PAARS, "Geur"]
 	return []

@@ -304,6 +304,8 @@ func _process(dt: float) -> void:
 			tekst = "E = vuilnisdienst rijden"
 		elif spel.taxidienst.baas.naast():
 			tekst = "E = taxidienst rijden"
+		elif spel.hondenles.zaak.baas.naast():
+			tekst = "E = de gestolen frikandellen zoeken met %s" % spel.hondenles.naam()
 		elif spel.ontsnapping.baas.naast():
 			tekst = "E = met de politieheli de Klunsbende zoeken"
 		elif spel.havendienst.baas.naast():
