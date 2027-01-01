@@ -3,7 +3,7 @@ extends Node3D
 ## Hondenschool De Slimme Snuit in 3D. Deze node staat in het midden van het veld, in eigen meters (x, hoogte, y). Alles
 ## wat vaststaat is een mesh; latten, geurwolkjes, ringen, ballon, parachute, helm en cape zijn los.
 
-const ZIE := 260.0
+const ZIE := 170.0
 const WOLKJES := 48
 const BRUIN := Color(0.52, 0.33, 0.18)
 
@@ -103,7 +103,6 @@ func start(s: Spel) -> void:
 	_maak_ballon()
 	_pijl = _mesh([[Vector3(0, 0.9, 0), Vector3(0.35, 1.0, 0.35), Hondenschool.GEEL], [Vector3(0.28, 0.25, 0), Vector3(0.9, 0.3, 0.36), Hondenschool.GEEL, Vector3(0, 0, 0.8)], [Vector3(-0.28, 0.25, 0), Vector3(0.9, 0.3, 0.36), Hondenschool.GEEL, Vector3(0, 0, -0.8)]])
 	_pijl.visible = false
-	_maak_los()
 
 
 func _pad(mat: Material) -> void:
@@ -313,7 +312,10 @@ func _process(_dt: float) -> void:
 		return
 	var o := spel.hondenles
 	var nu := Time.get_ticks_msec() * 0.001
-	_toon_cape(o, nu)
+	if _cape == null and (o.bezig() or o.cape()):  # pas maken als er les is (scheelt geheugen)
+		_maak_los()
+	if _cape:
+		_toon_cape(o, nu)
 	if not o.bezig() and spel.speler_pos().distance_to(Hondenschool.MIDDEN) > 300.0:
 		if _stand != "weg":
 			_stand = "weg"
@@ -325,7 +327,7 @@ func _process(_dt: float) -> void:
 	if o.zweeft() and not o.ringen.is_empty() and o.fase == Hondenles.Fase.AF:      # de springer hangt er net naast
 		var q := Hondenschool.eigen(o.hond.pos)
 		_ballon.position = Vector3(q.x, Hondenles.HOOG - 0.5, q.y) + Vector3(0, 0, 0.02)
-	_ballon.visibility_range_end = 400.0
+	_ballon.visibility_range_end = 400.0 if o.zweeft() else ZIE
 	_ballon.rotation.y = nu * 0.1
 	var id := o.leerling()
 	var stand := "%s%d%d%d" % [id, o.botjes(id, 0), o.botjes(id, 1), o.botjes(id, 2)]
@@ -348,6 +350,8 @@ func _toon_cape(o: Hondenles, nu: float) -> void:
 
 
 func _toon_les(o: Hondenles, nu: float) -> void:
+	if _cape == null:
+		return
 	var bezig := o.bezig()
 	# Jij, met de helm op.
 	if _van != o.lijf:

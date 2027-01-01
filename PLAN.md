@@ -426,11 +426,11 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Getest met een script: ontsnapping 46 controles (een robotpiloot wint drie van de drie keer, in 57 tot 80 seconden), treinroof 44, treintje 30, huisdier 89, optocht 21. Oude tests voor magneet, bureau, cel en arrestatie: geen verschil door deze stap. De wereld is gelijk gebleven, met een voertuig erbij (de heli). Nog niet door een mens gespeeld; de muziek is niet beluisterd.
     - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: gewoon rondje 75/61/37, 76 (stap 102: 77/61/39, 80). Tijdens het zoeken met het licht aan 92/83/53, 2D 87. Geheugen 287-305 MB (3 MB meer).
 
-104. (klaar, FPS nog meten) Hondenschool De Slimme Snuit in Rijtjesdorp (D op de kaart), bij Juf Kluif. Je zet de Woef-o-matic op en dan ben JIJ je huisdier. Zonder huisdier leen je Snuf; katten en pinguins mogen ook.
+104. (klaar) Hondenschool De Slimme Snuit in Rijtjesdorp (D op de kaart), bij Juf Kluif. Je zet de Woef-o-matic op en dan ben JIJ je huisdier. Zonder huisdier leen je Snuf; katten en pinguins mogen ook.
     - Speuren: volg de paarse geurwolkjes door de wei. Soms is het spoor even weg: E = snuffelen, dan zie je het van ver. De oranje wolkjes ruiken naar worst en brengen je nergens. Aan het eind ligt de sok van de juf, een broodje of zit Oefenboef Olaf in een struik. Elke keer een ander spoor.
     - Hindernisbaan: latten, modder, slalom, sloot en tunnel. F = springen. Een fout kost 1 of 2 seconden.
     - Parachute: spring op 165 m uit de luchtballon, stuur door zes ringen, open onder de 75 m je parachute (E) en land op het rode midden. Er staat wind.
     - Per les 0 tot 3 botjes per dier, 400 euro per nieuw botje. Alle drie de lessen gehaald: 2.500 euro en een HONDENDIPLOMA voor in huis. Negen botjes: je dier draagt een supercape.
     - Het helpt echt: bij de ontsnapping zijn de zoekcirkels kleiner, ruikt de hond boeven zelf, rent hij harder en landt hij sneller. Ook bij de politie rust je dier korter en rent het harder.
     - Getest met een script: lessen 26 (Snuf) + 26 (kat), eerder ook met hond en pinguin; randgevallen 35; ontsnapping 14 + 30, huisdier 89, hondenshow 16. In de wereld is alleen de grond bij de school veranderd. Nog niet door een mens gespeeld.
-    - FPS: nog niet gemeten, want het spel van de gebruiker stond open. Meten zodra dat dicht is (gewoon rondje, op school, en in de lucht).
+    - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: gewoon rondje 76/60/38, 77 (stap 103: 73/61/38, 78). Op school 103/86/60, 107; speuren 105/94/69, 121; in de lucht 94/77/46, 110. Geheugen 294-315 MB (7 MB meer). De school wordt tot 170 m getekend en de lesspullen worden pas gemaakt bij de eerste les: dat scheelde op Laag 7 FPS.
