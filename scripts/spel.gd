@@ -53,6 +53,7 @@ var dieren: Dieren
 var huisdier: Huisdier
 var skien: Skien                   ## de skipiste in Brrrland
 var treintje: Treintje             ## stap 101: pretparktreintje de Hobbelslak
+var ontsnapping: Ontsnapping       ## stap 103: de Klunsbende zoeken met de politieheli
 var treinroof: Treinroof           ## stap 102: de Klunsbende op het dak van de Hobbelslak
 var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
@@ -196,6 +197,7 @@ func _init() -> void:
 	optocht = Optocht.new(self)
 	treintje = Treintje.new(self)
 	treinroof = Treinroof.new(self)
+	ontsnapping = Ontsnapping.new(self)
 	piramide = Piramide.new(self)
 
 
@@ -325,6 +327,8 @@ func _physics_process(dt: float) -> void:
 			auto.zwaailicht = not auto.zwaailicht
 		elif treintje.rijdt_zelf():
 			treintje.fluit()
+		elif ontsnapping.in_heli():
+			ontsnapping.knop()
 		elif not te_voet and auto.soort == Auto.Soort.HELI:
 			magneet.knop()
 		else:
@@ -375,6 +379,7 @@ func _physics_process(dt: float) -> void:
 	buslijn.tik(dt)
 	treintje.tik(dt)
 	treinroof.tik(dt)
+	ontsnapping.tik(dt)
 	if bus:
 		_tik_busrit()
 	if meerit:
@@ -690,7 +695,9 @@ func bewaar() -> Dictionary:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
 	if _moet_naar_ziekenhuis:
 		_naar_ziekenhuis()
-	var mijn := treintje.eigen_auto()
+	var mijn := ontsnapping.eigen_auto()
+	if mijn == null:
+		mijn = treintje.eigen_auto()
 	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
 	var boven_zee := mijn.in_lucht and Terrein.is_water(terrein.hoogte(mijn.pos) - 0.3)
 	var plek := _laatste_land if boven_zee else mijn.pos
@@ -719,6 +726,8 @@ func bewaar() -> Dictionary:
 		voeten = optocht.veilig()
 	if treintje.mee or treintje.rijdt_zelf():      # of op het station van de Hobbelslak
 		voeten = treintje.veilig()
+	if ontsnapping.in_heli():      # of bij de gevangenispoort
+		voeten = ontsnapping.veilig()
 	if treinroof.op_dak():         # of op het perron bij de kermis
 		voeten = treinroof.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
@@ -759,6 +768,7 @@ func bewaar() -> Dictionary:
 		"optocht": optocht.bewaar(),
 		"treintje": treintje.bewaar(),
 		"treinroof": treinroof.bewaar(),
+		"ontsnapping": ontsnapping.bewaar(),
 		"piramide": piramide.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
@@ -771,7 +781,7 @@ func bewaar() -> Dictionary:
 		"dag": klimaat.dag,
 		"weer": klimaat.weer,
 		"gebied": Gebieden.naam(speler_pos()),
-		"te_voet": te_voet or treintje.rijdt_zelf(),
+		"te_voet": te_voet or treintje.rijdt_zelf() or ontsnapping.in_heli(),
 		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
 		"auto": Bezit.auto_bewaar(mijn).merged({"plek": [plek.x, plek.y, _laatste_hoogte if boven_zee else mijn.hoogte, mijn.hoek]}, true),
 		"bezit": bezit.bewaar(),
@@ -858,6 +868,7 @@ func begin(d: Dictionary) -> void:
 	oudjaar.begin(d.get("oudjaar", {}))
 	optocht.begin(d.get("optocht", {}))
 	treinroof.begin(d.get("treinroof", {}))
+	ontsnapping.begin(d.get("ontsnapping", {}))
 	treintje.begin(d.get("treintje", {}))
 	piramide.begin(d.get("piramide", {}))
 	huisdier.begin(d.get("huisdieren", {}))
@@ -958,7 +969,7 @@ func instap_auto() -> Auto:
 		var d := _van_auto_af(a, speler.pos).length()
 		if a.vaart:
 			d -= 2.5                               # vanaf het strand een klein stukje waden
-		if d < INSTAP_AFSTAND and not treintje.is_trein(a) and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
+		if d < INSTAP_AFSTAND and not treintje.is_trein(a) and (a != ontsnapping.heli or ontsnapping.bezig()) and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
 			if a == auto and missies.actief and a.soort == missies.stap().get("soort", -1):
 				d -= 10.0                              # je eigen wagen van de missie gaat voor
 			if d < beste_d:
@@ -1001,7 +1012,7 @@ func _stap_in(a: Auto) -> void:
 		melding.emit("Eerst vaart maken op de baan, dan spatie = omhoog, Shift = omlaag")
 	elif a.heeft_sirene():
 		melding.emit("G = sirene")
-	elif a.vliegt:
+	elif a.vliegt and a != ontsnapping.heli:
 		melding.emit("Spatie = omhoog, Shift = omlaag, G = magneet")
 
 
@@ -1026,7 +1037,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or ontsnapping.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen

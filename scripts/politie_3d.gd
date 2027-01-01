@@ -42,15 +42,18 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var heli := spel.politie.heli
-	_bundel.visible = heli != null and not heli.weg
+	var mijn := spel.ontsnapping.schijnt()         # jij vliegt zelf
+	_bundel.visible = mijn or heli != null and not heli.weg
 	if _bundel.visible:
-		var van := Vector3(heli.auto.pos.x, heli.auto.hoogte + 0.5, heli.auto.pos.y)
-		var naar := Vector3(heli.licht.x, maxf(0.0, spel.terrein.hoogte(heli.licht)), heli.licht.y)
+		var a := spel.ontsnapping.heli if mijn else heli.auto
+		var licht := spel.ontsnapping.licht if mijn else heli.licht
+		var van := Vector3(a.pos.x, a.hoogte + 0.5, a.pos.y)
+		var naar := Vector3(licht.x, maxf(0.0, spel.terrein.hoogte(licht)), licht.y)
 		naar += (naar - van).normalized() * 3.0
 		var y := van - naar
 		var x := y.cross(Vector3.FORWARD if absf(y.normalized().z) < 0.9 else Vector3.RIGHT).normalized()
 		_bundel.transform = Transform3D(Basis(x, y, x.cross(y.normalized())), (van + naar) * 0.5)
-		(_bundel.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lerpf(0.1, 0.22, spel.klimaat.nacht())
+		(_bundel.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = 0.035 if mijn else lerpf(0.1, 0.22, spel.klimaat.nacht())
 	var v := spel.politie.versperring
 	for i in _hekken.size():
 		_hekken[i].visible = v != null and i < v.hekken.size()

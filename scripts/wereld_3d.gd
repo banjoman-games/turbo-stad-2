@@ -151,6 +151,10 @@ func start(s: Spel) -> void:
 	slakhaltes.name = "Treintje"
 	add_child(slakhaltes)
 	slakhaltes.start(spel)
+	var ontsnapt := Ontsnapping3D.new()
+	ontsnapt.name = "Ontsnapping"
+	add_child(ontsnapt)
+	ontsnapt.start(spel)
 	var roof := Treinroof3D.new()
 	roof.name = "Treinroof"
 	add_child(roof)
@@ -422,6 +426,9 @@ func _process(dt: float) -> void:
 	elif spel.skien.rit != Skien.Rit.NIETS:
 		normaal = 6.5
 		omhoog = 2.9
+	elif spel.ontsnapping.in_heli():             # hoger: dan zie je je lichtvlek
+		normaal = 4.5
+		omhoog = 12.5
 	elif spel.treinroof.op_dak():
 		normaal = 5.4
 		omhoog = 3.7
@@ -482,6 +489,11 @@ func _process(dt: float) -> void:
 		_camera.position = _camera.position.lerp(doel, minf(1.0, dt * 10.0))
 	_camera.position.y = maxf(_camera.position.y, spel.terrein.hoogte(Vector2(_camera.position.x, _camera.position.z)) + 1.0)
 	_camera.look_at(kijk + Vector3.UP * (plek.z + 2.2 * smoothstep(0.0, 1.0, _opkijken)))      # op het Knalplein kijk je naar boven
+	var zoekt := spel.ontsnapping.in_heli()
+	_camera.fov = lerpf(_camera.fov, 46.0 if zoekt else 70.0, minf(1.0, dt * 4.0))
+	if zoekt:                                      # kijk naar de lichtvlek, met de heli onderin beeld
+		var l := spel.ontsnapping.licht
+		_camera.look_at(Vector3(l.x, maxf(0.0, spel.terrein.hoogte(l)) + 1.0, l.y))
 	# De vulkaan barst uit: alles schudt een beetje.
 	var schud := spel.kraak.uitbarsting * clampf(1.0 - volg_pos.distance_to(Eilanden.HOED) / 350.0, 0.0, 1.0) * 0.12
 	var t2 := Time.get_ticks_msec() * 0.001

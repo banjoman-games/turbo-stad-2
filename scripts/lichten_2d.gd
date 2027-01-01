@@ -29,9 +29,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var n := spel.klimaat.nacht()
-	var kleur := Color.WHITE.lerp(SCHEMER_KLEUR, spel.klimaat.schemer() * 0.8).lerp(NACHT_KLEUR, n)
-	kleur *= lerpf(1.0, 0.82, spel.klimaat.bewolking * (1.0 - n))
-	kleur.a = 1.0
+	var kleur := donkerte(spel.klimaat)
 	_donker.color = kleur
 	_vlekken.visible = n > 0.02
 	_bundels.visible = n > 0.02
@@ -45,6 +43,15 @@ func _process(_dt: float) -> void:
 			_bundels.multimesh.set_instance_transform_2d(k, Transform2D(a.hoek, Vector2(0.7, 0.5) if a.tweewieler else Vector2.ONE, 0.0, (a.pos + a.vooruit() * (a.lengte * 0.5 - 0.3)) * PX))
 			k += 1
 	_bundels.multimesh.visible_instance_count = k
+
+
+## Hiermee wordt alles in 2D vermenigvuldigd.
+static func donkerte(k: Klimaat) -> Color:
+	var n := k.nacht()
+	var kleur := Color.WHITE.lerp(SCHEMER_KLEUR, k.schemer() * 0.8).lerp(NACHT_KLEUR, n)
+	kleur *= lerpf(1.0, 0.82, k.bewolking * (1.0 - n))
+	kleur.a = 1.0
+	return kleur
 
 
 static func _feller(c: Color, donker: Color) -> Color:

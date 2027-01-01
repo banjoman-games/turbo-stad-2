@@ -682,9 +682,30 @@ def treinroof():
     bewaar("roof", np.tanh(l.x * 0.7), 0.6, 1)
 
 
+def ontsnapping():
+    """Sluipmuziek voor een zoektocht in het donker: een zachte bas op kousenvoeten, met af en toe een tetter."""
+    maten = 8
+    l = Lied(112, maten * 4)
+    bas = [[40, None, 43, None, 45, 46, 45, 43], [40, None, 43, None, 45, 43, 40, None]]
+    zin = {2: [(0, 76), (0.5, 79), (1, 81), (1.5, 82)], 3: [(0, 81), (1, 79), (1.5, 76)], 6: [(0, 83), (0.5, 82), (1, 81), (1.5, 79), (2, 76)], 7: [(1, 64), (1.5, 70), (2, 69)]}
+    for m in range(maten):
+        for i, n in enumerate(bas[m % 2]):
+            if n:
+                l.noot(m * 4 + i * 0.5, n, 0.3, "koper", 0.42)
+        for k in range(4):
+            l.plaats(m * 4 + k + 0.5, HAT, 0.45)
+        l.plaats(m * 4, KICK, 0.5)
+        l.plaats(m * 4 + 2, KICK, 0.35)
+        l.plaats(m * 4 + 3, SNARE, 0.15)
+        for t, n in zin.get(m, []):
+            l.noot(m * 4 + t, n, 0.28, "fluit", 0.3)
+            l.noot(m * 4 + t, n - 12, 0.22, "koper", 0.1)
+    bewaar("ontsnapt", np.tanh(l.x * 0.7), 0.6, 1)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht, treintje, treinroof]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht, treintje, treinroof, ontsnapping]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

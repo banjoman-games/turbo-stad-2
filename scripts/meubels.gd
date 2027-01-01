@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Van Cipier Sloot (Ontsnapping).
+	"snuf": {"naam": "PLUCHEN SNUF", "wat": "de dapperste politiehond", "prijs": 0, "maat": Vector2(0.7, 0.5), "zeg": ["Je knijpt erin. WOEF! Je schrikt je een ongeluk.", "Er zit een stukje oranje broek in zijn bek.", "Hij kijkt naar je lamp. Hij wil erheen."]},
 	# Van Machinist Stoom (Treinroof).
 	"goudkist": {"naam": "GOUDKIST", "wat": "gered van de Klunsbende", "prijs": 0, "maat": Vector2(0.9, 0.6), "zeg": ["Leeg. Nou ja, er zit een briefje in: 'BONK'.", "Je bewaart er nu sokken in. Gouden sokken, zeg je.", "Hij ruikt nog een beetje naar slagroomtaart."]},
 	# En uit de piramide (Piramide).
@@ -378,6 +380,17 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"snuf":
+			var bruin := Color(0.5, 0.31, 0.15)
+			for q: Vector2 in [Vector2(-0.18, -0.1), Vector2(-0.18, 0.1), Vector2(0.16, -0.1), Vector2(0.16, 0.1)]:
+				_deel(u, q, Vector2(0.1, 0.1), 0.0, 0.2, bruin.darkened(0.2))
+			_deel(u, Vector2(0, 0), Vector2(0.5, 0.3), 0.18, 0.44, bruin)
+			_deel(u, Vector2(0.0, 0), Vector2(0.2, 0.32), 0.24, 0.46, Color(0.15, 0.3, 0.75))
+			_deel(u, Vector2(0.26, 0), Vector2(0.24, 0.26), 0.4, 0.66, bruin.lightened(0.1))
+			_deel(u, Vector2(0.4, 0), Vector2(0.12, 0.14), 0.42, 0.52, Color(0.95, 0.5, 0.12))
+			for y: float in [-0.13, 0.13]:
+				_deel(u, Vector2(0.22, y), Vector2(0.1, 0.05), 0.5, 0.74, bruin.darkened(0.35))
+			_deel(u, Vector2(-0.28, 0), Vector2(0.06, 0.06), 0.4, 0.66, bruin.darkened(0.2))
 		"goudkist":
 			_deel(u, Vector2(0, 0), Vector2(0.9, 0.56), 0.0, 0.4, Color(0.45, 0.28, 0.14))
 			_deel(u, Vector2(0, 0), Vector2(0.82, 0.46), 0.4, 0.5, goud)

@@ -21,7 +21,7 @@ func start(s: Spel) -> void:
 
 
 func _process(_dt: float) -> void:
-	var leeg := spel == null or (spel.politie.heli == null and spel.politie.versperring == null)
+	var leeg := spel == null or (spel.politie.heli == null and spel.politie.versperring == null and not spel.ontsnapping.schijnt())
 	if not leeg or not _leeg:              # ook nog één keer om alles weg te vegen
 		queue_redraw()
 	_leeg = leeg
@@ -37,6 +37,8 @@ func _draw() -> void:
 			for i in 5:
 				draw_rect(Rect2(-3.0 if h.om else -1.2, -11.0 + i * 4.4, 9.0 if h.om else 2.4, 4.4), Color(0.85, 0.12, 0.1) if i % 2 == 0 else Color(0.95, 0.95, 0.93))
 		draw_set_transform(Vector2.ZERO)
+	if spel.ontsnapping.schijnt():
+		_lichtvlek(spel.ontsnapping.licht)
 	var heli := spel.politie.heli
 	if heli:
 		var ver := minf(heli.auto.hoogte - maxf(0.0, spel.terrein.hoogte(heli.auto.pos)), 40.0)
@@ -45,5 +47,9 @@ func _draw() -> void:
 			draw_rect(Rect2(r.position * PX, r.size * PX), Color(0, 0, 0, 0.22))
 		draw_set_transform(Vector2.ZERO)
 		if not heli.weg:
-			draw_circle(heli.licht * PX, 50.0, Color(1.0, 0.95, 0.7, 0.16))
-			draw_circle(heli.licht * PX, 38.0, Color(1.0, 0.95, 0.7, 0.14))
+			_lichtvlek(heli.licht)
+
+
+func _lichtvlek(p: Vector2) -> void:
+	draw_circle(p * PX, 50.0, Color(1.0, 0.95, 0.7, 0.16))
+	draw_circle(p * PX, 38.0, Color(1.0, 0.95, 0.7, 0.14))

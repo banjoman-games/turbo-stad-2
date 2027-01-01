@@ -268,7 +268,7 @@ func _maak_vervang() -> void:
 	var boost := toets("spring" if met_controller else "turbo")          # in een voertuig is A de boost
 	var buk := toets("turbo" if met_controller else "dalen")                # op het dak van de trein
 	_vervang = [["E = ", toets("in_uitstappen") + " = "], ["Druk op E ", "Druk op %s " % toets("in_uitstappen")], ["T = telefoon", toets("telefoon") + " = telefoon"],
-			["M = sluiten", toets("kaart") + " = sluiten"], ["G = sirene", toets("gadget") + " = sirene"], ["G = magneet", toets("gadget") + " = magneet"], ["G = loslaten", toets("gadget") + " = loslaten"], ["G = vuur", toets("gadget") + " = vuur"], ["G = draaien", toets("gadget") + " = draaien"], ["G = gebruiken", toets("gadget") + " = gebruiken"], ["G = andere", toets("gadget") + " = andere"], ["Shift = omlaag", toets("dalen") + " = omlaag"],
+			["M = sluiten", toets("kaart") + " = sluiten"], ["G = sirene", toets("gadget") + " = sirene"], ["G = hond", toets("gadget") + " = hond"], ["(G)", "(%s)" % toets("gadget")], ["G = magneet", toets("gadget") + " = magneet"], ["G = loslaten", toets("gadget") + " = loslaten"], ["G = vuur", toets("gadget") + " = vuur"], ["G = draaien", toets("gadget") + " = draaien"], ["G = gebruiken", toets("gadget") + " = gebruiken"], ["G = andere", toets("gadget") + " = andere"], ["Shift = omlaag", toets("dalen") + " = omlaag"],
 			["Shift = bukken", buk + " = bukken"], ["(Shift)", "(%s)" % buk], ["(Shift vasthouden)", "(%s vasthouden)" % buk], ["F = springen", toets("spring") + " = springen"], ["spring (F)", "spring (%s)" % toets("spring")],
 			["Spatie = omhoog", boost + " = omhoog"], ["spatie = omhoog", boost + " = omhoog"], ["spatie of Shift", boost if met_controller else "spatie of Shift"]]
 

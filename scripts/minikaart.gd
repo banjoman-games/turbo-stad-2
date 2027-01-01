@@ -123,6 +123,16 @@ func _teken() -> void:
 				_tekens.draw_circle(_plek(l.pop.pos, false), 2.0, Optocht.LETTER)
 			if spel.optocht.pech != "":
 				teken_letter(_tekens, _plek(spel.optocht.pechplek(), true), "!", Color(0.85, 0.15, 0.1))
+		if Ontsnapping.PAD.distance_to(spel.speler_pos()) < 400.0:
+			teken_letter(_tekens, _plek(Ontsnapping.PAD, true), "C", Color(0.3, 0.3, 0.33))
+		for q: Array in spel.ontsnapping.sporen():  # hier ergens zit er een
+			var r: float = q[1] / STRAAL * MAAT * 0.5
+			if r > 0.0:
+				var p := _plek(q[0], true)
+				_tekens.draw_circle(p, r, Color(1.0, 0.55, 0.1, 0.35))
+				_tekens.draw_arc(p, r, 0.0, TAU, 24, Color(1.0, 0.7, 0.2), 1.5)
+			else:
+				_tekens.draw_circle(_plek(q[0], true), 5.0, Color(1.0, 0.25, 0.1))
 		for st in spel.treintje.stations:          # het pretparktreintje
 			if st.perron.distance_to(spel.speler_pos()) < 400.0:
 				teken_letter(_tekens, _plek(st.perron, true), "S", Treintje.LETTER)

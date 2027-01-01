@@ -178,6 +178,8 @@ func tik(dt: float) -> void:
 		_spring_naar()
 	if not _spel.dieren.lijst.has(dier):           # Dieren is opnieuw begonnen
 		_spel.dieren.lijst.append(dier)
+	if _spel.ontsnapping.stuurt():                 # hij is uit de politieheli gesprongen
+		return
 	if not _spel.te_voet:
 		_in_de_auto(dt)
 		return

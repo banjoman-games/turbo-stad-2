@@ -61,7 +61,7 @@ func _init(spel: Spel) -> void:
 
 
 func kan() -> bool:
-	return not _spel.te_voet and _spel.auto.soort == Auto.Soort.HELI and not _spel.auto.is_kapot()
+	return not _spel.te_voet and _spel.auto.soort == Auto.Soort.HELI and _spel.auto != _spel.ontsnapping.heli and not _spel.auto.is_kapot()
 
 
 ## Waar de magneet nu hangt (de onderkant).

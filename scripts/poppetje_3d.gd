@@ -31,6 +31,9 @@ func start(p: Poppetje) -> void:
 		_start_badpak(p)
 		return
 	_bouw_lijf(p, p.shirt, p.broek, p.broek, PopModel.SCHOEN)
+	if p.boevenpak:
+		for h: float in [0.98, 1.14, 1.3]:
+			_blok(self, Vector3(0.3, 0.06, 0.42), Vector3(0.0, h, 0), Color(0.12, 0.12, 0.14))
 	_maak_haar(p)
 	_af(p)
 

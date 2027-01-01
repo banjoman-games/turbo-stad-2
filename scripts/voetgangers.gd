@@ -308,6 +308,8 @@ func _tik_een(v: Voetganger, dt: float, controle: bool) -> void:
 		Voetganger.Staat.BOEF:
 			if _spel.missies.is_boef(v):
 				_spel.missies.boef.ren(dt)
+			elif _spel.ontsnapping.is_van(v):
+				_spel.ontsnapping.ren(v, dt)
 			else:
 				v.staat = Voetganger.Staat.LOOPT
 			controle = controle or _teller % 2 == 0

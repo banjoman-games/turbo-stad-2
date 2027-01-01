@@ -29,6 +29,7 @@ var hurkt := false              ## diep door de knieën: dan ga je harder
 var bukt := false               ## diep in elkaar gedoken (Treinroof)
 var gooit := 0.0                ## 1..0: hij gooit net een sneeuwbal
 var juicht := false             ## handen in de lucht (achtbaan)
+var boevenpak := false          ## strepen over zijn kleren (Ontsnapping)
 var badpak := false             ## in het zwembad: gestreept badpak en een badmuts
 var duikt := false              ## van een duikplank gesprongen (Zwempret)
 var salto := 0.0                ## zo ver is hij voorover gedraaid (rad), negatief = achterover

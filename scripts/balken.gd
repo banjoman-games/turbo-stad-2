@@ -34,7 +34,7 @@ func _draw() -> void:
 	_balk(hoek, leven, Color(0.9, 0.2, 0.25), "Leven")
 	var extra := _van_nu()
 	if not extra.is_empty():
-		_balk(hoek - Vector2(0, 28), extra[0], extra[1], extra[2])
+		_balk(hoek - Vector2(0, 28 if spel.te_voet else 56), extra[0], extra[1], extra[2])
 	var gadget := "" if extra else _gadget()
 	if gadget:
 		var font := ThemeDB.fallback_font
@@ -52,7 +52,7 @@ func _draw() -> void:
 
 ## Inbraak, slee, kameel en piramide gebruiken dezelfde plek; er is er hoogstens een bezig.
 func _van_nu() -> Array:
-	for q: Array in [spel.slee.balk(), spel.kamelen.balk(), spel.oudjaar.balk(), spel.optocht.balk(), spel.treinroof.balk(), spel.piramide.balk()]:
+	for q: Array in [spel.slee.balk(), spel.kamelen.balk(), spel.oudjaar.balk(), spel.optocht.balk(), spel.treinroof.balk(), spel.ontsnapping.balk(), spel.piramide.balk()]:
 		if not q.is_empty():
 			return q
 	return spel.inbraak.balk()
