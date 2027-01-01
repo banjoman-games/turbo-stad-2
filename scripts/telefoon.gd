@@ -314,6 +314,7 @@ func scores() -> Array:
 		["Skiën", spel.skien.races, "keer gewonnen van Oma", "keer gewonnen van Oma", "De Blauwe Bil (S in Brrrland)"],
 		["De grote optocht", spel.optocht.record, "blij mens (record)", "blije mensen (record)", "burgemeester Bitterbal op het Knalplein (★)"],
 		["De Hobbelslak", spel.treintje.record, "passagier heel afgeleverd", "passagiers heel afgeleverd", "het treintje (S op de kaart)"],
+		["Hondenschool", spel.hondenles.meeste(), "botje (van de 9)", "botjes (van de 9)", "Juf Kluif (D op de kaart)"],
 		["De ontsnapping", spel.ontsnapping.keer, "keer de bende gevangen", "keer de bende gevangen", "Cipier Sloot (gevangenis, C)"],
 		["De treinroof", spel.treinroof.keer, "keer het goud gered", "keer het goud gered", "Machinist Stoom (halte Kermis, S)"],
 		["Oud en nieuw", spel.oudjaar.shows, "show met alle lonten", "shows met alle lonten", "Karel Knal (★ op de kaart)"],
@@ -376,6 +377,8 @@ func _blad_huisdier(id := "") -> void:
 	var kan := Huisdier.KUNSTJES.filter(func(k): return q.vriend >= k[0]).map(func(k): return k[2])
 	_tekst("Kan: " + ", ".join(kan) if not kan.is_empty() else "Aai hem met E, dan leert hij kunstjes", 16)
 	_tekst("Kracht: %s" % Dierkracht.UITLEG[Huisdier.DIEREN[id][0]], 16)
+	var les := spel.hondenles
+	_tekst("Hondenschool:  speuren %s  baan %s  parachute %s" % [Hondenles.teken_botjes(les.botjes(id, 0)), Hondenles.teken_botjes(les.botjes(id, 1)), Hondenles.teken_botjes(les.botjes(id, 2))] if les.totaal(id) > 0 else "Nog nooit naar de hondenschool geweest (D op de kaart)", 16)
 	if h.opgegraven > 0:
 		_tekst("Opgegraven: %d dingen" % h.opgegraven if h.opgegraven > 1 else "Opgegraven: 1 ding", 16)
 	if spel.zit_vast():

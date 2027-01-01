@@ -52,7 +52,7 @@ func _draw() -> void:
 
 ## Inbraak, slee, kameel en piramide gebruiken dezelfde plek; er is er hoogstens een bezig.
 func _van_nu() -> Array:
-	for q: Array in [spel.slee.balk(), spel.kamelen.balk(), spel.oudjaar.balk(), spel.optocht.balk(), spel.treinroof.balk(), spel.ontsnapping.balk(), spel.piramide.balk()]:
+	for q: Array in [spel.slee.balk(), spel.kamelen.balk(), spel.oudjaar.balk(), spel.optocht.balk(), spel.treinroof.balk(), spel.ontsnapping.balk(), spel.hondenles.balk(), spel.piramide.balk()]:
 		if not q.is_empty():
 			return q
 	return spel.inbraak.balk()

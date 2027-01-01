@@ -703,9 +703,20 @@ def ontsnapping():
     bewaar("ontsnapt", np.tanh(l.x * 0.7), 0.6, 1)
 
 
+def hondenschool():
+    """Snuf snuf snuf: korte haaltjes lucht door een natte neus."""
+    x = np.zeros(int(1.1 * SR))
+    for i, (begin, duur, sterk) in enumerate([(0.0, 0.09, .7), (0.16, 0.09, .8), (0.32, 0.09, .9), (0.55, 0.3, 1.0), (0.92, 0.1, .5)]):
+        t = tijd(duur)
+        stuk = ruis(duur, 900 + 150 * i, 3800) * np.sin(np.pi * t / duur) ** 0.7 * sterk
+        k = int(begin * SR)
+        x[k:k + len(stuk)] += stuk[:len(x) - k]
+    bewaar("snuffel", x, 0.55)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht, treintje, treinroof, ontsnapping]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht, treintje, treinroof, ontsnapping, hondenschool]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

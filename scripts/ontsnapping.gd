@@ -129,6 +129,11 @@ func hond_naam() -> String:
 	return _spel.huisdier.naam() if _heeft_hond() else "Snuf"
 
 
+## Wat hij op de hondenschool leerde (0..3 botjes per les).
+func _geleerd(les: int) -> int:
+	return _spel.hondenles.botjes(_spel.huisdier.mee if _heeft_hond() else "snuf", les)
+
+
 func _heeft_hond() -> bool:
 	var h := _spel.huisdier
 	return h.mee != "" and Huisdier.DIEREN[h.mee][0] == Dieren.Soort.HOND
@@ -337,7 +342,7 @@ func _maak_bende() -> void:
 		var b := Bandiet.new()
 		b.nr = i
 		b.ding = dingen[i]
-		b.gok = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(5.0, 28.0)
+		b.gok = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(5.0, 28.0) * (1.0 - 0.25 * _geleerd(Hondenles.Les.SPEUREN))
 		var v := Voetganger.new(_rng)
 		v.naam = g.naam
 		v.haar = g.haar
@@ -524,7 +529,7 @@ func _tik_bandiet(b: Bandiet, dt: float) -> void:
 				b.staat = Staat.VERMOMD
 				b.meter = 0.0
 				b.ding = DINGEN[(DINGEN.find(b.ding) + 1) % 3]
-				b.gok = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(5.0, 25.0)
+				b.gok = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(5.0, 25.0) * (1.0 - 0.25 * _geleerd(Hondenles.Les.SPEUREN))
 				_spel.melding.emit("%s is weer ergens in gekropen!" % v.naam, true)
 			elif kennis:
 				_pak(b)
@@ -620,10 +625,10 @@ func _tik_hond(dt: float) -> void:
 	match hond_staat:
 		Hond.VALT:
 			var naar := licht - hond.pos
-			hond.pos += naar.limit_length(11.0 * dt)
+			hond.pos += naar.limit_length((11.0 + 3.0 * _geleerd(Hondenles.Les.CHUTE)) * dt)
 			hond.hoek = rotate_toward(hond.hoek, naar.angle(), dt * 2.0) if naar.length() > 1.0 else hond.hoek
 			hond.grond = maxf(0.0, _spel.grond_onder(hond.pos, hond.hoogte))
-			hond.hoogte = maxf(hond.grond, hond.hoogte - 7.5 * dt)
+			hond.hoogte = maxf(hond.grond, hond.hoogte - (7.5 + 2.0 * _geleerd(Hondenles.Les.CHUTE)) * dt)
 			hond.stap += dt * 3.0                  # hij rent alvast
 			hond.snelheid = 3.0
 			if hond.hoogte <= hond.grond:
@@ -669,6 +674,13 @@ func _hond_rent(dt: float) -> void:
 				_spel.melding.emit("HAP! %s heeft %s bij de broek!" % [hond_naam(), b.v.naam], true)
 				return
 			break
+	if not jaagt:                                  # goed leren speuren? Dan ruikt hij ze zelf
+		var ruikt := 14.0 * _geleerd(Hondenles.Les.SPEUREN)
+		for b in bende:
+			if b.staat < Staat.GEBETEN and hond.pos.distance_to(b.v.pos) < ruikt:
+				ruikt = hond.pos.distance_to(b.v.pos)
+				naar = b.v.pos
+	var snel := HOND_REN + 0.8 * _geleerd(Hondenles.Les.BAAN)
 	var weg := naar - hond.pos
 	if weg.length() < 1.5 and not jaagt:                         # bij het licht: staan en snuffelen
 		hond.snelheid = 0.0
@@ -685,9 +697,9 @@ func _hond_rent(dt: float) -> void:
 		if _omweg > 0.0:
 			kant = (kant.orthogonal() * _kant + kant * 0.2).normalized()
 		hond.hoek = rotate_toward(hond.hoek, kant.angle(), dt * 14.0)
-		hond.snelheid = HOND_REN
-		hond.pos += Vector2.from_angle(hond.hoek) * HOND_REN * dt
-		hond.stap += HOND_REN * dt
+		hond.snelheid = snel
+		hond.pos += Vector2.from_angle(hond.hoek) * snel * dt
+		hond.stap += snel * dt
 	if _teller % 2 == 0:
 		hond.pos += _spel._duw_speler(hond.pos, hond.hoogte)
 		hond.grond = maxf(_spel.grond_onder(hond.pos, hond.hoogte), -0.28)
@@ -714,7 +726,7 @@ func sporen() -> Array:
 	if fase == Fase.ZOEK:
 		for b in bende:
 			if b.staat == Staat.VERMOMD:
-				uit.append([b.v.pos + b.gok, 36.0])
+				uit.append([b.v.pos + b.gok, 36.0 - 7.0 * _geleerd(Hondenles.Les.SPEUREN)])
 			elif b.staat < Staat.GEPAKT:
 				uit.append([b.v.pos, 0.0])
 	return uit

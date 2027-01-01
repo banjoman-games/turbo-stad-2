@@ -178,6 +178,8 @@ func tik(dt: float) -> void:
 		_spring_naar()
 	if not _spel.dieren.lijst.has(dier):           # Dieren is opnieuw begonnen
 		_spel.dieren.lijst.append(dier)
+	if _spel.hondenles.stuurt():                   # op school: dan ben jij het dier
+		return
 	if _spel.ontsnapping.stuurt():                 # hij is uit de politieheli gesprongen
 		return
 	if not _spel.te_voet:
@@ -381,7 +383,7 @@ func _graaf(dt: float) -> bool:
 # ---------------------------------------------------------------- aaien en kunstjes
 
 func _bij_je() -> bool:
-	return dier != null and kracht.fase == Dierkracht.Fase.NIETS and not _spel.optreden.bezig() and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
+	return dier != null and kracht.fase == Dierkracht.Fase.NIETS and not _spel.optreden.bezig() and not _spel.hondenles.bezig() and not dier.mee and graaft <= 0.0 and kunst == "" and _spel.te_voet and not _spel.reist() and dier.staat != Dieren.Staat.ROL \
 			and not _spel.speler.in_lucht and dier.pos.distance_to(_spel.speler.pos) < AAI and absf(dier.hoogte - _spel.speler.hoogte) < 1.0
 
 

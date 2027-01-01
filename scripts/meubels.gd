@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Van Juf Kluif (Hondenles).
+	"diploma": {"naam": "HONDENDIPLOMA", "wat": "geslaagd voor de hondenschool", "prijs": 0, "maat": Vector2(0.7, 0.4), "zeg": ["Getekend door Juf Kluif. En door een natte poot.", "Cijfer voor zitten: 10. Cijfer voor blijven: 4.", "Er is een hoekje af. Je huisdier kijkt de andere kant op."]},
 	# Van Cipier Sloot (Ontsnapping).
 	"snuf": {"naam": "PLUCHEN SNUF", "wat": "de dapperste politiehond", "prijs": 0, "maat": Vector2(0.7, 0.5), "zeg": ["Je knijpt erin. WOEF! Je schrikt je een ongeluk.", "Er zit een stukje oranje broek in zijn bek.", "Hij kijkt naar je lamp. Hij wil erheen."]},
 	# Van Machinist Stoom (Treinroof).
@@ -380,6 +382,13 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"diploma":
+			_deel(u, Vector2(0, 0), Vector2(0.5, 0.3), 0.0, 0.08, Color(0.42, 0.26, 0.15))
+			_deel(u, Vector2(-0.02, 0), Vector2(0.05, 0.66), 0.08, 0.72, Color(0.9, 0.7, 0.2))
+			_deel(u, Vector2(0.01, 0), Vector2(0.03, 0.56), 0.13, 0.67, Color(0.97, 0.95, 0.88))
+			for h: float in [0.28, 0.38, 0.48]:
+				_deel(u, Vector2(0.03, 0), Vector2(0.01, 0.38), h, h + 0.03, Color(0.3, 0.3, 0.35))
+			_deel(u, Vector2(0.03, 0.17), Vector2(0.02, 0.12), 0.16, 0.26, Color(0.85, 0.15, 0.15))
 		"snuf":
 			var bruin := Color(0.5, 0.31, 0.15)
 			for q: Vector2 in [Vector2(-0.18, -0.1), Vector2(-0.18, 0.1), Vector2(0.16, -0.1), Vector2(0.16, 0.1)]:

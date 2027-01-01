@@ -76,7 +76,7 @@ func tik(dt: float) -> bool:
 
 func _mag() -> bool:
 	return _spel.te_voet and _spel.politie.sterren() > 0 and _h.dier != null and not _h.dier.mee and _h.kunst == "" and _h.graaft <= 0.0 \
-			and not _spel.reist() and not _spel.optreden.bezig() and _h.dier.pos.distance_to(_spel.speler.pos) < 14.0
+			and not _spel.reist() and not _spel.optreden.bezig() and not _spel.hondenles.bezig() and _h.dier.pos.distance_to(_spel.speler.pos) < 14.0
 
 
 func _dichtste() -> Voetganger:
@@ -133,7 +133,7 @@ func stop() -> void:
 	fase = Fase.NIETS
 	var d := _h.dier
 	if d:
-		rust = RUST[d.soort] - 3.0 * _h.hartjes(_h.mee)
+		rust = RUST[d.soort] - 3.0 * _h.hartjes(_h.mee) - _spel.hondenles.totaal(_h.mee)
 		d.kantel = 0.0
 		d.rol = 0.0
 		d.snelheid = 0.0
@@ -169,7 +169,7 @@ func _hond(dt: float) -> void:
 		return
 	var v := agenten[0]
 	if fase == Fase.HEEN:
-		_ren(d.pos.direction_to(v.pos), REN, dt)
+		_ren(d.pos.direction_to(v.pos), REN + 0.6 * _spel.hondenles.botjes(_h.mee, Hondenles.Les.BAAN), dt)
 		if d.pos.distance_to(v.pos) < 0.9 and absf(d.hoogte - v.hoogte) < 1.2:
 			fase = Fase.BEZIG
 			tijd = 0.0

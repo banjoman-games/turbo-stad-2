@@ -72,6 +72,7 @@ var kamelenbaan: Kamelenbaan      ## om de piramides van Zandbak
 var sledebaan: Sledebaan          ## de race op het Glibbermeer
 var skipiste: Skipiste            ## De Blauwe Bil in Brrrland, met lift en gevechtsveld
 var camping: Camping              ## De Natte Slaapzak aan het Meer van Minder
+var hondenschool: Hondenschool    ## De Slimme Snuit in Rijtjesdorp
 var hondenshow: Hondenshow        ## het showveld in het park van Rijtjesdorp
 var achtbaan: Achtbaan            ## De Maagomkeerder, tegen de Mount Puf
 var zwembad: Zwembad              ## Zwembad Lekker Nat op het haveneiland
@@ -135,6 +136,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	achtbaan = Achtbaan.new(self, terrein, wegen)
 	hondenshow = Hondenshow.new(self)
 	camping = Camping.new(self)
+	hondenschool = Hondenschool.new(self)
 	skipiste = Skipiste.new(self)
 	sledebaan = Sledebaan.new(self)
 	kamelenbaan = Kamelenbaan.new(self)
