@@ -79,6 +79,10 @@ func _ready() -> void:
 	slot.name = "Cijferslot"
 	add_child(slot)
 	slot.start(spel)
+	var schatkaart := Schatkaart.new()
+	schatkaart.name = "Schatkaart"
+	add_child(schatkaart)
+	schatkaart.start(spel, hud)
 	add_child(reisscherm)                # als laatste: dan krijgt hij de toetsen als eerste
 	reisscherm.start(spel)
 	einde.name = "Einde"

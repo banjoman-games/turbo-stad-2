@@ -105,7 +105,12 @@ func _blad_begin() -> void:
 	h.disabled = dicht != ""
 	h.visible = m.actief == null                 # dan kan het toch niet, en zo past alles
 	_naast([["Mijn team", _blad_team], ["Huisdier", _blad_huisdier]])
-	_naast([["Rugzak", _blad_rugzak], ["Scorebord", _blad_scores]])
+	var rij := [["Rugzak", _blad_rugzak], ["Scorebord", _blad_scores]]
+	if spel.schatjacht.fase != Schatjacht.Fase.NIETS and m.actief == null:
+		rij = [["Rugzak", _blad_rugzak], ["Kaart", func():
+			sluit()
+			spel.schatjacht.kaart_in.emit()], ["Scores", _blad_scores]]
+	_naast(rij)
 	if spel.auto.schade > 40.0 and spel.speler_pos().distance_to(spel.auto.pos) < 40.0:
 		var b := _knop("Wegenwacht bellen (%s)" % Winkels.euro(WEGENWACHT), func():
 			if spel.betaal(WEGENWACHT):
@@ -328,6 +333,7 @@ func scores() -> Array:
 		["Hondenshow", spel.optreden.record, "show gewonnen", "shows gewonnen", "Omroeper Kees (Y op de kaart)"],
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
+		["Schatten", spel.schatjacht.keer, "schat opgegraven", "schatten opgegraven", "Kapitein Houtje (? op de kaart)"],
 		["De Gouden Kokosnoot" if spel.tempel.gehaald else "???", int(spel.tempel.gehaald), "geheim ontdekt", "geheimen ontdekt", "Zeggen we niet"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 

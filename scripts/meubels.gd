@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Uit de schatkist van Zwartneus (Schatjacht).
+	"papegaai": {"naam": "PAPEGAAI LORRE", "wat": "uit de schatkist van Zwartneus", "prijs": 0, "maat": Vector2(0.8, 0.8), "zeg": ["Lorre: \"Lorre wil geen koekje. Lorre wil een taart!\"", "Lorre: \"Jij laat scheetjes! Jij laat scheetjes! KRAAA!\"", "Lorre: \"Driehonderd jaar in een kist. En niemand die belde.\""]},
 	# Uit de geheime tempel (Tempel).
 	"kokosnoot": {"naam": "GOUDEN KOKOSNOOT", "wat": "een groot geheim", "prijs": 0, "maat": Vector2(0.8, 0.8), "zeg": ["Je schudt hem. Er klotst iets. Goud?", "Er zitten tandafdrukken in. Van een aap. Een koninklijke.", "Ssst. Niemand vertellen waar hij vandaan komt."]},
 	# Van Frituur-Frans (Frikandelzaak).
@@ -386,6 +388,17 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"papegaai":
+			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.08, Color(0.45, 0.27, 0.12))
+			_deel(u, Vector2(0, 0), Vector2(0.07, 0.07), 0.08, 1.0, Color(0.55, 0.35, 0.17))
+			_deel(u, Vector2(0, 0), Vector2(0.07, 0.6), 1.0, 1.07, Color(0.55, 0.35, 0.17))
+			_deel(u, Vector2(0, 0), Vector2(0.24, 0.22), 1.07, 1.42, Color(0.9, 0.15, 0.12))
+			_deel(u, Vector2(-0.16, 0), Vector2(0.1, 0.12), 0.85, 1.25, Color(0.15, 0.4, 0.9))
+			for z: float in [-0.13, 0.13]:
+				_deel(u, Vector2(-0.02, z), Vector2(0.2, 0.05), 1.1, 1.36, Color(0.2, 0.7, 0.3))
+				_deel(u, Vector2(0.11, z * 0.6), Vector2(0.03, 0.05), 1.5, 1.56, Color(0.08, 0.08, 0.08))
+			_deel(u, Vector2(0.02, 0), Vector2(0.2, 0.2), 1.42, 1.64, Color(0.95, 0.2, 0.15))
+			_deel(u, Vector2(0.16, 0), Vector2(0.1, 0.08), 1.44, 1.53, goud)
 		"kokosnoot":
 			_deel(u, Vector2(0, 0), Vector2(0.6, 0.6), 0.0, 0.5, Color(0.45, 0.47, 0.38))
 			_deel(u, Vector2(0, 0), Vector2(0.4, 0.4), 0.5, 0.62, goud)

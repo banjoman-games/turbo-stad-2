@@ -59,6 +59,7 @@ var treinroof: Treinroof           ## stap 102: de Klunsbende op het dak van de 
 var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
 var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
+var schatjacht: Schatjacht         ## stap 107: de schatkaart in vier stukken
 var tempel: Tempel                 ## stap 106: geheim! Nergens in het spel uitleggen
 var piramide: Piramide             ## de zalen in de grote piramide
 var slee: Slee                     ## de hondenslee en de race op het Glibbermeer
@@ -203,6 +204,7 @@ func _init() -> void:
 	hondenles = Hondenles.new(self)
 	piramide = Piramide.new(self)
 	tempel = Tempel.new(self)
+	schatjacht = Schatjacht.new(self)
 
 
 func _ready() -> void:
@@ -353,7 +355,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen and not treintje.mee and not treinroof.op_dak() and not hondenles.zweeft():
+	elif te_voet and not schatjacht.vast() and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen and not treintje.mee and not treinroof.op_dak() and not hondenles.zweeft():
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -388,6 +390,7 @@ func _physics_process(dt: float) -> void:
 	ontsnapping.tik(dt)
 	hondenles.tik(dt)
 	tempel.tik()
+	schatjacht.tik(dt)
 	if bus:
 		_tik_busrit()
 	if meerit:
@@ -782,6 +785,7 @@ func bewaar() -> Dictionary:
 		"hondenles": hondenles.bewaar(),
 		"piramide": piramide.bewaar(),
 		"tempel": tempel.bewaar(),
+		"schatjacht": schatjacht.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -885,6 +889,7 @@ func begin(d: Dictionary) -> void:
 	treintje.begin(d.get("treintje", {}))
 	piramide.begin(d.get("piramide", {}))
 	tempel.begin(d.get("tempel", {}))
+	schatjacht.begin(d.get("schatjacht", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -1051,7 +1056,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hondenles.doe() or tempel.doe() or hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or ontsnapping.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hondenles.doe() or tempel.doe() or schatjacht.doe() or hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or ontsnapping.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1299,7 +1304,7 @@ func hup() -> void:
 	if treinroof.spring():
 		return
 	var s := binnen.loper if binnen.kamer else speler
-	if spook.bezig or hondenles.vast() or kamperen.vast() or sneeuwballen.vast() or oudjaar.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
+	if spook.bezig or schatjacht.vast() or hondenles.vast() or kamperen.vast() or sneeuwballen.vast() or oudjaar.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return
 	s.vz = SPRING
 	s.in_lucht = true

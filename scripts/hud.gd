@@ -247,6 +247,8 @@ func _process(dt: float) -> void:
 			tekst = spel.hondenles.hint()
 		elif spel.tempel.hint() != "":
 			tekst = spel.tempel.hint()
+		elif spel.schatjacht.hint() != "":
+			tekst = spel.schatjacht.hint()
 		elif spel.hulp.dienst.hint() != "":
 			tekst = spel.hulp.dienst.hint()
 		elif spel.bezorgdienst.hint() != "":

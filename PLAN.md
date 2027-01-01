@@ -446,3 +446,9 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Wat er binnen is, staat hier expres niet (wel in `CLAUDE.md`, pas op: verklapt alles!).
     - Getest met een script: 55 controles van het strand tot het einde, ook opslaan, oude opslag en met huisdier; piramide 118. De rest van de wereld is gelijk gebleven. Nog niet door een mens gespeeld, en de test kende de code al: of de graffiti goed te vinden is, moet blijken.
     - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 73/60/37, 74 (stap 105: 75/60/38, 75). Bij het geheim 135/128/76, 170. Geheugen 299-324 MB (4 MB meer).
+107. (klaar) De schatkaart van Zwartneus, en een nette legenda.
+    - Kapitein Houtje (? op de kaart, bij de steiger van Verstopwoud) geeft het eerste raadsel. Vier stukken kaart in flessen, op vier eilanden, elk met een raadsel voor het volgende. Twee tips per raadsel te koop.
+    - Met vier stukken zie je het kruis op een stukje van de echte kaart. Zoek de plek op de grote kaart en graaf (koud, lauw, warm, HEET). Prijs: € 20.000 en papegaai Lorre. Daarna heeft Houtje steeds een nieuwe kaart (€ 4.000).
+    - Legenda van de grote kaart: groepen in twee kolommen die zichzelf indelen, ook in Brrrland en Zandbak. Er kan niets meer over elkaar heen komen te staan.
+    - Getest met een script: 39 controles van begin tot eind (alle vier de stukken lopend bereikt vanaf het eiland zelf; varen of vliegen ernaartoe is niet getest). Van 60 willekeurige kruisen is naar 20 gelopen, alle 20 bereikbaar. Tempel opnieuw 55. Nog niet door een mens gespeeld: of de raadsels te moeilijk zijn, moet blijken.
+    - FPS gewoon rondje (Laag/Middel/Hoog, 2D): 72/58/37, 73 (stap 106: 73/60/37, 74). Geheugen 301-320 MB.
