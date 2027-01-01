@@ -171,6 +171,10 @@ func start(s: Spel) -> void:
 	ontsnapt.name = "Ontsnapping"
 	add_child(ontsnapt)
 	ontsnapt.start(spel)
+	var zeepkist := Zeepkist3D.new()
+	zeepkist.name = "Zeepkist"
+	add_child(zeepkist)
+	zeepkist.start(spel)
 	var boomhut := Boomhut3D.new()
 	boomhut.name = "Boomhut"
 	add_child(boomhut)
@@ -362,7 +366,7 @@ func _process(dt: float) -> void:
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
 	_speler_model.visible = spel.treinroof.op_dak() and (spel.treinroof.veilig_tijd <= 0.0 or Time.get_ticks_msec() % 200 < 130) or spel.optocht.op_wagen or spel.treintje.mee or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and not spel.hondenles.bezig() and (spel.te_voet or a.open))
-	if spel.boomhut.glijdt():
+	if spel.boomhut.glijdt() or spel.zeepkist.in_kist():
 		_speler_model.visible = true
 	elif spel.boomhut.doet == Boomhut.Doet.KIJK:      # je kijkt door zijn ogen
 		_speler_model.visible = false
@@ -437,6 +441,12 @@ func _process(dt: float) -> void:
 		_camera.look_at(_camera.position + naar.rotated(op, -spel.kijk), op)
 		return
 
+	if spel.zeepkist.rit in [Zeepkist.Rit.KIES, Zeepkist.Rit.IN]:      # de kist op het podium
+		var podium := Zeepkist.plek(Zeepkist.PODIUM)
+		var oog := Zeepkist.plek(Zeepkist.PODIUM + Vector2(1.2, 4.6))
+		_camera.position = Vector3(oog.x, Zeepkist.VLOER + 2.3, oog.y)
+		_camera.look_at(Vector3(podium.x, Zeepkist.VLOER + 0.9, podium.y))
+		return
 	if spel.boomhut.doet == Boomhut.Doet.KIJK:       # door de verrekijker
 		_camera.position = Vector3(volg_pos.x, volg_hoogte + 1.65, volg_pos.y) + Vector3(cos(spel.speler.hoek), 0, sin(spel.speler.hoek)) * 0.5
 		_camera.look_at(_camera.position + Vector3(cos(spel.speler.hoek), spel.boomhut.kantel, sin(spel.speler.hoek)))
@@ -465,6 +475,9 @@ func _process(dt: float) -> void:
 	elif spel.ontsnapping.in_heli():             # hoger: dan zie je je lichtvlek
 		normaal = 4.5
 		omhoog = 12.5
+	elif spel.zeepkist.in_kist():
+		normaal = 6.2 + spel.zeepkist.snelheid() * 0.06
+		omhoog = 2.7
 	elif spel.boomhut.glijdt():
 		normaal = 5.5
 		omhoog = 2.8

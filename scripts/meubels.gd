@@ -25,6 +25,10 @@ const LIJST := {
 	"beker1": {"naam": "BRONZEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er zit nog limonade in. Van de vorige winnaar.", "Brons. De kleur van een geroosterde boterham."]},
 	"beker2": {"naam": "ZILVEREN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je ziet jezelf erin. Met een heel dikke neus.", "Zilver! Vera heeft hem nog gepoetst. Met spuug."]},
 	"beker3": {"naam": "GOUDEN BEKER", "wat": "beker van Circuit Bochtvoort", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["GOUD! Van binnen is het chocola.", "Hij glimt zo hard dat de buren een zonnebril dragen."]},
+	# En bij de zeepkistenrace (Zeepkist).
+	"zeep1": {"naam": "HOUTEN HAMER", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er zit een splinter in. En nu in je vinger.", "Van hout. Net als de remmen van je kist."]},
+	"zeep2": {"naam": "BLIKKEN BEL", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["TING! De buren worden wakker.", "Hij was vroeger een blik knakworst."]},
+	"zeep3": {"naam": "GOUDEN BADEEND", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["KWAAK! Puur goud. Hij zinkt dus wel.", "Hij kijkt alsof hij zelf gewonnen heeft."]},
 	# En bij de hondenshow (Optreden).
 	"bot1": {"naam": "BRONZEN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er staan tandafdrukken in. Niet van jou, hopelijk.", "Brons. Smaakt naar deurklink, zegt je huisdier."]},
 	"bot2": {"naam": "ZILVEREN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je huisdier wil hem begraven. In het tapijt.", "Zilver! De Barones heeft ook zo'n bot. In haar soep."]},
@@ -451,6 +455,22 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for y: float in [-0.06, 0.06]:
 				_deel(u, Vector2(0.37, y), Vector2(0.03, 0.03), 0.66, 0.82, goud)
 				_deel(u, Vector2(0.37, y), Vector2(0.07, 0.07), 0.82, 0.89, Color(0.97, 0.97, 0.97))
+		"zeep1", "zeep2", "zeep3":                     # op een blok met een geblokte rand
+			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.6, Color(0.75, 0.15, 0.2))
+			for i in 4:
+				_deel(u, Vector2(0.28, -0.2 + i * 0.13), Vector2(0.02, 0.13), 0.44, 0.56, Color.WHITE if i % 2 == 0 else Color(0.1, 0.1, 0.12))
+			if id == "zeep1":
+				_deel(u, Vector2(0, 0), Vector2(0.07, 0.07), 0.6, 1.1, Color(0.72, 0.52, 0.3))
+				_deel(u, Vector2(0, 0), Vector2(0.18, 0.42), 1.1, 1.3, Color(0.55, 0.36, 0.2))
+			elif id == "zeep2":
+				_deel(u, Vector2(0, 0), Vector2(0.38, 0.38), 0.68, 0.78, Color(0.75, 0.78, 0.84), true)
+				_deel(u, Vector2(0, 0), Vector2(0.28, 0.28), 0.78, 1.02, Color(0.82, 0.85, 0.9), true)
+				_deel(u, Vector2(0, 0), Vector2(0.08, 0.08), 1.02, 1.14, Color(0.9, 0.2, 0.2), true)
+			else:
+				_deel(u, Vector2(-0.04, 0), Vector2(0.4, 0.28), 0.6, 0.84, goud)
+				_deel(u, Vector2(-0.24, 0), Vector2(0.1, 0.16), 0.78, 0.94, goud)
+				_deel(u, Vector2(0.1, 0), Vector2(0.22, 0.22), 0.84, 1.08, goud.lightened(0.1))
+				_deel(u, Vector2(0.25, 0), Vector2(0.1, 0.14), 0.9, 0.96, Color(1.0, 0.5, 0.1))
 		"bot1", "bot2", "bot3":
 			var metaal: Color = {"bot1": Color(0.8, 0.5, 0.26), "bot2": Color(0.82, 0.85, 0.9), "bot3": goud}[id]
 			var h: float = {"bot1": 0.0, "bot2": 0.12, "bot3": 0.26}[id]
