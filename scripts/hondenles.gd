@@ -622,7 +622,7 @@ func neus(dt: float) -> void:
 	for i in range(maxi(0, nu - 5), mini(spoor.size(), nu + 9)):
 		var d := p.distance_to(spoor[i])
 		ver = minf(ver, d)
-		if i > nu and d < 2.6:
+		if i > nu and d < (3.4 if les == Les.ZAAK else 2.6):      # in de stad staat er weleens een fietsenrek voor
 			nu = i
 			_kwijt = false
 	geur = clampf(geur + dt * (0.8 if ver < 4.0 else -0.22), 0.0, 1.0)

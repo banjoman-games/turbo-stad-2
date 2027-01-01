@@ -438,6 +438,7 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Woef-o-matic op, dan drie keer: volg de oranje frikandellenlucht over de stoep (elke keer een ander spoor), besnuffel de verdachten (E) en grijp wie naar saus ruikt: Mayo Mees, Curry Cor en Uien Ursula. Onderweg morsen ze saus waar je over uitglijdt.
     - Ondertussen koelen de frikandellen af (balk "Warm", 210 seconden, na elke overwinning korter). Ontsnapt een rover, dan begint er een nieuw spoor.
     - Botjes van de hondenschool helpen: verder ruiken en harder rennen. Eerste keer € 7.500 en een GOUDEN SPECIAAL voor in huis, daarna € 3.000. Regel op het scorebord, werkt in 3D en 2D, wordt bewaard.
-    - Getest met een script: robot wint met Snuf en met een eigen hond (21 controles, 70 tot 90 seconden), randgevallen 21, hondenschool 26 + 35, ontsnapping 14 + 30. Nog niet door een mens gespeeld.
+    - Eerst liep de robot soms vast, en dat waren echte fouten: de Hobbelslak bleef dwars op het spoor op de hond staan wachten, en soms liep het spoor langs een auto die te strak tegen een muur stond. Nu wacht het treintje op het station, kiest het spel een spoor waar je langs kunt en lopen onschuldige verdachten door.
+    - Getest met een script: daarna won de robot alle rooftochten (met Snuf en met een eigen hond, 72 tot 112 seconden), randgevallen 23, hondenschool 26 + 35, treinroof 14, ontsnapping 14 + 30. Nog niet door een mens gespeeld.
     - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 75/60/38, 75 (stap 104: 76/60/38, 77). Tijdens de roof 69/54/39, 73. Geheugen 295-318 MB.
 106. (bezig) De geheime tempel op Palmpje, met een cijferslot. De code staat als graffiti in de stad.

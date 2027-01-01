@@ -12,6 +12,8 @@ const PRIJS_WEER := 3000
 const LANG := 145.0                         ## lengte van een spoor (m)
 const RUIK := 2.3                           ## zo dicht bij iemand kun je snuffelen
 const HAP := 1.5
+const RUIM := 0.75                          ## zo veel ruimte wil je naast je (m)
+const POGINGEN := 10                        ## zoveel sporen bedenken, en dan het beste kiezen
 const SNEL := 8.2                           ## van een rover
 const MOE := 6.5
 const ADEM := 7.0
@@ -45,6 +47,11 @@ var tijd := 0.0                             ## in dit deel
 var klok := 0.0
 var keer := 0
 var record := 0.0                           ## warmste frikandellen (0..1)
+var _plannen := []                          ## sporen om uit te kiezen
+var _half := {}                             ## de poging waar we nog aan rekenen
+var _van := Vector2.ZERO                    ## het volgende spoor begint hier
+var _lang := LANG
+var _door := true                           ## na de pauze: naar de volgende rover (false = dezelfde opnieuw)
 var _kwijt := 0.0
 var _plas := 0.0
 var _roep := 0.0
@@ -97,6 +104,9 @@ func start() -> void:
 	ronde = 0
 	dozen.clear()
 	plassen.clear()
+	# De Hobbelslak stopt voor een hond, en dan staat hij dwars over het spoor.
+	if _spel.treintje.staat in [Treintje.Staat.RIJDT, Treintje.Staat.STATION] and not _spel.treintje.mee:
+		_spel.treintje.aan_de_kant()
 	_nieuw_spoor(baas.sta, LANG)
 	_spel.melding.emit("Frans: \"Snuffel maar! Alles met een luchtje is verdacht.\"")
 
@@ -119,68 +129,116 @@ func wis() -> void:
 	dozen.clear()
 
 
-## Over de stoep, zoals een voetganger loopt. Van een paar pogingen die het verst van huis komt.
+## Over de stoep, zoals een voetganger loopt. Meteen: alleen achter het zwarte beeld. Anders een poging per tik (PAUZE).
 func _nieuw_spoor(van: Vector2, lang: float) -> void:
+	_plannen.clear()
+	_half.clear()
+	while _plannen.size() < POGINGEN:
+		_plan(van, lang, 1000000)
+	_kies_spoor()
+
+
+## Werk hoogstens zoveel microseconden aan een poging. Klaar: in _plannen als [klem, hoe ver van huis, spoor].
+func _plan(van: Vector2, lang: float, mag: int) -> void:
+	var eind := Time.get_ticks_usec() + mag
+	if _half.is_empty():
+		_half = _wandel(van, lang)
+	var ruw: PackedVector2Array = _half.ruw
+	var spoor: PackedVector2Array = _half.spoor
+	while _half.i < ruw.size() and Time.get_ticks_usec() < eind:
+		var p := _vrij(ruw[_half.i])               # een wolkje, niet in een muur
+		_half.i += 1
+		if spoor.is_empty() or spoor[-1].distance_to(p) > 0.6:
+			if not spoor.is_empty() and (_krap(spoor[-1].lerp(p, 0.5)) or _krap(p)):
+				_half.klem += 1
+			spoor.append(p)
+	_half.spoor = spoor
+	if _half.i >= ruw.size():
+		_plannen.append([_half.klem + (99 if spoor.size() < 20 else 0), _half.ver, spoor])
+		_half = {}
+
+
+## Loop een stuk over de stoep, zoals een voetganger.
+func _wandel(van: Vector2, lang: float) -> Dictionary:
 	var vg := _spel.voetgangers
-	var beste := PackedVector2Array()
-	var ver := -INF
-	var weg := _spel.verkeer.banen.dichtstbij(van, Vector2.ZERO).weg
-	for poging in 6:
-		var g := Voetganger.new(_rng)
-		g.pos = van
-		vg.op_weg_bij(g, weg)
-		g.richting = 1 if poging % 2 == 0 else -1
-		var rijtje := PackedVector2Array([van])
-		var m := 0.0
-		while m < lang and rijtje.size() < 200:
-			var q := vg._stoep(g)
-			m += q.distance_to(g.pos)
-			g.pos = q
-			rijtje.append(q)
-			vg._volgend_punt(g)
-		var eind := rijtje[-1]
-		var d := eind.distance_to(van) - maxf(0.0, eind.distance_to(Terrein.STAD_MIDDEN) - 170.0) * 3.0
-		if _spel.wegen.afstand_tot_weg(eind) < 1.5:
-			d -= 60.0
-		if d > ver:
-			ver = d
-			beste = rijtje
-	var spoor := PackedVector2Array()
+	var g := Voetganger.new(_rng)
+	g.pos = van
+	vg.op_weg_bij(g, _spel.verkeer.banen.dichtstbij(van, Vector2.ZERO).weg)
+	g.richting = 1 if _plannen.size() % 2 == 0 else -1
+	var ruw := PackedVector2Array()
+	var m := 0.0
 	var rest := 0.0
-	for i in range(1, beste.size()):
-		var a := beste[i - 1]
-		var stuk := beste[i] - a
-		var l := stuk.length()
-		while rest < l:
-			var p := a + stuk * (rest / l)
-			for keer_duw in 3:                     # van een muur af, en dan ook niet in de boom ernaast
-				var duw := _spel._duw_speler(p, _spel.terrein.hoogte(p))
-				if duw == Vector2.ZERO:
-					break
-				p += duw
-			if spoor.is_empty() or spoor[-1].distance_to(p) > 0.6:
-				spoor.append(p)
+	while m < lang and ruw.size() < 400:
+		var a := g.pos
+		g.pos = vg._stoep(g)
+		vg._volgend_punt(g)
+		var l := g.pos.distance_to(a)
+		while rest < l:                            # om de STAP meter
+			ruw.append(a.lerp(g.pos, rest / l))
 			rest += Hondenles.STAP
 		rest -= l
-	_les.zet_spoor(spoor)
+		m += maxf(l, 0.1)
+	var d := g.pos.distance_to(van) - maxf(0.0, g.pos.distance_to(Terrein.STAD_MIDDEN) - 170.0) * 3.0
+	if _spel.wegen.afstand_tot_weg(g.pos) < 1.5:
+		d -= 60.0
+	return {"ruw": ruw, "spoor": PackedVector2Array(), "i": 0, "klem": 0, "ver": d}
+
+
+## Het verste spoor waar je ook echt langs kunt.
+func _kies_spoor() -> void:
+	_plannen.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] > b[1])
+	_les.zet_spoor(_plannen[0][2])
+	_plannen.clear()
 	deel = Deel.SPOOR
 	tijd = 0.0
 
 
-## De verdachten staan aan het eind van het spoor op een rij.
+## p, opgeschoven tot hij nergens meer tegenaan staat (als dat lukt).
+func _vrij(p: Vector2) -> Vector2:
+	for i in 3:
+		var duw := _spel._duw_speler(p, _spel.terrein.hoogte(p))
+		if duw == Vector2.ZERO:
+			break
+		p += duw
+	return p
+
+
+## Is het hier te smal: aan twee kanten iets vlakbij (een auto strak tegen een muur)?
+func _krap(p: Vector2) -> bool:
+	var h := _spel.terrein.hoogte(p)
+	var muur := _spel.gebouwen.botsing(p, RUIM, h) != Vector2.ZERO
+	var boom := _spel.natuur.botsing(p, RUIM, h) != Vector2.ZERO
+	if muur and boom:
+		return true
+	var autos := 0
+	for a in _spel.wagenpark.rond(p, 8.0):
+		if absf(h - a.hoogte) < 1.5 and Spel._van_auto_af(a, p).length() < RUIM:
+			autos += 1
+	return autos > 0 and (muur or boom or autos > 1)
+
+
+## Hoeveel verdachten, en bij welk wolkje de rij begint: ze staan op het laatste stuk van het spoor (daar kun je langs).
+func _hoeveel() -> int:
+	return 3 + mini(ronde, 1)
+
+
+func _rij_begin() -> int:
+	return _les.spoor.size() - 1 - 2 * _hoeveel()
+
+
 func _zet_rij() -> void:
 	var vg := _spel.voetgangers
 	rij.clear()
 	geroken.clear()
-	var n := 3 + mini(ronde, 1)
+	var n := _hoeveel()
 	dader = _rng.randi() % n
 	if dader == 0 and _rng.randf() < 0.6:          # niet te vaak meteen de eerste
 		dader = n - 1
-	var eind := _les.spoor[-1]
-	var voor := (eind - _les.spoor[-4]).normalized()
 	for i in n:
 		var v := Voetganger.new(_rng)
-		var p := eind + voor * (1.0 + i * 2.4)
+		var nr := _rij_begin() + 2 * (i + 1)
+		var p := _les.spoor[nr]
+		var voor := (p - _les.spoor[nr - 2]).normalized()
 		v.hoogte = _spel.terrein.hoogte(p)
 		v.pos = p + _spel._duw_speler(p, v.hoogte)
 		v.grond = v.hoogte
@@ -238,6 +296,7 @@ func doe() -> void:
 	v.hoek = (_spel.speler.pos - v.pos).angle()
 	if i != dader:
 		v.zeg(BEVEND[_rng.randi() % BEVEND.size()])
+		v.staat = Voetganger.Staat.LOOPT           # onschuldig: loopt door, en staat dan niet meer in de weg
 		_spel.melding.emit("Snuf... Ruikt naar %s" % ANDERS[_rng.randi() % ANDERS.size()], true)
 		return
 	_spel.melding.emit("Snuf... %s! Grijp %s!" % [ROVERS[ronde].ruikt, ROVERS[ronde].naam], true)
@@ -269,11 +328,11 @@ func hint() -> String:
 			return "E = deze verdachte besnuffelen" if _bij() >= 0 else "Ga dicht bij een verdachte staan"
 		Deel.VLUCHT:
 			return "Rennen! Pas op voor de saus"
-	return "Goed zo!"
+	return "Goed zo!" if _door else "Snuf... waar is hij heen?"
 
 
 func tekst() -> String:
-	var w := "%d van de 300   %d%% warm" % [ronde * 100, roundi(warmte() * 100.0)]
+	var w := "%d van de 300   %d%% warm" % [gepakt.size() * 100, roundi(warmte() * 100.0)]
 	match deel:
 		Deel.SPOOR:
 			return "Volg de lucht   " + w
@@ -302,9 +361,9 @@ func tik(dt: float) -> void:
 	match deel:
 		Deel.SPOOR:
 			_les.neus(dt)
-			if rij.is_empty() and _les.nu > _les.spoor.size() - 20:
+			if rij.is_empty() and _les.nu > _rij_begin() - 15:
 				_zet_rij()
-			if _les.nu >= _les.spoor.size() - 3:
+			if _les.nu >= _rij_begin():
 				deel = Deel.RIJ
 				tijd = 0.0
 				_spel.melding.emit("Hier houdt het spoor op. Een van hen ruikt naar saus!", true)
@@ -313,15 +372,18 @@ func tik(dt: float) -> void:
 		Deel.VLUCHT:
 			_jaag(dt)
 		Deel.PAUZE:
-			if tijd > 2.2:
-				ronde += 1
-				if ronde >= ROVERS.size():
-					ronde = ROVERS.size() - 1
+			if _door and ronde == ROVERS.size() - 1:
+				if tijd > 2.2:
 					_gewonnen()
-				else:
-					rij.clear()
-					_nieuw_spoor(_spel.speler.pos, LANG)
+			elif _plannen.size() < POGINGEN:
+				_plan(_van, _lang, 2500)
+			elif tijd > 2.2:
+				if _door:
+					ronde += 1
 					_spel.melding.emit("De volgende lucht! Daarheen!", true)
+				rij.clear()
+				geroken.clear()
+				_kies_spoor()
 	_hou_rij_vast()
 	_tik_plassen(dt)
 
@@ -330,7 +392,8 @@ func tik(dt: float) -> void:
 func _hou_rij_vast() -> void:
 	var vg := _spel.voetgangers
 	for v: Voetganger in rij + gepakt:
-		if deel in [Deel.SPOOR, Deel.RIJ] or v.geboeid:
+		var i := rij.find(v)
+		if v.geboeid or i >= 0 and not geroken[i] and deel in [Deel.SPOOR, Deel.RIJ]:
 			if not vg.mensen.has(v) and not v.weg_ermee and not v.geboeid:
 				vg.mensen.push_front(v)
 			if v.staat in [Voetganger.Staat.LOOPT, Voetganger.Staat.BOOS]:
@@ -399,17 +462,26 @@ func _hap() -> void:
 	d.pos += _spel._duw_speler(d.pos, v.hoogte)
 	d.hoogte = v.hoogte
 	dozen.append(d)
+	_pauze(LANG, true)
+
+
+## Even niets, en ondertussen het volgende spoor uitrekenen.
+func _pauze(lang: float, door: bool) -> void:
 	deel = Deel.PAUZE
 	tijd = 0.0
+	_van = _spel.speler.pos
+	_lang = lang
+	_door = door
+	_plannen.clear()
+	_half.clear()
 
 
 func _ontsnapt() -> void:
 	if rover:
 		rover.weg_ermee = true
 	rover = null
-	rij.clear()
 	_spel.melding.emit("%s is weg! Zoek het spoor opnieuw" % ROVERS[ronde].naam, true)
-	_nieuw_spoor(_spel.speler.pos, 60.0)
+	_pauze(60.0, false)
 
 
 ## Van jou vandaan over de stoep.

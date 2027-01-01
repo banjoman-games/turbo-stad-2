@@ -622,7 +622,7 @@ func tik(dt: float) -> void:
 				_kom_aan(doel)
 		Staat.STATION:
 			_wacht -= dt
-			if _wacht <= 0.0 and not _spel.optocht.bezig():      # tijdens de optocht is de stad afgezet
+			if _wacht <= 0.0 and not _spel.optocht.bezig() and not _spel.hondenles.zaak.bezig():      # tijdens de optocht is de stad afgezet
 				_vertrek()
 		Staat.STIL:
 			if loc.pos.distance_to(_spel.speler_pos()) > 70.0:
