@@ -52,6 +52,7 @@ var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
 var skien: Skien                   ## de skipiste in Brrrland
+var treintje: Treintje             ## stap 101: pretparktreintje de Hobbelslak
 var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
 var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
@@ -192,6 +193,7 @@ func _init() -> void:
 	kamelen = Kamelen.new(self)
 	oudjaar = Oudjaar.new(self)
 	optocht = Optocht.new(self)
+	treintje = Treintje.new(self)
 	piramide = Piramide.new(self)
 
 
@@ -319,6 +321,8 @@ func _physics_process(dt: float) -> void:
 	if mag_sturen() and Input.is_action_just_pressed("gadget"):
 		if not te_voet and auto.heeft_sirene():
 			auto.zwaailicht = not auto.zwaailicht
+		elif treintje.rijdt_zelf():
+			treintje.fluit()
 		elif not te_voet and auto.soort == Auto.Soort.HELI:
 			magneet.knop()
 		else:
@@ -337,7 +341,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen and not treintje.mee:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -367,6 +371,7 @@ func _physics_process(dt: float) -> void:
 	Auto.weg_grip = klimaat.grip() * (0.35 if VerreLanden.op_ijs(auto.pos) else 1.0)
 	verkeer.tik(dt)
 	buslijn.tik(dt)
+	treintje.tik(dt)
 	if bus:
 		_tik_busrit()
 	if meerit:
@@ -682,9 +687,10 @@ func bewaar() -> Dictionary:
 		_naar_bureau()             # niet ontsnappen door snel op te slaan
 	if _moet_naar_ziekenhuis:
 		_naar_ziekenhuis()
+	var mijn := treintje.eigen_auto()
 	# Vlieg je boven zee? Dan begin je straks weer waar je het laatst op het land stond.
-	var boven_zee := auto.in_lucht and Terrein.is_water(terrein.hoogte(auto.pos) - 0.3)
-	var plek := _laatste_land if boven_zee else auto.pos
+	var boven_zee := mijn.in_lucht and Terrein.is_water(terrein.hoogte(mijn.pos) - 0.3)
+	var plek := _laatste_land if boven_zee else mijn.pos
 	var voeten := Vector3(speler.pos.x, speler.pos.y, speler.hoogte)
 	if trein:                      # straks begin je op het perron van het dichtstbijzijnde station
 		voeten = spoor.perron(spoor.dichtste_station(trein.s), 1.0)
@@ -708,6 +714,8 @@ func bewaar() -> Dictionary:
 		voeten = kamelen.veilig()
 	if optocht.op_wagen:           # of op het Knalplein
 		voeten = optocht.veilig()
+	if treintje.mee or treintje.rijdt_zelf():      # of op het station van de Hobbelslak
+		voeten = treintje.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
 		var k := Achtbaan.plek(Achtbaan.IN)
 		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
@@ -744,6 +752,7 @@ func bewaar() -> Dictionary:
 		"kamelen": kamelen.bewaar(),
 		"oudjaar": oudjaar.bewaar(),
 		"optocht": optocht.bewaar(),
+		"treintje": treintje.bewaar(),
 		"piramide": piramide.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
@@ -756,9 +765,9 @@ func bewaar() -> Dictionary:
 		"dag": klimaat.dag,
 		"weer": klimaat.weer,
 		"gebied": Gebieden.naam(speler_pos()),
-		"te_voet": te_voet,
+		"te_voet": te_voet or treintje.rijdt_zelf(),
 		"speler": [voeten.x, voeten.y, voeten.z, speler.hoek],
-		"auto": Bezit.auto_bewaar(auto).merged({"plek": [plek.x, plek.y, _laatste_hoogte if boven_zee else auto.hoogte, auto.hoek]}, true),
+		"auto": Bezit.auto_bewaar(mijn).merged({"plek": [plek.x, plek.y, _laatste_hoogte if boven_zee else mijn.hoogte, mijn.hoek]}, true),
 		"bezit": bezit.bewaar(),
 		"team": team.bewaar(),
 	}
@@ -842,6 +851,7 @@ func begin(d: Dictionary) -> void:
 	kamelen.begin(d.get("kamelen", {}))
 	oudjaar.begin(d.get("oudjaar", {}))
 	optocht.begin(d.get("optocht", {}))
+	treintje.begin(d.get("treintje", {}))
 	piramide.begin(d.get("piramide", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
@@ -941,7 +951,7 @@ func instap_auto() -> Auto:
 		var d := _van_auto_af(a, speler.pos).length()
 		if a.vaart:
 			d -= 2.5                               # vanaf het strand een klein stukje waden
-		if d < INSTAP_AFSTAND and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
+		if d < INSTAP_AFSTAND and not treintje.is_trein(a) and not a.in_lucht and absf(a.snelheid) < 5.0 and absf(speler.hoogte - a.hoogte) < 1.5:
 			if a == auto and missies.actief and a.soort == missies.stap().get("soort", -1):
 				d -= 10.0                              # je eigen wagen van de missie gaat voor
 			if d < beste_d:
@@ -1009,7 +1019,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1141,7 +1151,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS or optocht.op_wagen
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS or optocht.op_wagen or treintje.mee
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
@@ -1649,7 +1659,7 @@ func _bots_autos(a: Auto, punt: Vector2, rijdt: bool) -> float:
 	var klap := 0.0
 	var straal := a.bots_straal()
 	for b in wagenpark.rond(punt, 14.0):
-		if b == a or (b == auto and not te_voet) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5 or magneet.draagt(b):
+		if b == a or (b == auto and not te_voet) or (treintje.is_trein(b) and treintje.is_trein(a)) or is_nan(b.hoogte) or absf(b.hoogte - a.hoogte) > 1.5 or magneet.draagt(b):
 			continue
 		var weg := _van_auto_af(b, punt)
 		var d := weg.length()

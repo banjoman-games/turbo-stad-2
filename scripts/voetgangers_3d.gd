@@ -111,7 +111,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var lijst := spel.voetgangers.mensen
-	var bewakers := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.optocht.lopers()
+	var bewakers := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.optocht.lopers() + spel.treintje.lopers()
 	if not bewakers.is_empty():
 		lijst = bewakers + lijst
 	var n := mini(lijst.size(), multimesh.instance_count)

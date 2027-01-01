@@ -258,7 +258,7 @@ static func _hoog(a: Auto) -> float:
 func _mag_mee(a: Auto) -> bool:
 	var b := _spel.verkeer.van(a)
 	var waarom := ""
-	if a.massa > TE_ZWAAR or a.vaart or b and b.lijn:
+	if a.massa > TE_ZWAAR or _spel.treintje.is_trein(a) or a.vaart or b and b.lijn:
 		waarom = "De %s is te zwaar voor de magneet!" % a.naam()
 	elif b and (b.haast > 0.0 or b.blijft) and a.soort != Auto.Soort.BRANDWEER or _spel.missies.wagen and _spel.missies.wagen.auto == a:
 		waarom = "Die heeft te veel haast: de magneet glijdt eraf!"

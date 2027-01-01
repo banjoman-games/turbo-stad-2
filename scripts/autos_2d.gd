@@ -142,6 +142,32 @@ func _teken_raceauto(n: Node2D, a: Auto) -> void:
 	n.draw_rect(Rect2(-5, -2.2, 8, 4.4), Color(0.08, 0.1, 0.14))
 
 
+## De Hobbelslak van bovenaf: de locomotief met een slakkenkop, of een open wagon (zonder dak, dan zie je de mensen).
+func _teken_treintje(n: Node2D, a: Auto) -> void:
+	var goud := Color(0.98, 0.78, 0.25)
+	if a.soort == Auto.Soort.WAGON:
+		n.draw_line(Vector2(18, 0), Vector2(25, 0), Color(0.35, 0.36, 0.4), 1.6)
+		n.draw_rect(Rect2(-20, -9.5, 40, 19), a.kleur)
+		n.draw_rect(Rect2(-18, -7.5, 36, 15), Color(0.5, 0.34, 0.2))
+		for x: float in [-18.0, -6.5, 5.0]:
+			n.draw_rect(Rect2(x, -7.5, 2.0, 15), a.kleur.darkened(0.25))
+		n.draw_rect(Rect2(-20, -9.5, 40, 19), goud, false, 1.2)
+		return
+	n.draw_rect(Rect2(-21, -8.4, 41, 16.8), a.kleur.darkened(0.45))
+	n.draw_rect(Rect2(-5, -6.2, 23, 12.4), a.kleur)
+	for x: float in [-2.0, 7.0, 15.0]:
+		n.draw_rect(Rect2(x, -6.5, 1.4, 13), goud)
+	n.draw_circle(Vector2(18.5, 0), 5.2, Color(0.55, 0.8, 0.35))
+	for y: float in [-3.0, 3.0]:
+		n.draw_circle(Vector2(20, y), 1.7, Color.WHITE)
+		n.draw_circle(Vector2(20.8, y), 0.8, ZWART)
+	n.draw_circle(Vector2(10.5, 0), 2.3, goud)
+	n.draw_circle(Vector2(10.5, 0), 1.5, ZWART)
+	n.draw_rect(Rect2(-22.5, -10, 19, 20), Color(0.82, 0.14, 0.12))
+	for r: Array in [[6.5, goud], [4.6, Color(0.75, 0.42, 0.15)], [2.7, goud]]:
+		n.draw_circle(Vector2(-13, 0), r[0], r[1])
+
+
 func _teken_vlieger(n: Node2D, a: Auto) -> void:
 	var draait := a.zwaailicht or (a == spel.auto and not spel.te_voet)
 	var t := Time.get_ticks_msec() * 0.023
@@ -198,6 +224,9 @@ func _teken(n: Node2D, a: Auto) -> void:
 		return
 	if a.soort == Auto.Soort.BUGGY:
 		_teken_buggy(n, a)
+		return
+	if a.soort == Auto.Soort.HOBBELSLAK or a.soort == Auto.Soort.WAGON:
+		_teken_treintje(n, a)
 		return
 	if a.soort == Auto.Soort.RACEAUTO:
 		_teken_raceauto(n, a)

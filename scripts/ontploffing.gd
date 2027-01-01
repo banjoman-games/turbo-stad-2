@@ -42,7 +42,7 @@ func branden() -> Array:
 
 ## Mag de speler deze auto aansteken? Niet als er iemand in rijdt, en niet als een missie of dienst hem nodig heeft.
 func mag_branden(a: Auto) -> bool:
-	if not kan(a) or a.is_kapot() or a.in_lucht or a.heeft_sirene() or a.soort in [Auto.Soort.VUILNIS, Auto.Soort.TRACTOR] or _spel.verkeer.van(a):
+	if not kan(a) or a.is_kapot() or a.in_lucht or a.heeft_sirene() or a.soort in [Auto.Soort.VUILNIS, Auto.Soort.TRACTOR, Auto.Soort.HOBBELSLAK, Auto.Soort.WAGON] or _spel.verkeer.van(a):
 		return false
 	if _spel.missies.wagen and _spel.missies.wagen.auto == a:
 		return false

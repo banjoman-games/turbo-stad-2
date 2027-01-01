@@ -328,6 +328,7 @@ func _eraf() -> void:
 
 ## Achter het zwarte beeld: straat leeg, stoet klaar, jij op de wagen.
 func _zet_op() -> void:
+	_spel.treintje.aan_de_kant()
 	_maak_lijn()
 	var k := _spel.klimaat
 	k.uur = START_UUR

@@ -22,7 +22,7 @@ func _draw() -> void:
 	if spel == null:
 		return
 	var font := ThemeDB.fallback_font
-	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.optocht.lopers() + spel.voetgangers.mensen
+	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.optocht.lopers() + spel.treintje.lopers() + spel.voetgangers.mensen
 	for v in lijst:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			var ligt := v.staat == Voetganger.Staat.LIGT

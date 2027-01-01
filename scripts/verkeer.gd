@@ -22,6 +22,7 @@ class Bestuurder:
 	var kruispunt := -1                     ## dit kruispunt heeft hij "geclaimd"
 	var bocht: Rijbanen.Pad                 ## ...voor deze bocht
 
+	var top := INF                          ## harder rijdt hij nooit (het pretparktreintje)
 	var haast := 0.0                        ## > 0: missie-auto (Doelwit): zoveel keer zo snel, en rood licht bestaat niet
 	var route: Array = []                   ## deze rijstroken komen eerst
 	var laatste: Rijbanen.Pad               ## hier eindigt de route...
@@ -210,7 +211,7 @@ func _rijd(b: Bestuurder, dt: float, kijken: bool) -> void:
 		doel *= b.haast
 	elif b.uitwijken > 0.0 or b.afwijking.length() > 0.5:
 		doel = minf(doel, 5.0)
-	doel = minf(doel, sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))
+	doel = minf(minf(doel, b.top), sqrt(2.0 * 4.0 * maxf(b.ruimte - 1.5, 0.0)))
 	if b.ruimte < 1.7:
 		doel = 0.0
 	if b.rem_pad == b.paden[0]:

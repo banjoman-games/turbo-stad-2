@@ -78,6 +78,9 @@ func wis() -> void:
 
 ## Een misdaad. `ernst` 1 = een hele ster. Zonder getuige gebeurt er niets.
 func misdaad(ernst: float, altijd_gezien := false) -> void:
+	if _spel.treintje.rijdt_zelf():                # geen sterren, maar een passagier minder
+		_spel.treintje.brokken()
+		return
 	if not _spel.botsen or not _spel.bediening:
 		return
 	if _spel.politiedienst.bezig():                # je bent nu zelf agent

@@ -87,7 +87,7 @@ func _teken() -> void:
 	# De route naar het missiedoel
 	var midden := Vector2.ONE * MAAT * 0.5
 	var lijn := PackedVector2Array()
-	for p in spel.missies.route:
+	for p in (spel.missies.route if spel.missies.actief or not spel.treintje.rijdt_zelf() else spel.treintje.route):
 		var q := _plek(p)
 		if q.distance_to(midden) < MAAT * 0.455:
 			lijn.append(q)
@@ -123,6 +123,11 @@ func _teken() -> void:
 				_tekens.draw_circle(_plek(l.pop.pos, false), 2.0, Optocht.LETTER)
 			if spel.optocht.pech != "":
 				teken_letter(_tekens, _plek(spel.optocht.pechplek(), true), "!", Color(0.85, 0.15, 0.1))
+		for st in spel.treintje.stations:          # het pretparktreintje
+			if st.perron.distance_to(spel.speler_pos()) < 400.0:
+				teken_letter(_tekens, _plek(st.perron, true), "S", Treintje.LETTER)
+		for w in spel.treintje.wagons:
+			_tekens.draw_circle(_plek(w.pos, false), 2.5, w.kleur) if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85 else null
 		if Hondenshow.MIDDEN.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(Hondenshow.MIDDEN, true), "Y", Hondenshow.LETTER)
 		if Achtbaan.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

@@ -4,8 +4,8 @@ extends RefCounted
 ## Assen: x naar rechts, y naar beneden (zoals 2D in Godot). De 3D-wereld gebruikt x en z.
 ## Hoek 0 = naar rechts kijken; vooruit = Vector2.from_angle(hoek).
 
-enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS, PASSAGIER, RACEAUTO}   # nieuwe achteraan (opslag)
-const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje", "passagiersvliegtuig", "raceauto"]
+enum Soort {GEWOON, SPORT, BESTEL, TAXI, BUS, POLITIE, VLIEGTUIG, HELI, BOOT, FIETS, SCOOTER, SNEEUWSCOOTER, BUGGY, TRACTOR, AMBULANCE, BRANDWEER, VUILNIS, BOEVENBUS, PASSAGIER, RACEAUTO, HOBBELSLAK, WAGON}   # nieuwe achteraan (opslag)
+const NAMEN := ["auto", "sportwagen", "bestelbus", "taxi", "stadsbus", "politieauto", "vliegtuig", "heli", "speedboot", "fiets", "scooter", "sneeuwscooter", "woestijnbuggy", "tractor", "ambulance", "brandweerauto", "vuilniswagen", "politiebusje", "passagiersvliegtuig", "raceauto", "Hobbelslak", "wagonnetje"]
 ## De modellen per soort (assets/autos/<bestand>.res en .png) met hun naam in de winkel. Niet erbij = model in code.
 const UITVOERINGEN := {
 	Soort.GEWOON: [["sedan", "Sedan"], ["suv", "Terreinwagen"], ["suv-luxury", "Gezinsauto"], ["truck", "Pick-up"], ["van", "Busje"]],
@@ -263,6 +263,22 @@ func _init(s := Soort.GEWOON, k := Color(0.85, 0.12, 0.1)) -> void:
 			stuurkracht = 1.9
 			draai_vanaf = 3.0
 			grip = 10.0
+		Soort.HOBBELSLAK:  # de locomotief van het pretparktreintje (Treintje)
+			lengte = 4.4
+			breedte = 1.9
+			massa = 10.0
+			max_snelheid = 13.0
+			turbo_snelheid = 17.0
+			versnelling = 4.5
+			remkracht = 11.0
+			max_achteruit = 3.0
+			stuurkracht = 1.5
+			draai_vanaf = 4.0
+			grip = 9.0
+		Soort.WAGON:
+			lengte = 4.0
+			breedte = 1.9
+			massa = 10.0
 		Soort.RACEAUTO:    # laag, breed en plakt aan het asfalt; in het gras kun je er niks mee
 			lengte = 4.6
 			massa = 0.9

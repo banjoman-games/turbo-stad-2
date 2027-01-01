@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 			_rotor(n, a, dt)
 		elif a.vaart:
 			_zog(n, a)
-		elif a.soort == Auto.Soort.TRACTOR:
+		elif a.soort == Auto.Soort.TRACTOR or a.soort == Auto.Soort.HOBBELSLAK:
 			_pufjes(n, a)
 		# De auto van de speler zet Wereld3D zelf neer (veren, kantelen in de lucht).
 		if a != spel.auto and not is_nan(a.hoogte) and n.position != Vector3(a.pos.x, a.hoogte, a.pos.y):
@@ -193,6 +193,12 @@ func _pufjes(n: Node3D, a: Auto) -> void:
 		z.mesh = wolk
 		z.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		z.position = UITLAAT
+		if a.soort == Auto.Soort.HOBBELSLAK:                 # dikke witte stoomwolken
+			z.position = Vector3(1.05, 2.45, 0.0)
+			z.lifetime = 1.8
+			z.scale_amount_min = 0.9
+			z.scale_amount_max = 2.2
+			mat.albedo_color = Color(0.93, 0.93, 0.95)
 		z.emitting = false
 		n.add_child(z)
 	z.emitting = absf(a.snelheid) > 0.4
@@ -328,6 +334,14 @@ func _bouw(a: Auto) -> Mesh:
 		var buggy := st.commit()
 		buggy.surface_set_material(0, _materiaal)
 		return buggy
+	if a.soort == Auto.Soort.HOBBELSLAK or a.soort == Auto.Soort.WAGON:
+		if a.soort == Auto.Soort.WAGON:
+			_bouw_wagon(st, k)
+		else:
+			_bouw_hobbelslak(st, k)
+		var stoom := st.commit()
+		stoom.surface_set_material(0, _materiaal)
+		return stoom
 	if a.soort == Auto.Soort.RACEAUTO:
 		_bouw_raceauto(st, k)
 		var race := st.commit()
@@ -581,6 +595,80 @@ func _bouw_raceauto(st: SurfaceTool, k: Color) -> void:
 			_geen_wiel(st)
 
 
+const GOUD := Color(0.98, 0.78, 0.25)
+const SLAK := Color(0.55, 0.8, 0.35)
+
+## De locomotief van het pretparktreintje: een groene stoomketel met de kop van een slak, en een slakkenhuis op het dak.
+func _bouw_hobbelslak(st: SurfaceTool, k: Color) -> void:
+	var donker := k.darkened(0.45)
+	_kist(st, 0.28, 0.62, Vector4(-2.1, 2.0, -2.1, 2.0), 0.8, 0.84, donker, donker)                        # onderstel
+	_kist(st, 0.14, 0.5, Vector4(1.95, 2.3, 1.9, 2.0), 0.85, 0.6, ROOD, ROOD)                                # baanschuiver
+	_romp(st, [[-0.5, 1.18, 0.62, 0.62], [1.75, 1.18, 0.62, 0.62]], k, k)                                  # ketel
+	for x: float in [-0.1, 0.75, 1.55]:
+		_romp(st, [[x - 0.06, 1.18, 0.65, 0.65], [x + 0.06, 1.18, 0.65, 0.65]], GOUD, GOUD)
+	_romp(st, [[1.72, 1.15, 0.6, 0.58], [2.02, 1.12, 0.5, 0.48], [2.16, 1.1, 0.28, 0.26]], SLAK, SLAK)       # slakkenkop
+	_kist(st, 0.9, 0.97, Vector4(2.0, 2.2, 2.0, 2.2), 0.2, 0.22, ZWART, ZWART)                               # lachende mond
+	for z: float in [-0.25, 0.25]:
+		_kist(st, 0.95, 1.05, Vector4(2.0, 2.18, 2.0, 2.18), 0.05, 0.05, ZWART, ZWART, z)
+	for z: float in [-0.3, 0.3]:
+		_kist(st, 1.55, 2.0, Vector4(1.82, 1.9, 1.9, 1.98), 0.05, 0.05, SLAK, SLAK, z)                     # ogen op steeltjes
+		_kist(st, 1.96, 2.24, Vector4(1.8, 2.08, 1.8, 2.08), 0.14, 0.14, Color(0.97, 0.97, 0.97), Color(0.97, 0.97, 0.97), z)
+		_kist(st, 2.03, 2.17, Vector4(2.07, 2.11, 2.07, 2.11), 0.07, 0.07, ZWART, ZWART, z)
+		_kist(st, 0.66, 0.84, Vector4(1.98, 2.06, 1.98, 2.06), 0.11, 0.11, LAMP, LAMP, z * 1.9)
+	_kist(st, 1.7, 2.3, Vector4(0.93, 1.17, 0.88, 1.22), 0.12, 0.17, ZWART, ZWART)                           # schoorsteen
+	_kist(st, 2.3, 2.42, Vector4(0.84, 1.26, 0.84, 1.26), 0.21, 0.21, GOUD, ZWART)
+	_kist(st, 1.7, 1.98, Vector4(0.15, 0.45, 0.2, 0.4), 0.15, 0.1, GOUD, GOUD)                              # stoomdom
+	_kist(st, 0.5, 1.3, Vector4(-2.1, -0.5, -2.1, -0.5), 0.88, 0.9, k, k)                                  # cabine
+	_kist(st, 1.3, 1.38, Vector4(-2.12, -0.48, -2.12, -0.48), 0.92, 0.92, GOUD, GOUD)
+	for x: float in [-2.02, -0.58]:
+		for z: float in [-0.82, 0.82]:
+			_kist(st, 1.38, 2.2, Vector4(x - 0.06, x + 0.06, x - 0.06, x + 0.06), 0.06, 0.06, k, k, z)
+	_kist(st, 2.2, 2.32, Vector4(-2.25, -0.3, -2.2, -0.4), 1.0, 0.95, ROOD, ROOD)
+	_romp(st, [[-1.3, 2.75, 0.001, 0.001], [-1.299, 2.75, 0.3, 0.3], [-1.05, 2.75, 0.3, 0.3], [-1.049, 2.75, 0.001, 0.001]], GOUD, GOUD)
+	for r: Array in [[0.56, 0.24, GOUD], [0.38, 0.3, Color(0.75, 0.42, 0.15)], [0.2, 0.36, GOUD]]:        # het huisje: schijven in elkaar, plat op de zijkant
+		_schijf(st, Vector3(-1.25, 2.84, 0.0), r[0], r[1], r[2])
+	for x: float in [-1.45, 1.35]:
+		for zij: float in [-1.0, 1.0]:
+			_wiel(st, Vector3(x, 0.36, zij * 0.84), zij, 0.36)
+
+
+## Een ronde schijf met de as langs z (half zo dik als `half` naar elke kant).
+func _schijf(st: SurfaceTool, m: Vector3, straal: float, half: float, kleur: Color) -> void:
+	var voor: Array[Vector3] = []
+	var achter: Array[Vector3] = []
+	for i in 10:
+		var r := Vector3(cos(i * TAU / 10.0), sin(i * TAU / 10.0), 0.0) * straal
+		voor.append(m + r + Vector3(0, 0, half))
+		achter.append(m + r - Vector3(0, 0, half))
+	for i in 10:
+		var j := (i + 1) % 10
+		_vlak(st, [voor[i], voor[j], achter[j], achter[i]], m, kleur)
+	_vlak(st, voor, m, kleur)
+	_vlak(st, achter, m, kleur)
+
+
+## Een open wagon: de mensen staan erin tot hun middel (de rest van hun benen zie je niet).
+func _bouw_wagon(st: SurfaceTool, k: Color) -> void:
+	var wit := Color(0.96, 0.94, 0.88)
+	_kist(st, 0.24, 0.5, Vector4(-1.9, 1.9, -1.95, 1.95), 0.78, 0.84, ZWART, ZWART)
+	_kist(st, 0.3, 0.42, Vector4(1.9, 2.5, 1.9, 2.5), 0.06, 0.06, Color(0.4, 0.41, 0.46), ZWART)            # dissel
+	_kist(st, 0.5, 1.1, Vector4(-1.95, 1.95, -2.0, 2.0), 0.88, 0.94, k, HOUTBRUIN)
+	_kist(st, 1.1, 1.18, Vector4(-2.0, 2.0, -2.0, 2.0), 0.96, 0.96, GOUD, HOUTBRUIN)
+	for x: float in [-1.72, -0.58, 0.58]:                                                                       # rugleuningen
+		_kist(st, 1.18, 1.58, Vector4(x - 0.04, x + 0.04, x - 0.08, x), 0.82, 0.82, k.darkened(0.15), k)
+	for x: float in [-1.9, 1.9]:
+		for z: float in [-0.86, 0.86]:
+			_kist(st, 1.18, 2.42, Vector4(x - 0.04, x + 0.04, x - 0.04, x + 0.04), 0.04, 0.04, GOUD, GOUD, z)
+	for i in 8:                                                                                                  # gestreept zonnedak
+		var x := -2.1 + i * 0.525
+		_kist(st, 2.42, 2.54, Vector4(x, x + 0.525, x, x + 0.525), 1.02, 0.9, k if i % 2 == 0 else wit, k if i % 2 == 0 else wit)
+	for x: float in [-1.2, 1.2]:
+		for zij: float in [-1.0, 1.0]:
+			_wiel(st, Vector3(x, 0.3, zij * 0.84), zij, 0.3)
+
+
+const ROOD := Color(0.82, 0.14, 0.12)
+const HOUTBRUIN := Color(0.5, 0.34, 0.2)
 const LAMP := Color(1, 0.95, 0.7)
 const ACHTERLICHT := Color(0.75, 0.04, 0.04)
 

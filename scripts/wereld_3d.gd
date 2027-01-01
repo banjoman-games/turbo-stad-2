@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var slakhaltes := Treintje3D.new()
+	slakhaltes.name = "Treintje"
+	add_child(slakhaltes)
+	slakhaltes.start(spel)
 	var optocht := Optocht3D.new()
 	optocht.name = "Optocht"
 	add_child(optocht)
@@ -329,7 +333,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.optocht.op_wagen or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
+	_speler_model.visible = spel.optocht.op_wagen or spel.treintje.mee or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -414,6 +418,12 @@ func _process(dt: float) -> void:
 	elif spel.skien.rit != Skien.Rit.NIETS:
 		normaal = 6.5
 		omhoog = 2.9
+	elif spel.treintje.mee:
+		normaal = 6.8
+		omhoog = 2.3
+	elif spel.treintje.rijdt_zelf():             # de hele trein in beeld
+		normaal = 13.0
+		omhoog = 7.0
 	elif spel.optocht.op_wagen:
 		normaal = 7.5
 		omhoog = 3.6

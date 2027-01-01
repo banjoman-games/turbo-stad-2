@@ -31,6 +31,8 @@ const LIJST := {
 	"bot3": {"naam": "GOUDEN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["De GOUDEN BOT! Prinses Fifi heeft een week gehuild.", "Hij glimt. Je huisdier ziet zichzelf en blaft terug."]},
 	# Van burgemeester Bitterbal (Optocht).
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
+	# Van de machinist van de Hobbelslak (Treintje).
+	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
 	# En uit de piramide (Piramide).
 	"masker": {"naam": "MASKER VAN TOETANJAAP", "wat": "schat uit de piramide", "prijs": 0, "maat": Vector2(0.7, 0.7), "zeg": ["Hij kijkt je aan. Ook als je wegloopt.", "Binnenin staat: Made in Zandbak.", "Soms fluistert hij 's nachts: mijn wc-papier..."]},
 }
@@ -374,6 +376,16 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"hobbelslak":
+			_deel(u, Vector2(0, 0), Vector2(0.9, 0.5), 0.0, 0.25, Color(0.12, 0.45, 0.25))
+			_deel(u, Vector2(0.02, 0), Vector2(0.78, 0.22), 0.25, 0.4, goud.darkened(0.1))
+			_deel(u, Vector2(-0.06, 0), Vector2(0.44, 0.2), 0.4, 0.84, goud)
+			_deel(u, Vector2(-0.06, 0), Vector2(0.28, 0.26), 0.48, 0.76, Color(0.75, 0.42, 0.15))
+			_deel(u, Vector2(-0.06, 0), Vector2(0.12, 0.3), 0.56, 0.68, goud)
+			_deel(u, Vector2(0.34, 0), Vector2(0.14, 0.2), 0.4, 0.66, goud.darkened(0.1))
+			for y: float in [-0.06, 0.06]:
+				_deel(u, Vector2(0.37, y), Vector2(0.03, 0.03), 0.66, 0.82, goud)
+				_deel(u, Vector2(0.37, y), Vector2(0.07, 0.07), 0.82, 0.89, Color(0.97, 0.97, 0.97))
 		"bot1", "bot2", "bot3":
 			var metaal: Color = {"bot1": Color(0.8, 0.5, 0.26), "bot2": Color(0.82, 0.85, 0.9), "bot3": goud}[id]
 			var h: float = {"bot1": 0.0, "bot2": 0.12, "bot3": 0.26}[id]

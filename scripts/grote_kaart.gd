@@ -120,6 +120,10 @@ func _draw() -> void:
 	Minikaart.teken_letter(self, Vector2(200, 180), "F", FRED)
 	_tekst(Vector2(224, 186), "Fred (vuilnisdienst)", 17)
 	Minikaart.teken_letter(self, hoek + spel.vuilnisdienst.baas.plek[0] * schaal, "F", FRED)
+	Minikaart.teken_letter(self, Vector2(350, 420), "S", Treintje.LETTER)
+	_tekst(Vector2(374, 426), "Hobbelslak (treintje)", 17)
+	for st in spel.treintje.stations:
+		Minikaart.teken_letter(self, hoek + st.perron * schaal + Vector2(0, 15), "S", Treintje.LETTER)
 	Minikaart.teken_letter(self, Vector2(200, 420), "O", Dierentuin.LETTER)
 	_tekst(Vector2(224, 426), "Dierentuin", 17)
 	Minikaart.teken_letter(self, hoek + Dierentuin.MIDDEN * schaal, "O", Dierentuin.LETTER)

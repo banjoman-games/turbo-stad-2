@@ -313,6 +313,7 @@ func scores() -> Array:
 		["Vissen", spel.kamperen.gevangen.size(), "soort gevangen", "soorten gevangen", "de camping (Δ op de kaart)"],
 		["Skiën", spel.skien.races, "keer gewonnen van Oma", "keer gewonnen van Oma", "De Blauwe Bil (S in Brrrland)"],
 		["De grote optocht", spel.optocht.record, "blij mens (record)", "blije mensen (record)", "burgemeester Bitterbal op het Knalplein (★)"],
+		["De Hobbelslak", spel.treintje.record, "passagier heel afgeleverd", "passagiers heel afgeleverd", "het treintje (S op de kaart)"],
 		["Oud en nieuw", spel.oudjaar.shows, "show met alle lonten", "shows met alle lonten", "Karel Knal (★ op de kaart)"],
 		["Oliebollen eten", spel.oudjaar.zeges, "wedstrijd gewonnen", "wedstrijden gewonnen", "Ollie op het Knalplein (★)"],
 		["Kamelenrace", spel.kamelen.races, "race gewonnen", "races gewonnen", "Kamelen-Kamiel (K in Zandbak)"],

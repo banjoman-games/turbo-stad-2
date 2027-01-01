@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski", "optocht"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski", "optocht", "tjoek"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -116,7 +116,7 @@ func _process(dt: float) -> void:
 		toon *= 1.15
 	toon *= lerpf(1.1, 0.7, clampf((a.massa - 0.8) / 3.0, 0.0, 1.0))     # een bus bromt lager
 	_toon = lerpf(_toon, toon, minf(1.0, dt * 9.0))
-	_zet("motor", (0.2 + 0.14 * clampf(v / 25.0, 0.0, 1.0) + (0.08 if a.turbo_actief else 0.0)) if rijdt and a.soort != Auto.Soort.FIETS else 0.0, dt, _toon)
+	_zet("motor", (0.2 + 0.14 * clampf(v / 25.0, 0.0, 1.0) + (0.08 if a.turbo_actief else 0.0)) if rijdt and a.soort != Auto.Soort.FIETS and a.soort != Auto.Soort.HOBBELSLAK else 0.0, dt, _toon)
 
 	var glijdt := absf(a.zijslip) - 2.2
 	_zet("gier", clampf(glijdt * 0.12, 0.0, 0.35) * (1.0 - spel.klimaat.sneeuw_dek) if rijdt and a.op_weg and not a.in_lucht else 0.0, dt, 0.9 + minf(v, 40.0) * 0.006)
@@ -170,6 +170,9 @@ func _process(dt: float) -> void:
 	var abt := ab.wagen(1).origin
 	var abh := (0.8 if ab.mee else _hard(Vector2(abt.x, abt.z))) if speel and ab.rijdt else 0.0
 	var omhoog := ab.s > 24.0 and ab.s < Achtbaan.top_s
+	var tr := spel.treintje                       # tjoeke-tjoeke: sneller als hij harder rijdt
+	var tv := absf(tr.loc.snelheid)
+	_zet("tjoek", _hard(tr.loc.pos) * 0.4 * clampf(tv / 3.0, 0.0, 1.0) if speel else 0.0, dt, 0.6 + tv * 0.045)
 	var stoet := spel.optocht                     # de vals spelende fanfare; stokt er iets, dan zakt hij in
 	_zet("optocht", _hard(stoet.op(stoet.waar("fanfare"))) * (0.45 if stoet.pech != "fanfare" else 0.0) if speel and stoet.te_zien() else 0.0, dt, 0.92 if stoet.pech != "" else 1.0)
 	_zet("ratel", abh * 0.35 if omhoog else 0.0, dt)

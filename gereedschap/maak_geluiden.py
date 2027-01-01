@@ -643,9 +643,26 @@ def optocht():
     bewaar("optocht", np.tanh(l.x * 0.7), 0.7, 1)
 
 
+def treintje():
+    """De Hobbelslak: een lus van vier keer tsjoek, en een stoomfluit met drie tonen."""
+    n = int(0.8 * SR)
+    x = np.zeros(n)
+    for i, hard in enumerate((1.0, 0.55, 0.75, 0.55)):
+        puf = ruis(0.16, 250, 2600) * np.sin(np.pi * np.clip(tijd(0.16) / 0.16, 0, 1)) ** 0.6 * uitsterven(0.16, 9)
+        a = i * n // 4
+        x[a:a + len(puf)] += puf[:n - a] * hard
+    bewaar("tjoek", x, 0.5)
+    d = 1.3
+    t = tijd(d)
+    vorm = np.clip(t / 0.06, 0, 1) * np.clip((d - t) / 0.25, 0, 1)
+    wiebel = 1 + 0.006 * np.sin(2 * np.pi * 6 * t) - 0.05 * np.exp(-t / 0.05)
+    x = sum(np.sin(2 * np.pi * f * np.cumsum(wiebel) / SR) for f in (466, 554, 698)) + 0.5 * ruis(d, 900, 5000)[:len(t)]
+    bewaar("stoomfluit", x * vorm, 0.6)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht, treintje]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:
