@@ -48,7 +48,7 @@ const ROL := [
 ## De echte credits: [wat, wie]. Een derde waarde = grotere letters voor de naam.
 const CREDITS := [
 	["", "TURBO STAD 2", 60],
-	["Created by", "Benjamin", 52],
+	["Created by", "Claude", 52],
 	["Original idea", "Benjamin"],
 	["Programming", "Claude"],
 	["Game design", "Claude"],
