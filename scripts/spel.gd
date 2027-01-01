@@ -52,6 +52,7 @@ var voetgangers: Voetgangers
 var dieren: Dieren
 var huisdier: Huisdier
 var skien: Skien                   ## de skipiste in Brrrland
+var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
 var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
 var piramide: Piramide             ## de zalen in de grote piramide
@@ -190,6 +191,7 @@ func _init() -> void:
 	slee = Slee.new(self)
 	kamelen = Kamelen.new(self)
 	oudjaar = Oudjaar.new(self)
+	optocht = Optocht.new(self)
 	piramide = Piramide.new(self)
 
 
@@ -335,7 +337,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast():
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen:
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -353,6 +355,7 @@ func _physics_process(dt: float) -> void:
 	slee.tik(dt)
 	kamelen.tik(dt)
 	oudjaar.tik(dt)
+	optocht.tik(dt)
 	boeren.tik(dt)
 	hulp.tik(dt)
 	knal.tik(dt)
@@ -703,6 +706,8 @@ func bewaar() -> Dictionary:
 		voeten = Slee.veilig()
 	if kamelen.rit != Kamelen.Rit.NIETS:  # of bij Kamelen-Kamiel
 		voeten = kamelen.veilig()
+	if optocht.op_wagen:           # of op het Knalplein
+		voeten = optocht.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
 		var k := Achtbaan.plek(Achtbaan.IN)
 		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
@@ -738,6 +743,7 @@ func bewaar() -> Dictionary:
 		"slee": slee.bewaar(),
 		"kamelen": kamelen.bewaar(),
 		"oudjaar": oudjaar.bewaar(),
+		"optocht": optocht.bewaar(),
 		"piramide": piramide.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
@@ -835,6 +841,7 @@ func begin(d: Dictionary) -> void:
 	slee.begin(d.get("slee", {}))
 	kamelen.begin(d.get("kamelen", {}))
 	oudjaar.begin(d.get("oudjaar", {}))
+	optocht.begin(d.get("optocht", {}))
 	piramide.begin(d.get("piramide", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
@@ -1002,7 +1009,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1134,7 +1141,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS or optocht.op_wagen
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)

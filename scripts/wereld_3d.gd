@@ -147,6 +147,10 @@ func start(s: Spel) -> void:
 	dierentuin.name = "Dierentuin"
 	add_child(dierentuin)
 	dierentuin.start(spel)
+	var optocht := Optocht3D.new()
+	optocht.name = "Optocht"
+	add_child(optocht)
+	optocht.start(spel)
 	var oudjaar := Oudjaar3D.new()
 	oudjaar.name = "Oudjaar"
 	add_child(oudjaar)
@@ -319,13 +323,13 @@ func _process(dt: float) -> void:
 		_flitst = spel.oudjaar.flits > 0.0
 		_env.ambient_light_color = _schijn.lerp(spel.oudjaar.flits_kleur, spel.oudjaar.flits * 0.7)
 		_env.ambient_light_energy = _schijn_sterk + 0.55 * spel.oudjaar.flits * spel.klimaat.nacht()
-	_opkijken = move_toward(_opkijken, 1.0 if spel.te_voet and spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein(32.0) else 0.0, dt * 0.6)
+	_opkijken = move_toward(_opkijken, 1.0 if spel.te_voet and (spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein(32.0) or spel.optocht.fase == Optocht.Fase.FEEST) else 0.0, dt * 0.6)
 	var a := spel.auto
 	var volg_pos := spel.speler_pos()
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
+	_speler_model.visible = spel.optocht.op_wagen or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and (spel.te_voet or a.open))
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -410,6 +414,9 @@ func _process(dt: float) -> void:
 	elif spel.skien.rit != Skien.Rit.NIETS:
 		normaal = 6.5
 		omhoog = 2.9
+	elif spel.optocht.op_wagen:
+		normaal = 7.5
+		omhoog = 3.6
 	elif spel.kamelen.rit != Kamelen.Rit.NIETS:
 		normaal = 7.5
 		omhoog = 2.6

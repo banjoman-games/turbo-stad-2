@@ -114,6 +114,9 @@ func start(s: Spel) -> void:
 	lichten.start(spel)
 	_mensen = Voetgangers2D.new()
 	_mensen.name = "Voetgangers"
+	var optocht := Optocht2D.new()
+	optocht.spel = spel
+	add_child(optocht)
 	add_child(_mensen)
 	_mensen.start(spel)
 	_dieren.name = "Dieren"
@@ -226,7 +229,7 @@ func _process(dt: float) -> void:
 	if a != _schaduw_van:
 		_schaduw_van = a
 		_schaduw_node.queue_redraw()
-	_speler_node.visible = spel.te_voet and not spel.reist() and spel.sneeuwballen.fase != Sneeuwballen.Fase.POP or spel.skien.racet() and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0
+	_speler_node.visible = spel.optocht.op_wagen or spel.te_voet and not spel.reist() and spel.sneeuwballen.fase != Sneeuwballen.Fase.POP or spel.skien.racet() and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0
 	if spel.te_voet:
 		_speler_node.position = spel.speler.pos * PX
 		_speler_node.rotation = spel.speler.hoek
@@ -238,7 +241,7 @@ func _process(dt: float) -> void:
 	_camera.position = (spel.speler.pos if spel.te_voet else a.pos + a.vooruit() * a.snelheid * 0.5) * PX
 	if spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein():
 		_camera.position.y += 17.0 * PX            # het vuurwerk knalt achter de klok
-	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.4 if spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein() else 1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 1.5 if spel.skien.racet() or spel.slee.rit > 0 or spel.kamelen.rit > 0 else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * (1.4 if spel.oudjaar.fase == Oudjaar.Fase.SHOW and spel.oudjaar.op_plein() else 1.9 if spel.attracties.rit == Attracties.Rit.BOTS else 1.4 if spel.attracties.rit == Attracties.Rit.RAD else 1.3 if spel.attracties.rit == Attracties.Rit.SHOW else 1.5 if spel.skien.racet() or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.optocht.op_wagen else 0.85 if spel.reist() else 1.1 if spel.te_voet and _speler_node.z_index == 1 else 2.4 if spel.te_voet else 0.85 if a.vliegt and a.in_lucht else 1.2), minf(1.0, dt * 4.0))
 	_camera.offset = trilling.duw() * 12.0 / _camera.zoom.x             # 12 pixels op het scherm
 	_grond.zet_weer(spel.klimaat.nat, spel.klimaat.sneeuw_dek)
 	_neerslag.werk_bij(_camera.get_screen_center_position() * _camera.zoom.x)

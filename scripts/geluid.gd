@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski", "optocht"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -170,6 +170,8 @@ func _process(dt: float) -> void:
 	var abt := ab.wagen(1).origin
 	var abh := (0.8 if ab.mee else _hard(Vector2(abt.x, abt.z))) if speel and ab.rijdt else 0.0
 	var omhoog := ab.s > 24.0 and ab.s < Achtbaan.top_s
+	var stoet := spel.optocht                     # de vals spelende fanfare; stokt er iets, dan zakt hij in
+	_zet("optocht", _hard(stoet.op(stoet.waar("fanfare"))) * (0.45 if stoet.pech != "fanfare" else 0.0) if speel and stoet.te_zien() else 0.0, dt, 0.92 if stoet.pech != "" else 1.0)
 	_zet("ratel", abh * 0.35 if omhoog else 0.0, dt)
 	_zet("baan", 0.0 if omhoog else abh * clampf(ab.v / 38.0, 0.0, 1.0) * 0.8, dt, 0.7 + ab.v * 0.016)
 

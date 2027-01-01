@@ -190,6 +190,11 @@ func _process(dt: float) -> void:
 			var t := Time.get_ticks_msec() * 0.02
 			for i in 2:
 				_armen[i].rotation.z = 2.9 + sin(t + i * 2.0) * 0.12
+	elif pop.juicht:                               # zwaaien op een wagen van de Optocht
+		var t := Time.get_ticks_msec() * 0.008
+		for i in 2:
+			_armen[i].rotation.z = 2.7 + sin(t + i * 2.0) * 0.35
+			_ellebogen[i].rotation.z = 0.2
 	if pop.duikt:
 		_duik()
 	if pop.slaapt:

@@ -5,6 +5,7 @@ extends Node2D
 const PX := Wereld2D.PX
 
 var spel: Spel
+static var _rond: ImageTexture
 var bereik := 100.0           ## meters rond het midden van het beeld
 var focus := Vector2.ZERO
 
@@ -21,7 +22,7 @@ func _draw() -> void:
 	if spel == null:
 		return
 	var font := ThemeDB.fallback_font
-	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.voetgangers.mensen
+	var lijst := spel.gevangenis.bewakers.mensen + spel.hulp.ploeg.mensen + spel.optocht.lopers() + spel.voetgangers.mensen
 	for v in lijst:
 		if v.pos.distance_squared_to(focus) < bereik * bereik:
 			var ligt := v.staat == Voetganger.Staat.LIGT
@@ -57,6 +58,19 @@ func _draw() -> void:
 			draw_string(font, p, v.roep, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 
 
+## Een rondje als plaatje: dezelfde textuur voor iedereen, dus de videokaart tekent ze allemaal in een keer
+## (elke `draw_circle` is een losse tekenopdracht).
+static func rondje(op: CanvasItem, p: Vector2, r: float, kleur: Color) -> void:
+	if _rond == null:
+		var im := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32:
+			for x in 32:
+				im.set_pixel(x, y, Color(1, 1, 1, clampf(15.5 - Vector2(x - 15.5, y - 15.5).length(), 0.0, 1.0)))
+		_rond = ImageTexture.create_from_image(im)
+	r *= 16.0 / 15.0
+	op.draw_texture_rect(_rond, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, kleur)
+
+
 ## Een poppetje met de neus naar rechts (+x): schoenen, schouders, handen, hoofd. Ook voor de speler.
 static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt := false, plat := Vector2.ONE) -> void:
 	if s.zwemt:                                  # alleen hoofd, schouders en armen steken boven water uit
@@ -73,7 +87,7 @@ static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt 
 		return
 	var zwaai := sin(s.stap * Poppetje3D.PAS) * minf(absf(s.snelheid) / 3.0, 1.0)
 	op.draw_set_transform(plek + Vector2(1.5, 1.5), hoek)
-	op.draw_circle(Vector2.ZERO, 4.5, Color(0, 0, 0, 0.25))
+	rondje(op, Vector2.ZERO, 4.5, Color(0, 0, 0, 0.25))
 	op.draw_set_transform(plek, hoek)
 	if ligt:
 		op.draw_set_transform(plek, hoek, plat)
@@ -81,29 +95,29 @@ static func teken(op: CanvasItem, s: Poppetje, plek: Vector2, hoek: float, ligt 
 			op.draw_line(Vector2(1, y), Vector2(9, y * 1.3), s.broek, 2.2)
 			op.draw_line(Vector2(-4, y * 2.0), Vector2(0, y * 3.6), s.huid, 1.6)
 		op.draw_rect(Rect2(-5, -2.6, 7, 5.2), s.shirt)
-		op.draw_circle(Vector2(-7, 0), 2.0, s.huid)
-		op.draw_circle(Vector2(-7.8, 0), 1.6, s.haar)
+		rondje(op, Vector2(-7, 0), 2.0, s.huid)
+		rondje(op, Vector2(-7.8, 0), 1.6, s.haar)
 	else:
 		for kant: float in [-1.0, 1.0]:
-			op.draw_circle(Vector2(zwaai * kant * 4.0, kant * 1.4), 1.5, Color(0.12, 0.12, 0.14))
-			op.draw_circle(Vector2(-3.2, kant * 1.0) if s.geboeid else Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
+			rondje(op, Vector2(zwaai * kant * 4.0, kant * 1.4), 1.5, Color(0.12, 0.12, 0.14))
+			rondje(op, Vector2(-3.2, kant * 1.0) if s.geboeid else Vector2(-zwaai * kant * 3.0 + 0.8, kant * 3.6), 1.1, s.huid)
 		if s.geboeid:
 			op.draw_rect(Rect2(-4.0, -1.6, 0.9, 3.2), Color(0.8, 0.83, 0.9))
 		op.draw_set_transform(plek, hoek, Vector2(0.55, 1.0))
-		op.draw_circle(Vector2.ZERO, 3.8, s.shirt)
+		rondje(op, Vector2.ZERO, 3.8, s.shirt)
 		op.draw_set_transform(plek, hoek)
-		op.draw_circle(Vector2(0.5, 0), 2.0, s.huid)
+		rondje(op, Vector2(0.5, 0), 2.0, s.huid)
 		match s.kapsel:
 			0:
-				op.draw_circle(Vector2(-0.2, 0), 1.9, s.haar)
+				rondje(op, Vector2(-0.2, 0), 1.9, s.haar)
 			1:
-				op.draw_circle(Vector2(-0.4, 0), 2.1, s.haar)
+				rondje(op, Vector2(-0.4, 0), 2.1, s.haar)
 				op.draw_rect(Rect2(-3.2, -1.7, 2.6, 3.4), s.haar)
 			2:
 				op.draw_rect(Rect2(-2.2, -0.5, 4.2, 1.0), s.haar)
 			3:
-				op.draw_circle(Vector2(-0.3, 0), 2.7, s.haar)
+				rondje(op, Vector2(-0.3, 0), 2.7, s.haar)
 			4:
 				op.draw_rect(Rect2(0.6, -1.6, 2.6, 3.2), s.shirt.darkened(0.35))
-				op.draw_circle(Vector2(-0.1, 0), 2.0, s.shirt.darkened(0.2))
+				rondje(op, Vector2(-0.1, 0), 2.0, s.shirt.darkened(0.2))
 	op.draw_set_transform(Vector2.ZERO)

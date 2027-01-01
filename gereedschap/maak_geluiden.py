@@ -615,9 +615,37 @@ def oudjaar():
     bewaar("hap", ruis(0.3, 500, 4500)[:len(t)] * (np.exp(-((t - 0.05) / 0.018) ** 2) + 0.7 * np.exp(-((t - 0.17) / 0.03) ** 2)) + 0.4 * np.sin(2 * np.pi * 130 * t) * uitsterven(0.3, 20)[:len(t)], 0.7)
 
 
+def optocht():
+    """Fanfare De Valse Noot: een zelfbedachte mars van 16 maten. De tuba is te laat en de trompet net iets te laag."""
+    maten = 16
+    l = Lied(112, maten * 2)
+    akk = {"F": (41, [57, 60, 65]), "B": (46, [58, 62, 65]), "C": (36, [58, 60, 64]), "d": (38, [57, 62, 65])}
+    schema = "FFCCCCFF" "BBFFCCFF"
+    zin = [[(0, 72, .5), (.5, 72, .25), (.75, 72, .25), (1, 77, 1)], [(0, 76, .5), (.5, 77, .5), (1, 81, 1)], [(0, 79, .75), (.75, 77, .25), (1, 76, 1)], [(0, 74, .5), (.5, 76, .5), (1, 72, 1)],
+           [(0, 76, .5), (.5, 76, .25), (.75, 76, .25), (1, 79, 1)], [(0, 77, .5), (.5, 79, .5), (1, 82, 1)], [(0, 81, .5), (.5, 79, .5), (1, 77, .5), (1.5, 76, .5)], [(0, 77, 1.5)],
+           [(0, 82, .75), (.75, 81, .25), (1, 82, .5), (1.5, 86, .5)], [(0, 84, .5), (.5, 82, .5), (1, 79, 1)], [(0, 81, .75), (.75, 79, .25), (1, 81, .5), (1.5, 84, .5)], [(0, 81, 1), (1, 77, 1)],
+           [(0, 79, .5), (.5, 76, .5), (1, 72, .5), (1.5, 76, .5)], [(0, 79, .5), (.5, 82, .5), (1, 81, .5), (1.5, 79, .5)], [(0, 77, .5), (.5, 72, .25), (.75, 72, .25), (1, 77, .5), (1.5, 81, .5)], [(0, 77, 1)]]
+    for m in range(maten):
+        bas, noten = akk[schema[m]]
+        for k in (0, 1):
+            l.noot(m * 2 + k + 0.03, bas + (0 if k == 0 else 7), 0.45, "koper", 0.5)
+            l.plaats(m * 2 + k, KICK, 0.6)
+            for n in noten:
+                l.noot(m * 2 + k + 0.5, n, 0.2, "koper", 0.13)
+            for q in (0, .5, .75):
+                l.plaats(m * 2 + k + q, SNARE, 0.2 if q else 0.32)
+        l.plaats(m * 2, HAT, 0.6)
+        for tel, n, d in zin[m]:
+            l.noot(m * 2 + tel, n, d * 0.85, "koper", 0.34)
+            l.noot(m * 2 + tel + 0.02, n - 0.16, d * 0.8, "koper", 0.2)
+            l.noot(m * 2 + tel, n + 12, d * 0.6, "fluit", 0.1)
+    l.noot(maten * 2 - 1, 53.4, 0.3, "koper", 0.5)          # PRRT, net na het slot
+    bewaar("optocht", np.tanh(l.x * 0.7), 0.7, 1)
+
+
 if __name__ == "__main__":
     os.makedirs(UIT, exist_ok=True)
-    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar]
+    delen = [effecten, trein, heli, straal, dieren, roldeur, radio_platzak, turbo_fm, kneus_klassiek, boer_bas, vulkaan, knal, peper, kermis, dierentuin, circuit, zwembad, achtbaan, spookhuis, hondenshow, camping, wintersport, oudjaar, optocht]
     if len(sys.argv) > 1:
         delen = [d for d in delen if d.__name__ in sys.argv[1:]]
     for d in delen:

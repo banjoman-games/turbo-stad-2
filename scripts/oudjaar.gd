@@ -5,7 +5,7 @@ extends RefCounted
 ## Ook elke vuurpijl uit je rugzak loopt hierlangs: `pijlen` = onderweg omhoog, `sterren` = aan het knallen.
 
 enum Fase {NIETS, AFTELLEN, SHOW}
-enum Soort {BOL, RING, WILG, HART, LACH, JAAR}
+enum Soort {BOL, RING, WILG, HART, LACH, JAAR, HONDERD}      ## HONDERD = voor de Optocht
 
 const AFTEL := 62.0                    ## seconden voor middernacht (1 minuut in het spel = 1 seconde)
 const SHOW := 70.0
@@ -13,7 +13,7 @@ const FINALE := 58.0
 const LOS := [44.0, 27.0, 13.0]        ## op deze momenten schiet er een lont los (s voor middernacht)
 const PER_LONT := 100
 const ALLES := 1500                    ## alle acht lonten: zoveel erbij
-const DUUR := [2.6, 2.6, 4.0, 3.2, 3.2, 5.0]      ## zo lang zie je de sterren (s), per soort
+const DUUR := [2.6, 2.6, 4.0, 3.2, 3.2, 5.0, 5.0]      ## zo lang zie je de sterren (s), per soort
 const MAX_STERREN := 26
 const KLEUREN := [Color(1.0, 0.25, 0.2), Color(0.3, 0.6, 1.0), Color(0.35, 1.0, 0.4), Color(1.0, 0.75, 0.2), Color(0.95, 0.35, 1.0), Color(0.3, 1.0, 0.95), Color(1.0, 1.0, 0.9)]
 const VER_WEG := 110.0

@@ -115,8 +115,8 @@ static func punten(soort: int) -> PackedVector3Array:
 			for k: float in [-0.35, 0.35]:
 				for i in 4:
 					uit.append(Vector3(k + (i % 2) * 0.09, 0.3 + (i / 2) * 0.12, 0))
-		Oudjaar.Soort.JAAR:
-			var t := str(Oudjaar.jaar())
+		Oudjaar.Soort.JAAR, Oudjaar.Soort.HONDERD:
+			var t := str(Oudjaar.jaar()) if soort == Oudjaar.Soort.JAAR else "100"
 			for n in t.length():
 				var r: Array = CIJFERS[t[n]]
 				for y in 9:                                # halve stapjes: dan staan de punten dichter op elkaar
@@ -132,7 +132,7 @@ func _vorm(soort: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var alle := punten(soort)
-	var spoor := 2 if soort == Oudjaar.Soort.JAAR else SPOOR
+	var spoor := 2 if soort >= Oudjaar.Soort.JAAR else SPOOR
 	for i in alle.size():
 		var gok := fposmod(sin(i * 12.9898) * 43758.5, 1.0)
 		for k in spoor:
@@ -252,7 +252,7 @@ func _process(_dt: float) -> void:
 	if spel == null:
 		return
 	var o := spel.oudjaar
-	var aantal := [0, 0, 0, 0, 0, 0]
+	var aantal := [0, 0, 0, 0, 0, 0, 0]
 	for s in o.sterren:
 		var mm := _lucht[s.soort].multimesh
 		var n: int = aantal[s.soort]

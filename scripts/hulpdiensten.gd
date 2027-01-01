@@ -426,7 +426,7 @@ func _tik_brandjes(dt: float) -> void:
 		if v.kracht <= 0.0:
 			vuren.erase(v)
 			_spel.verdien(BRANDJE, "Zelf geblust!")
-	if dienst.bezig():
+	if dienst.bezig() or _spel.optocht.bezig():
 		_vuur_tijd = maxf(_vuur_tijd, 30.0)            # nu even geen brandjes erbij
 	_vuur_tijd -= dt
 	if _vuur_tijd > 0.0:

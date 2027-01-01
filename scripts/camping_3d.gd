@@ -244,7 +244,14 @@ func _losse_delen() -> void:
 		n.visible = false
 		add_child(n)
 		_vangst[naam] = n
-	_monster = Node3D.new()
+	_monster = maak_monster()
+	_monster.visible = false
+	add_child(_monster)
+
+
+## Het Monster van Vlog Ness met zijn selfiestick (neus naar +z). Rijdt ook mee in de Optocht.
+static func maak_monster() -> Node3D:
+	var m := Node3D.new()
 	var groen := Color(0.25, 0.6, 0.42)
 	var l := []
 	for i in 7:                                    # een lange nek, een vriendelijke kop en twee bulten
@@ -258,7 +265,7 @@ func _losse_delen() -> void:
 	l.append_array([[Vector3(0.3, 6.84, 0.1), Vector3(1.4, 0.45, 1.5), Color(0.85, 0.15, 0.2)], [Vector3(0.3, 6.68, -0.95), Vector3(1.0, 0.1, 0.8), Color(0.85, 0.15, 0.2)],
 		[Vector3(-1.0, 3.5, 0.6), Vector3(1.5, 0.45, 0.6), groen, Vector3(0, 0, -0.5)], [Vector3(-2.0, 4.75, 1.45), Vector3(0.12, 2.6, 0.12), Color(0.15, 0.15, 0.17), Vector3(0.6, 0, 0.25)],
 		[Vector3(-2.3, 6.3, 2.2), Vector3(2.5, 1.6, 0.14), Color(0.08, 0.08, 0.1)]])
-	_monster.add_child(_mesh(l))
+	m.add_child(_deel(l, Kermis3D.verf()))
 	l = []
 	l.append_array([[Vector3(-2.3, 6.3, 2.11), Vector3(2.3, 1.4, 0.06), Color(0.45, 0.75, 0.95)],
 		[Vector3(-2.3, 5.85, 2.07), Vector3(2.3, 0.5, 0.05), Color(0.2, 0.4, 0.75)],
@@ -266,9 +273,19 @@ func _losse_delen() -> void:
 		[Vector3(-1.98, 6.42, 2.01), Vector3(0.13, 0.15, 0.05), Color.WHITE], [Vector3(-1.72, 6.42, 2.01), Vector3(0.13, 0.15, 0.05), Color.WHITE],
 		[Vector3(-2.85, 5.95, 2.03), Vector3(0.24, 0.32, 0.05), Color(0.98, 0.78, 0.15)], [Vector3(-2.85, 6.2, 2.03), Vector3(0.2, 0.2, 0.05), Color(0.95, 0.78, 0.65)],
 		[Vector3(-3.25, 6.85, 2.03), Vector3(0.16, 0.16, 0.05), Color(1.0, 0.1, 0.1)]])
-	_monster.add_child(_mesh(l, fel))              # het scherm geeft zelf licht
-	_monster.visible = false
-	add_child(_monster)
+	var fel := StandardMaterial3D.new()            # het scherm geeft zelf licht
+	fel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fel.vertex_color_use_as_albedo = true
+	fel.vertex_color_is_srgb = true
+	m.add_child(_deel(l, fel))
+	return m
+
+
+static func _deel(d: Array, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Kermis3D.blokken(d)
+	mi.material_override = mat
+	return mi
 
 
 func _label(tekst: String, plek: Vector3, groot: float, kleur: Color) -> Label3D:
