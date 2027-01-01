@@ -171,6 +171,10 @@ func start(s: Spel) -> void:
 	ontsnapt.name = "Ontsnapping"
 	add_child(ontsnapt)
 	ontsnapt.start(spel)
+	var boomhut := Boomhut3D.new()
+	boomhut.name = "Boomhut"
+	add_child(boomhut)
+	boomhut.start(spel)
 	var roof := Treinroof3D.new()
 	roof.name = "Treinroof"
 	add_child(roof)
@@ -358,6 +362,10 @@ func _process(dt: float) -> void:
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
 	_speler_model.visible = spel.treinroof.op_dak() and (spel.treinroof.veilig_tijd <= 0.0 or Time.get_ticks_msec() % 200 < 130) or spel.optocht.op_wagen or spel.treintje.mee or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and not spel.hondenles.bezig() and (spel.te_voet or a.open))
+	if spel.boomhut.glijdt():
+		_speler_model.visible = true
+	elif spel.boomhut.doet == Boomhut.Doet.KIJK:      # je kijkt door zijn ogen
+		_speler_model.visible = false
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -429,6 +437,12 @@ func _process(dt: float) -> void:
 		_camera.look_at(_camera.position + naar.rotated(op, -spel.kijk), op)
 		return
 
+	if spel.boomhut.doet == Boomhut.Doet.KIJK:       # door de verrekijker
+		_camera.position = Vector3(volg_pos.x, volg_hoogte + 1.65, volg_pos.y) + Vector3(cos(spel.speler.hoek), 0, sin(spel.speler.hoek)) * 0.5
+		_camera.look_at(_camera.position + Vector3(cos(spel.speler.hoek), spel.boomhut.kantel, sin(spel.speler.hoek)))
+		_camera.fov = lerpf(_camera.fov, 24.0, minf(1.0, dt * 4.0))
+		return
+
 	# Staat er een gebouw tussen de auto en de camera? Dan komt de camera dichterbij.
 	# Te voet hangt de camera dichterbij en lager.
 	var groot := a.lengte - 4.4                 # achter een bus hangt de camera verder weg
@@ -451,6 +465,9 @@ func _process(dt: float) -> void:
 	elif spel.ontsnapping.in_heli():             # hoger: dan zie je je lichtvlek
 		normaal = 4.5
 		omhoog = 12.5
+	elif spel.boomhut.glijdt():
+		normaal = 5.5
+		omhoog = 2.8
 	elif spel.treinroof.op_dak():
 		normaal = 5.4
 		omhoog = 3.7

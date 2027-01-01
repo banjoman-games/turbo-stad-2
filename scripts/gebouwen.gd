@@ -291,7 +291,7 @@ static func duw_blok(a: Laag, b: Laag) -> Vector2:
 ## Het hek op plek p waar iemand die op hoogte h staat tegenop kan klimmen, of null.
 func klimbaar(p: Vector2, h: float) -> Laag:
 	for l: Laag in _rooster.get(Vector2i(floori(p.x / CEL), floori(p.y / CEL)), []):
-		if l.klim and l.top > h + 0.5 and l.bodem < h + 0.5 and _binnen(l, p, 0.15):
+		if l.klim and not l.weg and l.top > h + 0.5 and l.bodem < h + 0.5 and _binnen(l, p, 0.15):
 			return l
 	return null
 

@@ -142,6 +142,9 @@ func start(s: Spel) -> void:
 	roof.spel = spel
 	roof.z_index = 1
 	add_child(roof)
+	var boomhut := Boomhut2D.new()
+	boomhut.spel = spel
+	add_child(boomhut)
 	_dieren.name = "Dieren"
 	add_child(_dieren)
 	_dieren.start(spel)

@@ -453,3 +453,9 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Getest met een script: 39 controles van begin tot eind (alle vier de stukken lopend bereikt vanaf het eiland zelf; varen of vliegen ernaartoe is niet getest). Van 60 willekeurige kruisen is naar 20 gelopen, alle 20 bereikbaar. Tempel opnieuw 55. Nog niet door een mens gespeeld: of de raadsels te moeilijk zijn, moet blijken.
     - FPS gewoon rondje (Laag/Middel/Hoog, 2D): 72/58/37, 73 (stap 106: 73/60/37, 74). Geheugen 301-320 MB.
 108. (vervallen) Het spookschip van Zwartneus is gebouwd en weer weggehaald: het paste niet bij het spel. Terug te vinden in commit `ce1e10c`.
+109. (klaar) Je eigen boomhut in Verstopwoud, die je zelf bouwt.
+    - Opa Spijker staat bij een grote boom (♣ op de kaart). Vier delen: vloer met touwladder, hut met dak, glijbaan, uitkijkpost. Per deel zoek je 4 of 5 planken in het bos (stippen op het kaartje) en timmer je ze vast: E als de balk groen is, mis = au, je duim.
+    - Daarna: klimmen, slapen in de hangmat (tot de avond of de ochtend), glijden tot PLOF in de bladeren, en door de verrekijker kijken. Lampjes en een vlag als alles af is. Je huisdier komt mee naar boven. Omlaag langs de ladder gaat vanzelf rustig, zonder pijn.
+    - Werkt in 3D en 2D, wordt bewaard (ook halverwege), regel op het scorebord.
+    - Getest met een script: 79 controles van de eerste plank tot de glijbaan, 5 met huisdier en missie; schatkaart 39, tempel 55. De rest van de wereld is gelijk gebleven. De meeste planken zijn niet lopend opgehaald (een wel). Nog niet door een mens gespeeld.
+    - FPS bij de boomhut (Laag/Middel/Hoog, 2D): 78/67/37, 94. Gewoon rondje 59/51/30 terwijl Firefox ook druk was (stap 107, rustige laptop: 72/58/37), dus niet te vergelijken: opnieuw meten. Rekentijd van de boomhut van ver weg: ongeveer 0,01 ms per beeld. Geheugen 304-310 MB.
