@@ -37,7 +37,7 @@ static func _bij_a(spel: Spel) -> String:
 		var s := spel.speler
 		if spel.zwempret.plank >= 0:
 			return "van de plank!"
-		if spel.treinroof.op_dak() or spel.spookschip.aan_dek():
+		if spel.treinroof.op_dak():
 			return "springen"
 		return "" if spel.reist() or spel.kamperen.vast() or spel.sneeuwballen.vast() or spel.oudjaar.vast() or s.zwemt or s.klimt or s.in_lucht and not s.springt else "springen"
 	return "omhoog" if spel.auto.vliegt else "boost"
@@ -45,8 +45,6 @@ static func _bij_a(spel: Spel) -> String:
 
 static func _bij_b(spel: Spel, hint: String) -> String:
 	if not spel.te_voet:
-		if spel.spookschip.hint() != "":
-			return "aan boord"
 		if spel.auto.vliegt and spel.auto.in_lucht:
 			return "eruit springen"
 		return "uitstappen" if absf(spel.auto.snelheid) <= Spel.UITSTAP_SNELHEID and not spel.auto.in_lucht else "eruit rollen"

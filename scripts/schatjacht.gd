@@ -16,8 +16,7 @@ const STRAAL := 190.0                       ## zoveel meter rond het kruis staat
 const RAAK := 3.0                           ## zo dicht bij het kruis moet je graven (m)
 const GRAAFTIJD := 0.9
 const PRAAT := ["Kapitein Houtje: \"Vroeger had ik een houten been. Het was van mijn tafel.\"", "Kapitein Houtje: \"Ik word zeeziek. Daarom blijf ik aan de kant.\"",
-	"Kapitein Houtje: \"Zwartneus heette zo omdat hij altijd aan zijn pen rook.\"",
-	"Kapitein Houtje: \"'s Nachts vaart hier een groen schip. In mijn ligstoel kun je erop wachten.\""]
+	"Kapitein Houtje: \"Zwartneus heette zo omdat hij altijd aan zijn pen rook.\""]
 const RAADSELS := [
 	{"eiland": "het grote eiland", "tekst": "Ik draai de hele dag rondjes,\nmaar word nooit misselijk.\nMijn gasten wel!\nZoek bij mijn voeten.",
 		"tips": ["Het is heel hoog, en het ruikt er naar suikerspin.", "Onder het reuzenrad op de kermis (R op de kaart)."]},

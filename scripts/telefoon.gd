@@ -334,7 +334,6 @@ func scores() -> Array:
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
 		["Schatten", spel.schatjacht.keer, "schat opgegraven", "schatten opgegraven", "Kapitein Houtje (? op de kaart)"],
-		["Het spookschip", spel.spookschip.keer, "keer Zwartneus in slaap", "keer Zwartneus in slaap", "'s nachts op zee (groene G op de kaart)"],
 		["De Gouden Kokosnoot" if spel.tempel.gehaald else "???", int(spel.tempel.gehaald), "geheim ontdekt", "geheimen ontdekt", "Zeggen we niet"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 
