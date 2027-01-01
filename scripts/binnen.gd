@@ -138,6 +138,7 @@ func uit() -> void:
 		return
 	var inbraak := _spel.inbraak.binnen()
 	var piramide := _spel.piramide.binnen()
+	var tempel := _spel.tempel.binnen()
 	_spel.meubels.laat_los()
 	_spel.meubels.shitea.opnieuw()
 	kamer = null
@@ -146,6 +147,8 @@ func uit() -> void:
 		_spel.inbraak.buiten()
 	if piramide:
 		_spel.piramide.buiten()
+	if tempel:
+		_spel.tempel.buiten()
 	bureau = false
 	loper = null
 	var s := _spel.speler
@@ -221,6 +224,9 @@ func tik(dt: float) -> void:
 		_spel.piramide.tik(dt)
 		if kamer == null:                          # eruit, met de schat
 			return
+		s = loper
+	if _spel.tempel.binnen():
+		_spel.tempel.tik_binnen(dt)
 		s = loper
 	_spel.meubels.tik(dt)
 	if _tik_poorten(dt):                           # op een andere verdieping
@@ -352,6 +358,9 @@ func doe() -> void:
 		return
 	if p.actie.begins_with("piramide:"):
 		_spel.piramide.doe(p.actie.trim_prefix("piramide:"))
+		return
+	if p.actie.begins_with("tempel:"):
+		_spel.tempel.actie(p.actie.trim_prefix("tempel:"))
 		return
 	if p.actie.begins_with("buit"):
 		_spel.inbraak.pak(int(p.actie.trim_prefix("buit")))
@@ -507,6 +516,7 @@ func _maak(w: Winkels.Winkel) -> Kamer:
 		Winkels.Soort.INBRAAK: _spel.inbraak.richt_in(self, w)
 		Winkels.Soort.MEUBELS: _spel.meubels.maak_winkel(self)
 		Winkels.Soort.PIRAMIDE: _spel.piramide.richt_in(self)
+		Winkels.Soort.TEMPEL: _spel.tempel.richt_in(self)
 		Winkels.Soort.ASIEL: _spel.huisdier.maak_asiel(self)
 	_spel.huisdier.in_kamer(kamer, w)
 	if kamer.uitgang and not kamer.fakkels:

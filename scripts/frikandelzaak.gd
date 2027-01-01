@@ -52,6 +52,8 @@ var _half := {}                             ## de poging waar we nog aan rekenen
 var _van := Vector2.ZERO                    ## het volgende spoor begint hier
 var _lang := LANG
 var _door := true                           ## na de pauze: naar de volgende rover (false = dezelfde opnieuw)
+var _stil := 0.0                            ## zo lang kom je al niet verder op het spoor
+var _nu := 0
 var _kwijt := 0.0
 var _plas := 0.0
 var _roep := 0.0
@@ -361,6 +363,7 @@ func tik(dt: float) -> void:
 	match deel:
 		Deel.SPOOR:
 			_les.neus(dt)
+			_help_verder(dt)
 			if rij.is_empty() and _les.nu > _rij_begin() - 15:
 				_zet_rij()
 			if _les.nu >= _rij_begin():
@@ -386,6 +389,19 @@ func tik(dt: float) -> void:
 				_kies_spoor()
 	_hou_rij_vast()
 	_tik_plassen(dt)
+
+
+## Staat er een bus dwars op het spoor? Dan ruik je eroverheen: na een tijdje telt een wolkje verderop ook.
+func _help_verder(dt: float) -> void:
+	_stil = _stil + dt if _les.nu == _nu else 0.0
+	_nu = _les.nu
+	if _stil < 6.0:
+		return
+	for i in range(mini(_nu + 6, _les.spoor.size() - 1), _nu, -1):
+		if _les.spoor[i].distance_to(_spel.speler.pos) < 8.0:
+			_les.nu = i
+			_stil = 3.0
+			return
 
 
 ## Verdachten lopen niet weg, ook niet als ze opzij sprongen voor een auto.

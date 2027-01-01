@@ -155,6 +155,10 @@ func start(s: Spel) -> void:
 	school.name = "Hondenschool"
 	add_child(school)
 	school.start(spel)
+	var tempel := Tempel3D.new()
+	tempel.name = "Geheim"
+	add_child(tempel)
+	tempel.start(spel)
 	var zaak := Frikandelzaak3D.new()
 	zaak.name = "Frikandelzaak"
 	add_child(zaak)

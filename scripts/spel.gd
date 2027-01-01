@@ -59,6 +59,7 @@ var treinroof: Treinroof           ## stap 102: de Klunsbende op het dak van de 
 var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
 var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
+var tempel: Tempel                 ## stap 106: geheim! Nergens in het spel uitleggen
 var piramide: Piramide             ## de zalen in de grote piramide
 var slee: Slee                     ## de hondenslee en de race op het Glibbermeer
 var sneeuwballen: Sneeuwballen     ## en het sneeuwballengevecht ernaast
@@ -201,6 +202,7 @@ func _init() -> void:
 	ontsnapping = Ontsnapping.new(self)
 	hondenles = Hondenles.new(self)
 	piramide = Piramide.new(self)
+	tempel = Tempel.new(self)
 
 
 func _ready() -> void:
@@ -385,6 +387,7 @@ func _physics_process(dt: float) -> void:
 	treinroof.tik(dt)
 	ontsnapping.tik(dt)
 	hondenles.tik(dt)
+	tempel.tik()
 	if bus:
 		_tik_busrit()
 	if meerit:
@@ -778,6 +781,7 @@ func bewaar() -> Dictionary:
 		"ontsnapping": ontsnapping.bewaar(),
 		"hondenles": hondenles.bewaar(),
 		"piramide": piramide.bewaar(),
+		"tempel": tempel.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
 		"spookhuis": spook.bewaar(),
@@ -880,6 +884,7 @@ func begin(d: Dictionary) -> void:
 	hondenles.begin(d.get("hondenles", {}))
 	treintje.begin(d.get("treintje", {}))
 	piramide.begin(d.get("piramide", {}))
+	tempel.begin(d.get("tempel", {}))
 	huisdier.begin(d.get("huisdieren", {}))
 	zwempret.begin(d.get("zwembad", {}))
 	achtrit.begin(d.get("achtbaan", {}))
@@ -1046,7 +1051,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hondenles.doe() or hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or ontsnapping.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hondenles.doe() or tempel.doe() or hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or ontsnapping.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen

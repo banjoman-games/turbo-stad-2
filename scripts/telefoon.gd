@@ -328,6 +328,7 @@ func scores() -> Array:
 		["Hondenshow", spel.optreden.record, "show gewonnen", "shows gewonnen", "Omroeper Kees (Y op de kaart)"],
 		["Achtbaan", spel.achtrit.ritten, "rit overleefd", "ritten overleefd", "De Maagomkeerder (U op de kaart)"],
 		["Haven", spel.havendienst.record, "container in één dienst", "containers in één dienst", "Havenmeester Hijs (M op de kaart)"],
+		["De Gouden Kokosnoot" if spel.tempel.gehaald else "???", int(spel.tempel.gehaald), "geheim ontdekt", "geheimen ontdekt", "Zeggen we niet"],
 		["Brandweer", spel.hulp.dienst.record, "brand geblust", "branden geblust", "het gele bed (kazerne)"]]
 
 

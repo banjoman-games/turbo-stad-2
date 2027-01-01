@@ -2,7 +2,7 @@ class_name Winkels
 extends RefCounted
 ## De winkels en het geld dat op straat ligt.
 
-enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS, GADGETS, INBRAAK, MEUBELS, ASIEL, PIRAMIDE}
+enum Soort {KLEDING, KAPPER, SPORTSCHOOL, HUIS, AUTOZAAK, WERKPLAATS, VLIEGZAAK, BOTENZAAK, TICKETS, GADGETS, INBRAAK, MEUBELS, ASIEL, PIRAMIDE, TEMPEL}
 const BIJ_DE_DEUR := 1.8            ## zo dichtbij moet je staan om naar binnen te gaan (m)
 const AANTAL_BRIEFJES := 70
 const TERUG_NA := 240.0             ## een opgeraapt briefje ligt er na zoveel seconden weer

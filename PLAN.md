@@ -439,6 +439,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Ondertussen koelen de frikandellen af (balk "Warm", 210 seconden, na elke overwinning korter). Ontsnapt een rover, dan begint er een nieuw spoor.
     - Botjes van de hondenschool helpen: verder ruiken en harder rennen. Eerste keer € 7.500 en een GOUDEN SPECIAAL voor in huis, daarna € 3.000. Regel op het scorebord, werkt in 3D en 2D, wordt bewaard.
     - Eerst liep de robot soms vast, en dat waren echte fouten: de Hobbelslak bleef dwars op het spoor op de hond staan wachten, en soms liep het spoor langs een auto die te strak tegen een muur stond. Nu wacht het treintje op het station, kiest het spel een spoor waar je langs kunt en lopen onschuldige verdachten door.
-    - Getest met een script: daarna won de robot alle rooftochten (met Snuf en met een eigen hond, 72 tot 112 seconden), randgevallen 23, hondenschool 26 + 35, treinroof 14, ontsnapping 14 + 30. Nog niet door een mens gespeeld.
+    - Getest met een script: daarna verloor de robot nog een keer van de ongeveer 30 tochten, zonder dat ik kon vinden waarom. Nu telt een wolkje verderop ook als je 6 seconden niet vooruitkomt; sindsdien won hij 11 van de 11 (76 tot 116 seconden). Randgevallen 23, hondenschool 26 + 35, treinroof 14, ontsnapping 14 + 30. Nog niet door een mens gespeeld.
     - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 75/60/38, 75 (stap 104: 76/60/38, 77). Tijdens de roof 69/54/39, 73. Geheugen 295-318 MB.
-106. (bezig) De geheime tempel op Palmpje, met een cijferslot. De code staat als graffiti in de stad.
+106. (klaar) Een geheim op Palmpje, bedacht door Benjamin: een verborgen tempel met een cijferslot van vier cijfers. De code staat als graffiti op een muur in de stad. Het spel legt niets uit en hij staat op geen enkele kaart. Op het scorebord staat alleen "???".
+    - Elk nieuw spel heeft een andere code. Cijfers typen, of met pijltjes, muis of controller aan de wielen draaien.
+    - Wat er binnen is, staat hier expres niet (wel in `CLAUDE.md`, pas op: verklapt alles!).
+    - Getest met een script: 55 controles van het strand tot het einde, ook opslaan, oude opslag en met huisdier; piramide 118. De rest van de wereld is gelijk gebleven. Nog niet door een mens gespeeld, en de test kende de code al: of de graffiti goed te vinden is, moet blijken.
+    - FPS (Laag/Middel/Hoog, 2D): gewoon rondje 73/60/37, 74 (stap 105: 75/60/38, 75). Bij het geheim 135/128/76, 170. Geheugen 299-324 MB (4 MB meer).

@@ -126,6 +126,9 @@ func start(s: Spel) -> void:
 	var school := Hondenschool2D.new()
 	school.spel = spel
 	add_child(school)
+	var tempel := Tempel2D.new()
+	tempel.spel = spel
+	add_child(tempel)
 	var zaak := Frikandelzaak2D.new()
 	zaak.spel = spel
 	add_child(zaak)

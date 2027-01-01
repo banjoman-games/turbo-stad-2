@@ -137,6 +137,7 @@ func _init(terrein: Terrein, wegen: Wegen, seed_getal := 11) -> void:
 	hondenshow = Hondenshow.new(self)
 	camping = Camping.new(self)
 	hondenschool = Hondenschool.new(self)
+	Tempel.bouw(self)
 	skipiste = Skipiste.new(self)
 	sledebaan = Sledebaan.new(self)
 	kamelenbaan = Kamelenbaan.new(self)

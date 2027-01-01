@@ -75,6 +75,10 @@ func _ready() -> void:
 	schiettent.name = "Schiettent"
 	add_child(schiettent)
 	schiettent.start(spel)
+	var slot := Cijferslot.new()
+	slot.name = "Cijferslot"
+	add_child(slot)
+	slot.start(spel)
 	add_child(reisscherm)                # als laatste: dan krijgt hij de toetsen als eerste
 	reisscherm.start(spel)
 	einde.name = "Einde"

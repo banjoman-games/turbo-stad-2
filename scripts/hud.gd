@@ -245,6 +245,8 @@ func _process(dt: float) -> void:
 			tekst = spel.speler.naam if spel.gevangenis.vlucht else "E = borg betalen (%s)" % Winkels.euro(spel.gevangenis.borg())
 		elif spel.hondenles.bezig() or spel.hondenles.hint() != "":
 			tekst = spel.hondenles.hint()
+		elif spel.tempel.hint() != "":
+			tekst = spel.tempel.hint()
 		elif spel.hulp.dienst.hint() != "":
 			tekst = spel.hulp.dienst.hint()
 		elif spel.bezorgdienst.hint() != "":
