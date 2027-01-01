@@ -175,6 +175,14 @@ func _process(dt: float) -> void:
 			_knieen[i].rotation.z = -1.35 * diep
 			_armen[i].rotation.z = 0.5 + 0.3 * diep
 			_ellebogen[i].rotation.z = 1.1
+	if pop.bukt:                                   # zo klein mogelijk
+		position.y -= 0.42
+		rotation.z = -0.3
+		for i in 2:
+			_benen[i].rotation.z = 1.75
+			_knieen[i].rotation.z = -2.1
+			_armen[i].rotation.z = 2.5
+			_ellebogen[i].rotation.z = 1.7
 	if pop.gooit > 0.0:
 		_armen[1].rotation.z = 0.4 + 2.4 * pop.gooit
 		_ellebogen[1].rotation.z = 0.2 + pop.gooit

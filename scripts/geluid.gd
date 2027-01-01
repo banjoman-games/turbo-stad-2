@@ -8,7 +8,7 @@ const MAP := "res://assets/geluid/%s.ogg"
 const HOORBAAR := 70.0              ## verder weg hoor je niets meer (m)
 const ZENDERS := ["Radio uit", "Radio Platzak", "Turbo FM", "Kneus Klassiek", "Boer Bas FM"]
 const VERSNELLINGEN := [0.0, 8.0, 16.0, 26.0, 38.0, 70.0]   ## m/s
-const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski", "optocht", "tjoek"]
+const LUSSEN := ["motor", "gier", "sirene", "regen", "vogels", "krekels", "trein", "heli", "rommel", "straal", "kermis", "water", "ratel", "baan", "orgel", "gitaar", "ski", "optocht", "tjoek", "roof"]
 const TEGELIJK := 6                 ## zoveel losse geluiden door elkaar
 
 signal zender_gekozen(naam: String)
@@ -173,6 +173,8 @@ func _process(dt: float) -> void:
 	var tr := spel.treintje                       # tjoeke-tjoeke: sneller als hij harder rijdt
 	var tv := absf(tr.loc.snelheid)
 	_zet("tjoek", _hard(tr.loc.pos) * 0.4 * clampf(tv / 3.0, 0.0, 1.0) if speel else 0.0, dt, 0.6 + tv * 0.045)
+	var roof := spel.treinroof.fase
+	_zet("roof", 0.3 if speel and (roof == Treinroof.Fase.DAK or roof == Treinroof.Fase.KIST) else 0.0, dt, 1.12 if roof == Treinroof.Fase.KIST else 1.0)
 	var stoet := spel.optocht                     # de vals spelende fanfare; stokt er iets, dan zakt hij in
 	_zet("optocht", _hard(stoet.op(stoet.waar("fanfare"))) * (0.45 if stoet.pech != "fanfare" else 0.0) if speel and stoet.te_zien() else 0.0, dt, 0.92 if stoet.pech != "" else 1.0)
 	_zet("ratel", abh * 0.35 if omhoog else 0.0, dt)

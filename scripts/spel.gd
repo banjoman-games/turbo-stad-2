@@ -53,6 +53,7 @@ var dieren: Dieren
 var huisdier: Huisdier
 var skien: Skien                   ## de skipiste in Brrrland
 var treintje: Treintje             ## stap 101: pretparktreintje de Hobbelslak
+var treinroof: Treinroof           ## stap 102: de Klunsbende op het dak van de Hobbelslak
 var optocht: Optocht               ## stap 100: de grote optocht door de stad
 var oudjaar: Oudjaar               ## vuurwerk, aftellen en oliebollen op het Knalplein
 var kamelen: Kamelen               ## kameelrijden en de kamelenrace in Zandbak
@@ -194,6 +195,7 @@ func _init() -> void:
 	oudjaar = Oudjaar.new(self)
 	optocht = Optocht.new(self)
 	treintje = Treintje.new(self)
+	treinroof = Treinroof.new(self)
 	piramide = Piramide.new(self)
 
 
@@ -341,7 +343,7 @@ func _physics_process(dt: float) -> void:
 	spoor.tik(dt, speler_pos())
 	if trein:
 		_tik_reis()
-	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen and not treintje.mee:
+	elif te_voet and bus == null and meerit == null and attracties.rit == Attracties.Rit.NIETS and zwempret.rit == Zwempret.Rit.NIETS and not achtrit.mee and not speler.slaapt and not kamperen.vast() and skien.rit == Skien.Rit.NIETS and not sneeuwballen.vast() and slee.rit == Slee.Rit.NIETS and kamelen.rit == Kamelen.Rit.NIETS and not oudjaar.vast() and not optocht.op_wagen and not treintje.mee and not treinroof.op_dak():
 		_tik_speler(dt)
 	stoplichten.tijd += dt
 	vuilnisdienst.baas.tik(dt, vuilnisdienst.bezig())
@@ -372,6 +374,7 @@ func _physics_process(dt: float) -> void:
 	verkeer.tik(dt)
 	buslijn.tik(dt)
 	treintje.tik(dt)
+	treinroof.tik(dt)
 	if bus:
 		_tik_busrit()
 	if meerit:
@@ -716,6 +719,8 @@ func bewaar() -> Dictionary:
 		voeten = optocht.veilig()
 	if treintje.mee or treintje.rijdt_zelf():      # of op het station van de Hobbelslak
 		voeten = treintje.veilig()
+	if treinroof.op_dak():         # of op het perron bij de kermis
+		voeten = treinroof.veilig()
 	if achtrit.mee:                # of op het perron van de achtbaan
 		var k := Achtbaan.plek(Achtbaan.IN)
 		voeten = Vector3(k.x, k.y, Achtbaan.VLOER + Achtbaan.PERRON_HOOG)
@@ -753,6 +758,7 @@ func bewaar() -> Dictionary:
 		"oudjaar": oudjaar.bewaar(),
 		"optocht": optocht.bewaar(),
 		"treintje": treintje.bewaar(),
+		"treinroof": treinroof.bewaar(),
 		"piramide": piramide.bewaar(),
 		"zwembad": zwempret.bewaar(),
 		"achtbaan": achtrit.bewaar(),
@@ -851,6 +857,7 @@ func begin(d: Dictionary) -> void:
 	kamelen.begin(d.get("kamelen", {}))
 	oudjaar.begin(d.get("oudjaar", {}))
 	optocht.begin(d.get("optocht", {}))
+	treinroof.begin(d.get("treinroof", {}))
 	treintje.begin(d.get("treintje", {}))
 	piramide.begin(d.get("piramide", {}))
 	huisdier.begin(d.get("huisdieren", {}))
@@ -1019,7 +1026,7 @@ func wissel_in_uit() -> void:
 	if bus:
 		_verlaat_bus()
 		return
-	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
+	if hulp.dienst.doe() or bezorgdienst.doe() or optreden.doe() or kamperen.doe() or skien.doe() or sneeuwballen.doe() or slee.doe() or kamelen.doe() or optocht.doe() or treinroof.doe() or treintje.doe() or oudjaar.doe() or attracties.doe() or zwempret.doe() or achtrit.doe():
 		return
 	if te_voet and speler.rolt and gadgets.ruimte() < 8.0:
 		return                                     # eerst uitrollen
@@ -1151,7 +1158,7 @@ func _verlaat_trein() -> void:
 
 ## Zit de speler als passagier in de trein, de bus of de brandweerwagen?
 func reist() -> bool:
-	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS or optocht.op_wagen or treintje.mee
+	return trein != null or bus != null or meerit != null or attracties.rit != Attracties.Rit.NIETS or zwempret.rit != Zwempret.Rit.NIETS or achtrit.mee or skien.rit != Skien.Rit.NIETS or slee.rit != Slee.Rit.NIETS or kamelen.rit != Kamelen.Rit.NIETS or optocht.op_wagen or treintje.mee or treinroof.op_dak()
 
 
 ## Een bus met open deuren waar je nu in kunt. (Moet je voor een missie een bus hebben? Dan steel je hem.)
@@ -1264,6 +1271,8 @@ func wil_boost() -> bool:
 
 ## Een sprongetje, buiten en binnen.
 func hup() -> void:
+	if treinroof.spring():
+		return
 	var s := binnen.loper if binnen.kamer else speler
 	if spook.bezig or kamperen.vast() or sneeuwballen.vast() or oudjaar.vast() or s.in_lucht or s.rolt or not binnen.kamer and (not te_voet or reist() or s.zwemt or s.klimt):
 		return

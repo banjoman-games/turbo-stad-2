@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Van Machinist Stoom (Treinroof).
+	"goudkist": {"naam": "GOUDKIST", "wat": "gered van de Klunsbende", "prijs": 0, "maat": Vector2(0.9, 0.6), "zeg": ["Leeg. Nou ja, er zit een briefje in: 'BONK'.", "Je bewaart er nu sokken in. Gouden sokken, zeg je.", "Hij ruikt nog een beetje naar slagroomtaart."]},
 	# En uit de piramide (Piramide).
 	"masker": {"naam": "MASKER VAN TOETANJAAP", "wat": "schat uit de piramide", "prijs": 0, "maat": Vector2(0.7, 0.7), "zeg": ["Hij kijkt je aan. Ook als je wegloopt.", "Binnenin staat: Made in Zandbak.", "Soms fluistert hij 's nachts: mijn wc-papier..."]},
 }
@@ -376,6 +378,13 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"goudkist":
+			_deel(u, Vector2(0, 0), Vector2(0.9, 0.56), 0.0, 0.4, Color(0.45, 0.28, 0.14))
+			_deel(u, Vector2(0, 0), Vector2(0.82, 0.46), 0.4, 0.5, goud)
+			_deel(u, Vector2(0, -0.27), Vector2(0.92, 0.1), 0.4, 0.82, Color(0.45, 0.28, 0.14))
+			for x: float in [-0.3, 0.3]:
+				_deel(u, Vector2(x, 0), Vector2(0.08, 0.6), 0.0, 0.42, goud)
+			_deel(u, Vector2(0, 0.29), Vector2(0.14, 0.04), 0.2, 0.36, goud.lightened(0.2))
 		"hobbelslak":
 			_deel(u, Vector2(0, 0), Vector2(0.9, 0.5), 0.0, 0.25, Color(0.12, 0.45, 0.25))
 			_deel(u, Vector2(0.02, 0), Vector2(0.78, 0.22), 0.25, 0.4, goud.darkened(0.1))

@@ -181,12 +181,12 @@ func _process(dt: float) -> void:
 		return
 	_toon_gebied(dt)
 	_geld.text = Winkels.euro(spel.geld)
-	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.skien.tekst() if spel.skien.racet() else spel.sneeuwballen.tekst() if spel.sneeuwballen.bezig() else spel.slee.tekst() if spel.slee.racet() else spel.kamelen.tekst() if spel.kamelen.racet() else spel.optocht.tekst() if spel.optocht.te_zien() else spel.oudjaar.tekst() if spel.oudjaar.bezig() else spel.treintje.tekst() if spel.treintje.mee or spel.treintje.rijdt_zelf() else spel.piramide.tekst() if spel.piramide.binnen() else spel.hulp.dienst.tekst()
+	_opdracht.text = spel.arrest.tekst() if spel.arrest.bezig() else spel.gevangenis.tekst() if spel.gevangenis.zit else Instellingen.tekst(spel.missies.tekst()) if spel.missies.actief else spel.optreden.tekst() if spel.optreden.bezig() else spel.skien.tekst() if spel.skien.racet() else spel.sneeuwballen.tekst() if spel.sneeuwballen.bezig() else spel.slee.tekst() if spel.slee.racet() else spel.kamelen.tekst() if spel.kamelen.racet() else spel.optocht.tekst() if spel.optocht.te_zien() else spel.oudjaar.tekst() if spel.oudjaar.bezig() else spel.treinroof.tekst() if spel.treinroof.op_dak() else spel.treintje.tekst() if spel.treintje.mee or spel.treintje.rijdt_zelf() else spel.piramide.tekst() if spel.piramide.binnen() else spel.hulp.dienst.tekst()
 	if spel.missies.tijd_over > 0.0:
 		var t := ceili(spel.missies.tijd_over)
 		_opdracht.text += "\nNog %d:%02d" % [t / 60, t % 60]
 	# Al een tijdje niets te doen? Dan komt er een berichtje binnen.
-	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.skien.racet() or spel.sneeuwballen.bezig() or spel.slee.racet() or spel.kamelen.racet() or spel.oudjaar.bezig() or spel.optocht.bezig() or spel.treintje.mee or spel.treintje.rijdt_zelf() or spel.piramide.binnen() or spel.politie.sterren() > 0 or not spel.bediening:
+	if spel.missies.actief or spel.hulp.dienst.bezig() or spel.optreden.bezig() or spel.skien.racet() or spel.sneeuwballen.bezig() or spel.slee.racet() or spel.kamelen.racet() or spel.oudjaar.bezig() or spel.optocht.bezig() or spel.treinroof.bezig() or spel.treintje.mee or spel.treintje.rijdt_zelf() or spel.piramide.binnen() or spel.politie.sterren() > 0 or not spel.bediening:
 		_sms_tijd = 45.0
 	else:
 		_sms_tijd -= dt
@@ -203,7 +203,7 @@ func _process(dt: float) -> void:
 	_gepakt.text = "GEPAKT!" if boeien else spel.gepakt_tekst
 	_zwart.modulate.a = 1.0 if boeien else clampf(minf(spel.gepakt_tijd, (3.0 - spel.gepakt_tijd) * 3.0), 0.0, 1.0)
 	_tik_uitslag(dt)
-	var donker := maxf(spel.kamperen.donker, spel.optocht.donker)      # slapen in je tent, of de optocht begint
+	var donker := maxf(maxf(spel.kamperen.donker, spel.optocht.donker), spel.treinroof.donker)      # slapen in je tent, of de optocht begint
 	var wit := maxf(spel.achtrit.flits, spel.optocht.flits)
 	_flits.visible = wit > 0.0 or donker > 0.0
 	_flits.color = Color.BLACK if donker > 0.0 else Color.WHITE
@@ -263,6 +263,8 @@ func _process(dt: float) -> void:
 			tekst = spel.sneeuwballen.hint()
 		elif spel.kamperen.vast() or spel.kamperen.hint() != "":
 			tekst = spel.kamperen.hint()
+		elif spel.treinroof.hint() != "":
+			tekst = spel.treinroof.hint()
 		elif spel.treintje.mee or spel.treintje.hint() != "":
 			tekst = spel.treintje.hint()
 		elif spel.optreden.hint() != "":

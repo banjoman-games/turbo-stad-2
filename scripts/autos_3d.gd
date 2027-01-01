@@ -201,7 +201,7 @@ func _pufjes(n: Node3D, a: Auto) -> void:
 			mat.albedo_color = Color(0.93, 0.93, 0.95)
 		z.emitting = false
 		n.add_child(z)
-	z.emitting = absf(a.snelheid) > 0.4
+	z.emitting = absf(a.snelheid) > 0.4 and not (a.soort == Auto.Soort.HOBBELSLAK and spel.treinroof.op_dak())      # anders vliegt de rook in je gezicht
 
 
 ## Wit schuim achter een varende boot.

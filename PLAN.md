@@ -411,3 +411,10 @@ Elke stap is klein genoeg voor één sessie. Na elke stap test de gebruiker het 
     - Werkt in 3D en 2D, wordt bewaard, regel op het scorebord, eigen geluid (tjoek en stoomfluit).
     - Getest met een script: treintje 37 controles (meerijden, quiz, zelf rijden door een robot, botsen, achteruit, opslaan, rondjes rijden), optocht 21 + 1.586, oud en nieuw 130, huisdier 89, hondenshow 16, kamelen 18. Camping 90 goed en dezelfde fout als voor deze stap. Wegen, gebouwen en natuur zijn gelijk gebleven. Nog niet door een mens gespeeld; de geluiden zijn niet beluisterd.
     - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: gewoon rondje 76/62/39, 79 (stap 100: 76/63/39, 80). Bij de halte met de trein ervoor 93/81/56, 2D 85 (zonder trein 98/86/57, 94). Geheugen 2-5 MB meer.
+102. (klaar) De treinroof: de Klunsbende overvalt de Hobbelslak en jij rent over de daken. Begint bij Machinist Stoom op de halte bij de kermis (S op de kaart).
+    - Op elk dak staat er een: Klaas Kluns, Loes Losvast en Baas Bonk. Laat hun duw mislukken (achteruit of springen), dan zijn ze duizelig en duw je ze van de trein (E). Ze gooien ook taarten: bukken, springen of opzij.
+    - Onderweg hangt er een lage balk (MAX 3 METER): bukken. De boeven vergeten dat vaak zelf. Tussen de wagons moet je springen.
+    - Vijf harten (balk "Moed"). Na 120 seconden is de vluchtauto van de bende er; elke keer dat je wint gaat daar 10 seconden af (minstens 80) en worden ze sneller.
+    - € 5.000 de eerste keer (later 2.000) en een GOUDKIST voor in huis. Regel op het scorebord, eigen muziek, werkt in 3D en 2D, wordt bewaard.
+    - Getest met een script: treinroof 46 controles (een robot wint twee keer in 19 seconden), treintje 36, optocht 21 + 1.586, oud en nieuw 130, huisdier 89, hondenshow 16, kamelen 18 + 15, slee 19. De wereldcontrole is gelijk aan stap 101. Nog niet door een mens gespeeld; de muziek is niet beluisterd.
+    - FPS (Laag/Middel/Hoog, 2D), direct na elkaar: gewoon rondje 76/62/38, 77 (stap 101: 76/61/38, 79). Op het dak 82/70/46, 2D 79 (gewoon meerijden 87/70/42, 85). Geheugen 284-302 MB (2 MB meer).

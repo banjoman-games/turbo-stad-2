@@ -26,6 +26,7 @@ var houdt := false                    ## iets lichts in zijn handen (hengel, sto
 var ruiter := false             ## zit op een kameel (Kamelen)
 var skiet := false              ## ski's onder en stokken in zijn handen (Skien)
 var hurkt := false              ## diep door de knieën: dan ga je harder
+var bukt := false               ## diep in elkaar gedoken (Treinroof)
 var gooit := 0.0                ## 1..0: hij gooit net een sneeuwbal
 var juicht := false             ## handen in de lucht (achtbaan)
 var badpak := false             ## in het zwembad: gestreept badpak en een badmuts
