@@ -29,6 +29,8 @@ const LIJST := {
 	"zeep1": {"naam": "HOUTEN HAMER", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er zit een splinter in. En nu in je vinger.", "Van hout. Net als de remmen van je kist."]},
 	"zeep2": {"naam": "BLIKKEN BEL", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["TING! De buren worden wakker.", "Hij was vroeger een blik knakworst."]},
 	"zeep3": {"naam": "GOUDEN BADEEND", "wat": "prijs van de zeepkistenrace", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["KWAAK! Puur goud. Hij zinkt dus wel.", "Hij kijkt alsof hij zelf gewonnen heeft."]},
+	# Van Tante Bep (Kraam).
+	"frik": {"naam": "GOUDEN FRIKANDEL", "wat": "voor vijf dagen bakken bij De Vette Hap", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je likt eraan. Koud. En toch lekker.", "Achttien karaat. Speciaal."]},
 	# En bij de hondenshow (Optreden).
 	"bot1": {"naam": "BRONZEN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Er staan tandafdrukken in. Niet van jou, hopelijk.", "Brons. Smaakt naar deurklink, zegt je huisdier."]},
 	"bot2": {"naam": "ZILVEREN BOT", "wat": "prijs van de hondenshow", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Je huisdier wil hem begraven. In het tapijt.", "Zilver! De Barones heeft ook zo'n bot. In haar soep."]},
@@ -455,6 +457,12 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for y: float in [-0.06, 0.06]:
 				_deel(u, Vector2(0.37, y), Vector2(0.03, 0.03), 0.66, 0.82, goud)
 				_deel(u, Vector2(0.37, y), Vector2(0.07, 0.07), 0.82, 0.89, Color(0.97, 0.97, 0.97))
+		"frik":
+			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.6, Color(0.85, 0.15, 0.12))
+			_deel(u, Vector2(0, 0), Vector2(0.58, 0.58), 0.5, 0.56, Color(0.96, 0.95, 0.92))
+			_deel(u, Vector2(0, 0), Vector2(0.17, 0.17), 0.6, 1.35, goud, true)
+			for i in 4:
+				_deel(u, Vector2(0.09, 0.03 if i % 2 == 0 else -0.03), Vector2(0.03, 0.09), 0.75 + i * 0.13, 0.84 + i * 0.13, Color(1.0, 0.97, 0.78))
 		"zeep1", "zeep2", "zeep3":                     # op een blok met een geblokte rand
 			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.6, Color(0.75, 0.15, 0.2))
 			for i in 4:

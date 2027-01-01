@@ -171,6 +171,10 @@ func start(s: Spel) -> void:
 	ontsnapt.name = "Ontsnapping"
 	add_child(ontsnapt)
 	ontsnapt.start(spel)
+	var kraam := Kraam3D.new()
+	kraam.name = "Kraam"
+	add_child(kraam)
+	kraam.start(spel)
 	var zeepkist := Zeepkist3D.new()
 	zeepkist.name = "Zeepkist"
 	add_child(zeepkist)
@@ -441,6 +445,13 @@ func _process(dt: float) -> void:
 		_camera.look_at(_camera.position + naar.rotated(op, -spel.kijk), op)
 		return
 
+	if spel.kraam.bakt:                              # achter de toonbank
+		var oog := Kraam.op(Vector2(0.0, -1.55))
+		var naar := Kraam.op(Vector2(0.0, 1.9))
+		_camera.position = Vector3(oog.x, Kraam.VLOER + 2.25, oog.y)
+		_camera.look_at(Vector3(naar.x, Kraam.VLOER + 1.62, naar.y))
+		_camera.fov = 68.0
+		return
 	if spel.zeepkist.rit in [Zeepkist.Rit.KIES, Zeepkist.Rit.IN]:      # de kist op het podium
 		var podium := Zeepkist.plek(Zeepkist.PODIUM)
 		var oog := Zeepkist.plek(Zeepkist.PODIUM + Vector2(1.2, 4.6))

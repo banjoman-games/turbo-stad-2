@@ -101,7 +101,8 @@ func _vakken() -> Array:
 			["D", Hondenschool.LETTER, "Hondenschool", [Hondenschool.MIDDEN]], ["E", Color(0.75, 0.4, 0.1), "Frituur-Frans", [spel.hondenles.zaak.baas.sta]],
 			["?", Schatjacht.LETTER, "Kapitein Houtje", [spel.schatjacht.baas.sta], Vector2(0, -14)],
 			["♣", Boomhut.LETTER, "Boomhut (Opa Spijker)", [Boomhut.MIDDEN], Vector2(-12, 0)],
-			["#", Zeepkist.LETTER, "Zeepkistenrace", [Zeepkist.MIDDEN]]]]]
+			["#", Zeepkist.LETTER, "Zeepkistenrace", [Zeepkist.MIDDEN]],
+			["Ψ", Kraam.LETTER, "De Vette Hap", [Kraam.MIDDEN]]]]]
 
 
 func _teken_letters(hoek: Vector2, schaal: float) -> void:
