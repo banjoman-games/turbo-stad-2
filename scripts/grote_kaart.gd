@@ -99,7 +99,8 @@ func _vakken() -> Array:
 			["Q", Circuit.LETTER, "Circuit", [Circuit.MIDDEN]], ["Δ", Camping.LETTER, "Camping", [Camping.MIDDEN]],
 			["★", Knalplein.LETTER, "Knalplein", [Knalplein.MIDDEN]], ["Y", Hondenshow.LETTER, "Hondenshow", [Hondenshow.MIDDEN]],
 			["D", Hondenschool.LETTER, "Hondenschool", [Hondenschool.MIDDEN]], ["E", Color(0.75, 0.4, 0.1), "Frituur-Frans", [spel.hondenles.zaak.baas.sta]],
-			["?", Schatjacht.LETTER, "Kapitein Houtje", [spel.schatjacht.baas.sta], Vector2(0, -14)]]]]
+			["?", Schatjacht.LETTER, "Kapitein Houtje", [spel.schatjacht.baas.sta], Vector2(0, -14)],
+			["G", Spookschip.LETTER, "Spookschip ('s nachts)", [spel.spookschip.pos()] if spel.spookschip.er_is() else []]]]]
 
 
 func _teken_letters(hoek: Vector2, schaal: float) -> void:

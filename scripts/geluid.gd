@@ -129,7 +129,8 @@ func _process(dt: float) -> void:
 		if _hard(x.pos) > sirene:
 			sirene = _hard(x.pos)
 			hoog = {Auto.Soort.AMBULANCE: 1.18, Auto.Soort.BRANDWEER: 0.8}.get(x.soort, 1.0)
-	_zet("orgel", 0.3 if speel and spel.spook.bezig else 0.0, dt)       # in het spookhuis
+	var aan_dek := spel.spookschip.aan_dek()
+	_zet("orgel", 0.3 if speel and spel.spook.bezig else 0.18 if speel and aan_dek else 0.0, dt, 0.8 if aan_dek else 1.0)       # in het spookhuis en op het spookschip
 	speel = speel and spel.binnen.kamer == null and not spel.spook.bezig
 	_zet("sirene", sirene * 0.35 if speel else 0.0, dt, hoog)
 

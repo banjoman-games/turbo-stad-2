@@ -33,6 +33,8 @@ const LIJST := {
 	"taart100": {"naam": "GOUDEN TAART", "wat": "prijs van de grote optocht", "prijs": 0, "maat": Vector2(0.9, 0.9), "zeg": ["Honderd kaarsjes. Je blaast. Je wordt duizelig.", "Niet opeten! Goud is slecht voor je tanden.", "Er mist een hapje. De burgemeester kijkt onschuldig."]},
 	# Van de machinist van de Hobbelslak (Treintje).
 	"hobbelslak": {"naam": "GOUDEN SLAK", "wat": "prijs van het pretparktreintje", "prijs": 0, "maat": Vector2(0.9, 0.5), "zeg": ["Je zou zweren dat hij net iets verder naar links stond.", "TUUUT! O nee, dat was je buik.", "Hij is onderweg naar de keuken. Verwacht: dinsdag."]},
+	# Van het spookschip (Spookschip).
+	"flessengeest": {"naam": "FLESSENGEEST FLOEP", "wat": "van kapitein Zwartneus", "prijs": 0, "maat": Vector2(0.6, 0.6), "zeg": ["Floep: \"Je mag drie wensen doen. Ik doe er niks mee, hoor.\"", "Floep: \"BOE! Schrok je? Nee? Jammer.\"", "Floep: \"Lekker huis. Mijn fles heeft een beter uitzicht.\""]},
 	# Uit de schatkist van Zwartneus (Schatjacht).
 	"papegaai": {"naam": "PAPEGAAI LORRE", "wat": "uit de schatkist van Zwartneus", "prijs": 0, "maat": Vector2(0.8, 0.8), "zeg": ["Lorre: \"Lorre wil geen koekje. Lorre wil een taart!\"", "Lorre: \"Jij laat scheetjes! Jij laat scheetjes! KRAAA!\"", "Lorre: \"Driehonderd jaar in een kist. En niemand die belde.\""]},
 	# Uit de geheime tempel (Tempel).
@@ -388,6 +390,15 @@ static func delen(id: String, p: Vector2, hoek: float) -> Array[Binnen.Ding]:
 			for q: Vector2 in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
 				_deel(u, q, Vector2(0.04, 0.04), 1.0, 1.2, Color(0.95, 0.35, 0.5))
 				_deel(u, q, Vector2(0.05, 0.05), 1.2, 1.28, Color(1.0, 0.7, 0.2))
+		"flessengeest":
+			_deel(u, Vector2(0, 0), Vector2(0.5, 0.5), 0.0, 0.5, Color(0.45, 0.27, 0.12))
+			_deel(u, Vector2(0, 0), Vector2(0.3, 0.3), 0.5, 0.95, Color(0.2, 0.55, 0.4))
+			_deel(u, Vector2(0, 0), Vector2(0.14, 0.14), 0.95, 1.12, Color(0.3, 0.65, 0.5))
+			_deel(u, Vector2(0, 0), Vector2(0.2, 0.2), 1.12, 1.25, Color(0.75, 1.0, 0.88))
+			_deel(u, Vector2(0, 0), Vector2(0.34, 0.34), 1.25, 1.62, Color(0.9, 1.0, 0.95))
+			for z: float in [-0.08, 0.08]:
+				_deel(u, Vector2(0.17, z), Vector2(0.03, 0.06), 1.43, 1.53, Color(0.05, 0.05, 0.08))
+			_deel(u, Vector2(0.17, 0), Vector2(0.03, 0.08), 1.32, 1.38, Color(0.05, 0.05, 0.08))
 		"papegaai":
 			_deel(u, Vector2(0, 0), Vector2(0.55, 0.55), 0.0, 0.08, Color(0.45, 0.27, 0.12))
 			_deel(u, Vector2(0, 0), Vector2(0.07, 0.07), 0.08, 1.0, Color(0.55, 0.35, 0.17))

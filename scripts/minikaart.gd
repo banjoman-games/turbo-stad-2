@@ -140,6 +140,8 @@ func _teken() -> void:
 			_tekens.draw_circle(_plek(w.pos, false), 2.5, w.kleur) if w.pos.distance_to(spel.speler_pos()) < STRAAL * 0.85 else null
 		if spel.hondenles.zaak.baas.sta.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(spel.hondenles.zaak.baas.sta, true), "E", Color(0.75, 0.4, 0.1))
+		if spel.spookschip.er_is() and spel.spookschip.pos().distance_to(spel.speler_pos()) < 700.0:
+			teken_letter(_tekens, _plek(spel.spookschip.pos(), true), "G", Spookschip.LETTER)
 		if spel.schatjacht.baas.sta.distance_to(spel.speler_pos()) < 400.0:
 			teken_letter(_tekens, _plek(spel.schatjacht.baas.sta, true), "?", Schatjacht.LETTER)
 		if Hondenschool.MIDDEN.distance_to(spel.speler_pos()) < 400.0:

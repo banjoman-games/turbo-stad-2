@@ -171,6 +171,10 @@ func start(s: Spel) -> void:
 	ontsnapt.name = "Ontsnapping"
 	add_child(ontsnapt)
 	ontsnapt.start(spel)
+	var spookschip := Spookschip3D.new()
+	spookschip.name = "Spookschip"
+	add_child(spookschip)
+	spookschip.start(spel)
 	var roof := Treinroof3D.new()
 	roof.name = "Treinroof"
 	add_child(roof)
@@ -357,7 +361,7 @@ func _process(dt: float) -> void:
 	var volg_hoogte := spel.speler.hoogte if spel.te_voet else a.hoogte
 	_grond.focus = volg_pos
 	_natuur.focus = volg_pos
-	_speler_model.visible = spel.treinroof.op_dak() and (spel.treinroof.veilig_tijd <= 0.0 or Time.get_ticks_msec() % 200 < 130) or spel.optocht.op_wagen or spel.treintje.mee or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and not spel.hondenles.bezig() and (spel.te_voet or a.open))
+	_speler_model.visible = spel.spookschip.aan_dek() and (spel.spookschip.veilig_tijd <= 0.0 or Time.get_ticks_msec() % 200 < 130) or spel.treinroof.op_dak() and (spel.treinroof.veilig_tijd <= 0.0 or Time.get_ticks_msec() % 200 < 130) or spel.optocht.op_wagen or spel.treintje.mee or spel.skien.rit > 0 and spel.skien.bal <= 0.0 or spel.slee.rit > 0 or spel.kamelen.rit > 0 or spel.sneeuwballen.fase != Sneeuwballen.Fase.POP and (spel.attracties.rit > 0 or spel.zwempret.rit > 0 or spel.achtrit.mee or not spel.reist() and not spel.hondenles.bezig() and (spel.te_voet or a.open))
 	_natuur.camera_pos = _camera.position
 
 	_auto_model = _autos.node(a)
@@ -451,6 +455,9 @@ func _process(dt: float) -> void:
 	elif spel.ontsnapping.in_heli():             # hoger: dan zie je je lichtvlek
 		normaal = 4.5
 		omhoog = 12.5
+	elif spel.spookschip.aan_dek():              # hoog genoeg om te zien wat er achter je sluipt
+		normaal = 6.0
+		omhoog = 3.4
 	elif spel.treinroof.op_dak():
 		normaal = 5.4
 		omhoog = 3.7
